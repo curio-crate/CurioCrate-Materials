@@ -18,6 +18,8 @@ export function cloudRequired() {
 
 export const env = {
   appUrl: () => v("APP_URL") ?? "http://localhost:3000",
+  /** Studio's own website (studio.curiocrate.org). Unset = Studio is served from APP_URL, as in development. */
+  studioUrl: () => v("STUDIO_URL") ?? v("APP_URL") ?? "http://localhost:3000",
   isProduction: () => process.env.NODE_ENV === "production" && v("VERCEL_ENV") === "production",
   sessionSecret: () => {
     const s = v("SESSION_SECRET");

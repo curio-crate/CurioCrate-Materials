@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { env } from "@/lib/env";
 import styles from "./SiteFooter.module.css";
 
 const COLUMNS: { label: string; links: { href: string; text: string; external?: boolean }[] }[] = [
@@ -63,7 +64,7 @@ export function SiteFooter() {
         <span>© {new Date().getFullYear()} Curiocrate · NGSS® is a trademark of WestEd, which does not endorse this product.</span>
         <span className={styles.bottomLinks}>
           <a href="https://curiocrate.org">curiocrate.org</a>
-          <Link href="/company/login">Team login</Link>
+          <a href={`${env.studioUrl()}/company/login`}>Team login</a>
         </span>
       </div>
     </footer>
