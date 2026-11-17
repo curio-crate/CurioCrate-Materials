@@ -57,6 +57,13 @@
       "when": 1793524505081,
       "tag": "0007_studio_roles_trim",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794889967892,
+      "tag": "0008_student_progress_names",
+      "breakpoints": true
     }
   ]
 }

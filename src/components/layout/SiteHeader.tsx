@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { greetingName } from "@/lib/names";
 import styles from "./SiteHeader.module.css";
@@ -11,98 +11,159 @@ import styles from "./SiteHeader.module.css";
 export type HeaderViewer =
   | { kind: "teacher"; name: string; isDistrictAdmin: boolean }
   | { kind: "learner"; name: string; inClass: boolean }
-  | { kind: "class"; name: string }
+  | { kind: "class"; name: string; className: string }
   | null;
 
 type NavLink = { href: string; label: string };
 
-/** A short header that scrolls away with the page: a few links for whoever is signed in, nothing more. */
+const NAV: Record<"teacher" | "learner" | "class" | "anon", NavLink[]> = {
+  teacher: [
+    { href: "/dashboard", label: "Home" },
+    { href: "/classes", label: "Classes" },
+    { href: "/library", label: "Library" },
+    { href: "/training", label: "Training" },
+  ],
+  learner: [{ href: "/student", label: "Explore" }],
+  class: [{ href: "/class", label: "My class" }],
+  anon: [
+    { href: "/#how", label: "How it works" },
+    { href: "/demo", label: "Try a lab" },
+    { href: "/plans", label: "Plans" },
+  ],
+};
+
+/** While a student has a lesson, lab or video open, the header shrinks to a way back and nothing else. */
+const isWorkView = (viewer: HeaderViewer, path: string) => (viewer?.kind === "class" || viewer?.kind === "learner") && /^\/(lessons|labs)\//.test(path);
+
+/**
+ * One header for everyone: the logo, a few links for whoever is signed in, and one menu or one button on the right.
+ * Menus are <details> elements, so they open without JavaScript; the script only closes them after a navigation.
+ */
 export function SiteHeader({ viewer }: { viewer: HeaderViewer }) {
   const pathname = usePathname() ?? "/";
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const menuId = useId();
+  const ref = useRef<HTMLElement>(null);
 
-  const nav: NavLink[] =
-    viewer?.kind === "teacher"
-      ? [
-          { href: "/dashboard", label: "Dashboard" },
-          { href: "/classes", label: "Classes" },
-          { href: "/training", label: "Training" },
-          ...(viewer.isDistrictAdmin ? [{ href: "/district", label: "District" }] : []),
-        ]
-      : viewer?.kind === "learner"
-        ? [{ href: "/student", label: "My learning" }, ...(viewer.inClass ? [{ href: "/class", label: "My class" }] : [])]
-        : viewer?.kind === "class"
-          ? [{ href: "/class", label: "My class" }]
-          : [
-              { href: "/#how", label: "How it works" },
-              { href: "/plans", label: "Plans" },
-              { href: "/privacy", label: "Privacy" },
-            ];
-
-  // Close the mobile menu on navigation (state adjusted during render, not in an effect).
-  const [lastPath, setLastPath] = useState(pathname);
-  if (pathname !== lastPath) {
-    setLastPath(pathname);
-    setMobileOpen(false);
-  }
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobileOpen(false);
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    ref.current?.querySelectorAll("details[open]").forEach((d) => d.removeAttribute("open"));
+  }, [pathname]);
+  useEffect(() => {
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
+      ref.current?.querySelectorAll("details[open]").forEach((d) => {
+        if (e instanceof KeyboardEvent || !d.contains(e.target as Node)) d.removeAttribute("open");
+      });
+    };
+    document.addEventListener("keydown", close);
+    document.addEventListener("click", close);
+    return () => {
+      document.removeEventListener("keydown", close);
+      document.removeEventListener("click", close);
+    };
   }, []);
 
+  const kind = viewer?.kind ?? "anon";
+  const nav = [...NAV[kind], ...(viewer?.kind === "learner" && viewer.inClass ? [{ href: "/class", label: "My class" }] : [])];
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
   const home = viewer?.kind === "teacher" ? "/dashboard" : viewer?.kind === "learner" ? "/student" : viewer?.kind === "class" ? "/class" : "/";
+  const initial = (viewer?.name.trim().charAt(0) || "?").toUpperCase();
 
-  const actions =
+  const brand = (
+    <Link href={home} className={styles.brand} aria-label="CurioCrate Materials home">
+      <Image src="/brand/cclogosmall.png" alt="CurioCrate" width={28} height={28} priority unoptimized className={styles.mark} />
+      <span className={styles.brandName}>CurioCrate</span> <span className={styles.brandTag}>Materials</span>
+    </Link>
+  );
+
+  if (isWorkView(viewer, pathname)) {
+    const back = viewer?.kind === "class" ? { href: "/class", label: "Back to my class" } : { href: "/student", label: "Back to Explore" };
+    return (
+      <header className={`${styles.header} ${styles.work}`} ref={ref} data-work-view>
+        <nav className={styles.nav} aria-label="Main">
+          <Link href={back.href} className={`btn btn-sm ${styles.back}`}>
+            <Icon name="back" size={15} /> {back.label}
+          </Link>
+          <span className={styles.workWho}>
+            <span className={styles.avatar} aria-hidden="true">
+              {initial}
+            </span>
+            <span className={styles.meName}>{viewer!.name}</span>
+          </span>
+        </nav>
+      </header>
+    );
+  }
+
+  const menu =
     viewer?.kind === "teacher" ? (
-      <>
-        <Link href="/redeem" className="btn btn-sm btn-ghost">
-          <Icon name="key" size={15} /> Redeem code
-        </Link>
-        <Link href="/account" className={styles.me}>
+      <details className={styles.menu}>
+        <summary className={styles.me}>
           <span className={styles.avatar} aria-hidden="true">
-            {viewer.name.trim().charAt(0).toUpperCase() || "T"}
+            {initial}
           </span>
-          <span className="sr-only">Account: </span>
+          <span className="sr-only">Account menu for </span>
           <span className={styles.meName}>{greetingName(viewer.name)}</span>
-        </Link>
-      </>
-    ) : viewer ? (
-      <>
-        <span className={styles.me}>
+          <Icon name="chevron" size={14} className={styles.caret} />
+        </summary>
+        <ul className={styles.menuList}>
+          <li>
+            <Link href="/account">My account</Link>
+          </li>
+          <li>
+            <Link href="/redeem">Activate a kit</Link>
+          </li>
+          <li>
+            <Link href="/dashboard#school">School and colleagues</Link>
+          </li>
+          {viewer.isDistrictAdmin && (
+            <li>
+              <Link href="/district">District</Link>
+            </li>
+          )}
+          <li className={styles.menuSep}>
+            <form action="/api/auth/signout" method="post">
+              <button type="submit">Sign out</button>
+            </form>
+          </li>
+        </ul>
+      </details>
+    ) : viewer?.kind === "learner" ? (
+      <details className={styles.menu}>
+        <summary className={styles.me}>
           <span className={styles.avatar} aria-hidden="true">
-            {viewer.name.charAt(0)}
+            {initial}
           </span>
+          <span className="sr-only">Account menu for </span>
           <span className={styles.meName}>{viewer.name}</span>
+          <Icon name="chevron" size={14} className={styles.caret} />
+        </summary>
+        <ul className={styles.menuList}>
+          <li>
+            <Link href="/student#account">My account</Link>
+          </li>
+          <li className={styles.menuSep}>
+            <form action="/api/student/signout" method="post">
+              <button type="submit">Sign out</button>
+            </form>
+          </li>
+        </ul>
+      </details>
+    ) : viewer?.kind === "class" ? (
+      <span className={styles.me} title={viewer.className}>
+        <span className={styles.avatar} aria-hidden="true">
+          {initial}
         </span>
-        {viewer.kind === "learner" && (
-          <form action="/api/student/signout" method="post">
-            <button type="submit" className="btn btn-sm btn-ghost">
-              Sign out
-            </button>
-          </form>
-        )}
-      </>
+        <span className={styles.meName}>{viewer.name}</span>
+      </span>
     ) : (
-      <>
-        <Link href="/join" className="btn btn-sm btn-ghost">
-          Students
-        </Link>
-        <Link href="/signin" className="btn btn-sm btn-solid">
-          Teacher sign in
-        </Link>
-      </>
+      <Link href="/signin" className="btn btn-sm btn-solid">
+        Sign in
+      </Link>
     );
 
   return (
-    <header className={styles.header}>
+    <header className={styles.header} ref={ref}>
       <nav className={styles.nav} aria-label="Main">
-        <Link href={home} className={styles.brand} aria-label="CurioCrate Materials home">
-          <Image src="/brand/cclogosmall.png" alt="" width={28} height={28} priority unoptimized className={styles.mark} />
-          <span className={styles.brandName}>CurioCrate</span> <span className={styles.brandTag}>Materials</span>
-        </Link>
+        {brand}
 
         <ul className={styles.links}>
           {nav.map((l) => (
@@ -114,26 +175,67 @@ export function SiteHeader({ viewer }: { viewer: HeaderViewer }) {
           ))}
         </ul>
 
-        <div className={styles.actions}>{actions}</div>
+        <div className={styles.actions}>{menu}</div>
 
-        <button type="button" className={styles.burger} aria-expanded={mobileOpen} aria-controls={`${menuId}-mobile`} onClick={() => setMobileOpen((v) => !v)}>
-          <span className="sr-only">{mobileOpen ? "Close menu" : "Open menu"}</span>
-          <span className={styles.burgerLines} aria-hidden="true" />
-        </button>
+        <details className={styles.mobile}>
+          <summary className={styles.burger}>
+            <span className="sr-only">Menu</span>
+            <span className={styles.burgerLines} aria-hidden="true" />
+          </summary>
+          <div className={styles.mobilePanel}>
+            <ul className={styles.mobileList}>
+              {nav.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className={styles.mobileLink} aria-current={isActive(l.href) ? "page" : undefined}>
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+              {viewer?.kind === "teacher" && (
+                <>
+                  <li>
+                    <Link href="/redeem" className={styles.mobileLink}>
+                      Activate a kit
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/account" className={styles.mobileLink}>
+                      My account
+                    </Link>
+                  </li>
+                  {viewer.isDistrictAdmin && (
+                    <li>
+                      <Link href="/district" className={styles.mobileLink}>
+                        District
+                      </Link>
+                    </li>
+                  )}
+                </>
+              )}
+            </ul>
+            <div className={styles.mobileActions}>
+              {viewer?.kind === "teacher" || viewer?.kind === "learner" ? (
+                <form action={viewer.kind === "teacher" ? "/api/auth/signout" : "/api/student/signout"} method="post">
+                  <button type="submit" className="btn btn-sm">
+                    Sign out
+                  </button>
+                </form>
+              ) : viewer ? (
+                <span className={styles.me}>
+                  <span className={styles.avatar} aria-hidden="true">
+                    {initial}
+                  </span>
+                  <span className={styles.meName}>{viewer.name}</span>
+                </span>
+              ) : (
+                <Link href="/signin" className="btn btn-solid btn-block">
+                  Sign in
+                </Link>
+              )}
+            </div>
+          </div>
+        </details>
       </nav>
-
-      <div id={`${menuId}-mobile`} className={styles.mobile} hidden={!mobileOpen}>
-        <ul className={styles.mobileList}>
-          {nav.map((l) => (
-            <li key={l.href}>
-              <Link href={l.href} className={styles.mobileLink} aria-current={isActive(l.href) ? "page" : undefined}>
-                {l.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <div className={styles.mobileActions}>{actions}</div>
-      </div>
     </header>
   );
 }

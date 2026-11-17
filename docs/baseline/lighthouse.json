@@ -1,0 +1,65 @@
+[
+ {
+  "page": "home",
+  "performance": 88,
+  "accessibility": 100,
+  "bestPractices": 100,
+  "lcpMs": 3599,
+  "cls": 0.094,
+  "tbtMs": 0
+ },
+ {
+  "page": "signin",
+  "performance": 95,
+  "accessibility": 100,
+  "bestPractices": 100,
+  "lcpMs": 2917,
+  "cls": 0.007,
+  "tbtMs": 6
+ },
+ {
+  "page": "join",
+  "performance": 100,
+  "accessibility": 100,
+  "bestPractices": 100,
+  "lcpMs": 904,
+  "cls": 0,
+  "tbtMs": 2
+ },
+ {
+  "page": "demo",
+  "performance": 92,
+  "accessibility": 100,
+  "bestPractices": 100,
+  "lcpMs": 3419,
+  "cls": 0,
+  "tbtMs": 8
+ },
+ {
+  "page": "dashboard",
+  "performance": 86,
+  "accessibility": 100,
+  "bestPractices": 100,
+  "lcpMs": 3917,
+  "cls": 0.094,
+  "tbtMs": 4
+ },
+ {
+  "page": "class",
+  "performance": 100,
+  "accessibility": 100,
+  "bestPractices": 100,
+  "lcpMs": 1204,
+  "cls": 0,
+  "tbtMs": 4
+ },
+ {
+  "page": "student-home",
+  "performance": 94,
+  "accessibility": 100,
+  "bestPractices": 100,
+  "lcpMs": 3025,
+  "cls": 0,
+  "tbtMs": 5
+ }
+]

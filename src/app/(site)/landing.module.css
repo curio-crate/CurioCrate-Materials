@@ -1,0 +1,709 @@
+/*
+ * Landing page. The first screen is a deep CurioCrate-blue drafting field (the "blueprint"): copy on the left, the
+ * schematic of how the product fits together on the right. Everything below is short and skimmable.
+ * Specificity: site.css styles headings with `.site :is(h1…)`, so heading rules here include the element.
+ */
+
+/* ============ Hero ============ */
+.hero {
+  position: relative;
+  color: var(--sx-bp-ink);
+  background:
+    radial-gradient(900px 520px at 78% 18%, var(--sx-bp-glow), transparent 62%),
+    linear-gradient(160deg, var(--sx-bp-bg-2), var(--sx-bp-bg) 58%);
+  overflow: hidden;
+}
+/* The drafting grid: fine lines every 28px, a stronger line every 140px. */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--sx-bp-line) 1px, transparent 1px), linear-gradient(90deg, var(--sx-bp-line) 1px, transparent 1px),
+    linear-gradient(var(--sx-bp-line) 1px, transparent 1px), linear-gradient(90deg, var(--sx-bp-line) 1px, transparent 1px);
+  background-size:
+    28px 28px,
+    28px 28px,
+    140px 140px,
+    140px 140px;
+  mask-image: linear-gradient(180deg, #000 55%, transparent);
+  pointer-events: none;
+}
+.heroInner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: var(--sx-14);
+  max-width: calc(var(--page-wide) + 2 * var(--page-gutter));
+  margin-inline: auto;
+  padding: var(--sx-18) var(--page-gutter) var(--sx-24);
+}
+.copy {
+  display: grid;
+  gap: var(--sx-5);
+  justify-items: start;
+}
+.kicker {
+  padding: 4px 12px;
+  border: 1.5px solid var(--sx-bp-line-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--sx-fs-sm);
+  font-weight: 600;
+  color: var(--sx-bp-muted);
+}
+.hero h1.display {
+  font-size: clamp(2.5rem, 4.6vw, 3.875rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  color: var(--sx-bp-ink);
+  text-wrap: balance;
+}
+.lead {
+  max-width: 44ch;
+  font-size: var(--sx-fs-lg);
+  line-height: 1.6;
+  color: var(--sx-bp-muted);
+}
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sx-3);
+  margin-top: var(--sx-2);
+}
+.heroTrust {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--sx-fs-sm);
+  color: var(--sx-bp-muted);
+}
+
+/* ============ Blueprint ============ */
+.bp {
+  position: relative;
+  display: grid;
+  gap: var(--sx-5);
+  padding: var(--sx-6);
+  border: 1.5px solid var(--sx-bp-line-strong);
+  border-radius: var(--sx-r-xl);
+  background: color-mix(in srgb, var(--sx-bp-bg) 72%, transparent);
+}
+/* Corner ticks, like registration marks on a drawing. */
+.bp::before,
+.bp::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--sx-bp-muted);
+  pointer-events: none;
+}
+.bp::before {
+  top: -7px;
+  left: -7px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.bp::after {
+  right: -7px;
+  bottom: -7px;
+  border-left: 0;
+  border-top: 0;
+}
+.bpTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--font-label);
+  font-size: var(--sx-fs-lg);
+  font-weight: 700;
+  color: var(--sx-bp-ink);
+}
+.bpFig {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  color: var(--sx-bp-muted);
+}
+
+/* The rail: four stations joined by a dashed line. Each station is a radio button you can click or arrow between. */
+.rail {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sx-2);
+}
+.rail::before {
+  content: "";
+  position: absolute;
+  top: 27px;
+  left: 12.5%;
+  right: 12.5%;
+  border-top: 2px dashed var(--sx-bp-line-strong);
+}
+/* A bead travels the line once when the page opens, tracing the path from kit to results. */
+.rail::after {
+  content: "";
+  position: absolute;
+  top: 23px;
+  left: 12.5%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--sx-bp-ink);
+  box-shadow: 0 0 14px 4px var(--sx-bp-glow);
+  opacity: 0;
+  animation: bead 2.6s 500ms var(--sx-ease-in-out) 1 both;
+}
+@keyframes bead {
+  0% {
+    left: 12.5%;
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    left: 87.5%;
+    opacity: 0;
+  }
+}
+.node {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 4px 4px var(--sx-3);
+  border-radius: var(--sx-r-md);
+  text-align: center;
+  cursor: pointer;
+}
+.nodeInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.nodeNum {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid var(--sx-bp-line-strong);
+  background: var(--sx-bp-node);
+  font-family: var(--font-label);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--sx-bp-ink);
+  transition:
+    background-color var(--sx-t-hover) var(--sx-ease),
+    color var(--sx-t-hover) var(--sx-ease),
+    scale var(--sx-t-toggle) var(--sx-spring);
+}
+.nodeLabel {
+  font-family: var(--font-label);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--sx-bp-ink);
+}
+.nodeWhere {
+  font-size: 0.8125rem;
+  color: var(--sx-bp-muted);
+}
+.node:hover .nodeNum {
+  border-color: var(--sx-bp-ink);
+}
+.node:has(.nodeInput:checked) .nodeNum {
+  background: var(--sx-bp-node-on);
+  border-color: var(--sx-bp-node-on);
+  color: var(--sx-bp-bg);
+  scale: 1.1;
+}
+.node:has(.nodeInput:checked) .nodeLabel {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.node:has(.nodeInput:focus-visible) {
+  outline: 3px solid var(--sx-bp-ink);
+  outline-offset: 2px;
+}
+
+/* The sheets: one per station. Wide screens show the chosen one; narrow screens list all four. */
+.sheets {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+.sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: var(--sx-5);
+  min-height: 236px;
+  padding: var(--sx-5);
+  border-radius: var(--sx-r-lg);
+  background: var(--sx-surface);
+  color: var(--sx-text);
+  box-shadow: var(--sx-shadow-float);
+}
+@media (min-width: 761px) {
+  .bp:has(.nodeInput[value="1"]:checked) .sheet:not([data-n="1"]),
+  .bp:has(.nodeInput[value="2"]:checked) .sheet:not([data-n="2"]),
+  .bp:has(.nodeInput[value="3"]:checked) .sheet:not([data-n="3"]),
+  .bp:has(.nodeInput[value="4"]:checked) .sheet:not([data-n="4"]) {
+    display: none;
+  }
+}
+.sheetCopy {
+  display: grid;
+  gap: var(--sx-2);
+  align-content: center;
+}
+.sheetStep {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--sx-accent);
+}
+.sheetStep::first-letter {
+  text-transform: uppercase;
+}
+.sheet h3.sheetTitle {
+  font-size: var(--sx-fs-xl);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.sheetCopy p {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--sx-text);
+}
+
+/* The real thing at each station. */
+.thing {
+  display: grid;
+  gap: var(--sx-2);
+  justify-items: start;
+  min-width: 0;
+}
+.thingKit {
+  justify-items: center;
+  padding: var(--sx-4) var(--sx-3) var(--sx-3);
+  border-radius: var(--sx-r-md);
+  background: var(--sx-navy);
+}
+.thingKit svg {
+  width: 100%;
+  max-width: 250px;
+  height: auto;
+}
+.thingCaption {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--sx-on-navy-muted);
+}
+.miniList {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  list-style: none;
+}
+.miniList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 2px solid var(--sx-border);
+  border-radius: 12px;
+}
+.miniIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--cap) 13%, transparent);
+  color: var(--cap-ink);
+}
+.miniText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.75rem;
+  color: var(--sx-muted);
+}
+.miniText strong {
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--sx-heading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.miniSwitch {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  border-radius: 22px;
+  background: var(--sx-border-strong);
+}
+.miniSwitch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--sx-on-accent);
+}
+.miniSwitch[data-on="true"] {
+  background: var(--sx-fill);
+}
+.miniSwitch[data-on="true"]::after {
+  left: 19px;
+}
+.thingJoin {
+  justify-items: center;
+  width: 100%;
+  text-align: center;
+}
+.joinAddr {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--sx-muted);
+}
+.seats {
+  display: grid;
+  grid-template-columns: repeat(12, 12px);
+  gap: 4px;
+  margin-top: var(--sx-2);
+}
+.seats span {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--sx-sunken);
+}
+.seats span.seatOn {
+  background: var(--sx-brand);
+}
+.miniTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+.miniTable th,
+.miniTable td {
+  padding: 7px 6px;
+  border-bottom: 2px solid var(--sx-border);
+  text-align: left;
+}
+.miniTable thead th {
+  font-weight: 600;
+  color: var(--sx-muted);
+}
+.miniTable tbody th {
+  font-weight: 600;
+  color: var(--sx-heading);
+  white-space: nowrap;
+}
+
+/* ============ Sections ============ */
+.how h2.sectionTitle,
+.trust h2.sectionTitle {
+  max-width: 22ch;
+  margin-top: var(--sx-2);
+  font-size: clamp(1.875rem, 3.4vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+.how {
+  padding-top: var(--sx-24);
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sx-8);
+  margin-top: var(--sx-10);
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.step {
+  position: relative;
+  padding-top: var(--sx-18);
+  counter-increment: step;
+}
+/* The step number is drawn by CSS (the list is an <ol>, so assistive tech already announces it). */
+.step::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--sx-sky);
+  border: 2px solid var(--sx-sky-line);
+  font-family: var(--font-label);
+  font-size: 1.375rem;
+  font-weight: 800;
+  color: var(--sx-accent);
+}
+.step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 25px;
+  left: 68px;
+  right: calc(-1 * var(--sx-8) + 16px);
+  border-top: 2px dashed var(--sx-sky-line);
+}
+.step h3.stepTitle {
+  font-size: var(--sx-fs-xl);
+  font-weight: 750;
+}
+.step p {
+  max-width: 34ch;
+  margin-top: var(--sx-2);
+  color: var(--sx-muted);
+  line-height: 1.6;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sx-6);
+  margin-top: var(--sx-24);
+}
+.tile {
+  display: grid;
+  gap: var(--sx-4);
+  align-content: start;
+  padding: var(--sx-10);
+  border-radius: var(--sx-r-xl);
+  background: var(--sx-sky);
+  border: 2px solid var(--sx-sky-line);
+}
+.tileIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--sx-fill);
+  color: var(--sx-on-accent);
+}
+.tile h2.tileTitle {
+  font-size: var(--sx-fs-2xl);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.ticks {
+  display: grid;
+  gap: var(--sx-3);
+  padding: 0;
+  list-style: none;
+}
+.ticks li {
+  position: relative;
+  padding-left: 30px;
+  line-height: 1.55;
+  color: var(--sx-text);
+}
+.ticks li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.42em;
+  width: 14px;
+  height: 8px;
+  border-left: 3px solid var(--sx-success);
+  border-bottom: 3px solid var(--sx-success);
+  rotate: -45deg;
+}
+
+.demoWrap {
+  margin-top: var(--sx-6);
+}
+.demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sx-10);
+  padding: var(--sx-14);
+  border-radius: var(--sx-r-xl);
+  background: var(--sx-navy);
+  border: 2px solid var(--sx-navy-line);
+}
+.demoCopy {
+  display: grid;
+  gap: var(--sx-3);
+  justify-items: start;
+}
+.demoKicker {
+  font-size: var(--sx-fs-sm);
+  font-weight: 600;
+  color: var(--sx-on-navy-muted);
+}
+.demo h2.demoTitle {
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--sx-on-navy);
+}
+.demoText {
+  max-width: 42ch;
+  margin-bottom: var(--sx-2);
+  line-height: 1.6;
+  color: var(--sx-on-navy-muted);
+}
+.demoArt {
+  width: 100%;
+  max-width: 420px;
+  justify-self: center;
+}
+
+.trust {
+  margin-top: var(--sx-24);
+}
+.trustGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sx-8);
+  margin-top: var(--sx-8);
+  padding: 0;
+  list-style: none;
+}
+.trustGrid li {
+  display: grid;
+  gap: var(--sx-2);
+  align-content: start;
+  justify-items: start;
+  padding-top: var(--sx-5);
+  border-top: 2px solid var(--sx-border);
+}
+.trustGrid li > svg {
+  color: var(--sx-accent);
+}
+.trustGrid li h3 {
+  font-size: var(--sx-fs-lg);
+  font-weight: 750;
+}
+.trustGrid p {
+  color: var(--sx-muted);
+  line-height: 1.6;
+}
+
+/* The closing band sits directly on the footer (cancels the page's bottom padding). */
+.final {
+  display: grid;
+  gap: var(--sx-4);
+  justify-items: center;
+  margin-top: var(--sx-24);
+  margin-bottom: calc(-1 * var(--sx-24));
+  padding: var(--sx-18) var(--page-gutter);
+  background: var(--sx-hero);
+  color: var(--sx-on-accent);
+  text-align: center;
+}
+.final h2.finalTitle {
+  max-width: 20ch;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  color: var(--sx-on-accent);
+  text-wrap: balance;
+}
+.final p {
+  font-size: var(--sx-fs-lg);
+  color: var(--sx-on-accent);
+}
+
+/* ============ Smaller screens ============ */
+@media (max-width: 1080px) {
+  .heroInner {
+    grid-template-columns: 1fr;
+    gap: var(--sx-10);
+    padding-block: var(--sx-14) var(--sx-18);
+  }
+  .copy {
+    max-width: 640px;
+  }
+}
+@media (max-width: 760px) {
+  /* Phone: no rail. All four sheets, in order, as a numbered list. */
+  .rail {
+    display: none;
+  }
+  .bp {
+    padding: var(--sx-4);
+  }
+  .sheets {
+    gap: var(--sx-3);
+    counter-reset: sheet;
+  }
+  .bp .sheets .sheet {
+    display: grid;
+    grid-template-columns: 1fr;
+    min-height: 0;
+    box-shadow: none;
+    counter-increment: sheet;
+  }
+  .sheetStep::before {
+    content: counter(sheet) ". ";
+  }
+  .steps,
+  .pair,
+  .trustGrid,
+  .demo {
+    grid-template-columns: 1fr;
+  }
+  .step:not(:last-child)::after {
+    display: none;
+  }
+  .steps {
+    gap: var(--sx-10);
+  }
+  .tile,
+  .demo {
+    padding: var(--sx-8) var(--sx-6);
+  }
+  .how,
+  .pair,
+  .trust,
+  .final {
+    margin-top: var(--sx-14);
+  }
+  .how {
+    padding-top: var(--sx-4);
+  }
+  .ctas {
+    width: 100%;
+  }
+  .ctas > a {
+    flex: 1 1 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail::after {
+    animation: none;
+  }
+  .nodeNum {
+    transition: none;
+  }
+}

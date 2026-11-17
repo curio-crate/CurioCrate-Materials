@@ -1,0 +1,467 @@
+/*
+ * Shared components added in the November 2026 revamp. Loaded after site.css (see SiteChrome) and built only from
+ * the --sx-* tokens in src/styles/tokens.css, so every one of them works in light and dark.
+ * Markup lives in src/components/ui; a page may place these but not restyle them. All are shown on /styleguide.
+ */
+
+/* ============ Code with a copy button ============ */
+.site .sx-code {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sx-3);
+}
+.site .sx-code-lg .sx-ticket {
+  padding: 10px 22px;
+  font-size: 1.625rem;
+  letter-spacing: 0.2em;
+}
+.site .sx-code-hero .sx-ticket {
+  padding: 0.18em 0.5em;
+  font-size: clamp(3rem, 13vw, 9rem);
+  letter-spacing: 0.16em;
+  border-width: 4px;
+  border-radius: 24px;
+}
+.site .sx-code-hero .sx-ticket::before,
+.site .sx-code-hero .sx-ticket::after {
+  display: none;
+}
+
+/* ============ Tabs ============ */
+.site .sx-tabs {
+  margin-block: var(--sx-6) var(--sx-8);
+  border-bottom: 2px solid var(--sx-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.site .sx-tabs ul {
+  display: flex;
+  gap: var(--sx-1);
+  padding: 0;
+  list-style: none;
+}
+.site .sx-tabs a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 var(--sx-4);
+  margin-bottom: -2px;
+  border-bottom: 3px solid transparent;
+  font-family: var(--font-label);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--sx-muted);
+  white-space: nowrap;
+  transition: color var(--sx-t-hover) var(--sx-ease);
+}
+.site .sx-tabs a:hover {
+  color: var(--sx-heading);
+}
+.site .sx-tabs a[aria-current="page"] {
+  color: var(--sx-accent-strong);
+  border-bottom-color: var(--sx-fill);
+}
+.site .sx-tab-count {
+  min-width: 24px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--sx-sunken);
+  color: var(--sx-text);
+  font-family: var(--font-read);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+}
+.site .sx-tabs a[aria-current="page"] .sx-tab-count {
+  background: var(--sx-sky);
+  color: var(--sx-accent-strong);
+}
+
+/* ============ Toasts ============ */
+.site .sx-toasts {
+  position: fixed;
+  left: 50%;
+  bottom: var(--sx-6);
+  z-index: 200;
+  display: grid;
+  gap: var(--sx-2);
+  width: min(520px, calc(100vw - 32px));
+  translate: -50% 0;
+  pointer-events: none;
+}
+.site .sx-toast {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-3);
+  padding: 12px 12px 12px 16px;
+  border-radius: var(--sx-r-md);
+  background: var(--sx-navy);
+  color: var(--sx-on-navy);
+  font-weight: 600;
+  box-shadow: var(--sx-shadow-lg);
+  pointer-events: auto;
+  animation: sx-in var(--sx-t-enter) var(--sx-ease) both;
+}
+.site .sx-toast > span {
+  flex: 1;
+}
+.site .sx-toast-undo {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--sx-on-brand-fill);
+  color: var(--sx-on-navy);
+  font-weight: 700;
+}
+.site .sx-toast-undo:hover {
+  background: var(--sx-on-brand-hover);
+}
+.site .sx-toast-x {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--sx-on-navy-muted);
+}
+.site .sx-toast-x:hover {
+  color: var(--sx-on-navy);
+}
+
+/* ============ Progress and status ============ */
+.site .sx-progress {
+  display: grid;
+  gap: 6px;
+}
+.site .sx-progress-text {
+  font-size: var(--sx-fs-sm);
+  color: var(--sx-muted);
+}
+.site .sx-progress-text strong {
+  color: var(--sx-heading);
+}
+.site .sx-progress-track {
+  display: block;
+  height: 10px;
+  border-radius: 10px;
+  background: var(--sx-sunken);
+  overflow: hidden;
+}
+.site .sx-progress-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 10px;
+  background: var(--sx-success);
+  transition: width 600ms var(--sx-ease);
+}
+.site .sx-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--sx-sunken);
+  color: var(--sx-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.site .sx-status-opened {
+  background: var(--sx-warning-soft);
+  color: var(--sx-warning);
+}
+.site .sx-status-done {
+  background: var(--sx-success-soft);
+  color: var(--sx-success);
+}
+.site .sx-error {
+  border-color: var(--sx-danger-border);
+  background: var(--sx-danger-soft);
+}
+
+/* ============ Lesson card ============ */
+.site .sx-lesson {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-4);
+  padding: var(--sx-4);
+  border: 2px solid var(--sx-border);
+  border-radius: var(--sx-r-md);
+  background: var(--sx-surface);
+}
+.site .sx-lesson-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cap, var(--sx-brand)) 13%, transparent);
+  color: var(--cap-ink, var(--sx-accent));
+}
+.site .sx-lesson-body {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.site .sx-lesson-title {
+  font-family: var(--font-label);
+  font-size: var(--sx-fs-lg);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--sx-heading);
+}
+.site a.sx-lesson-title:hover {
+  color: var(--sx-accent);
+}
+.site .sx-lesson-summary {
+  color: var(--sx-text);
+  line-height: 1.5;
+}
+.site .sx-lesson-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: var(--sx-fs-sm);
+  color: var(--sx-muted);
+}
+.site .sx-ngss {
+  padding: 1px 7px;
+  border-radius: var(--sx-r-xs);
+  border: 1.5px solid var(--sx-border-strong);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--sx-text);
+}
+.site .sx-lesson-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+.site .sx-lesson-state-assigned,
+.site .sx-lesson-state-done {
+  color: var(--sx-success);
+}
+.site .sx-lesson-state-opened {
+  color: var(--sx-warning);
+}
+.site .sx-lesson-locked {
+  background: var(--sx-surface-2);
+}
+.site .sx-lesson-locked .sx-lesson-icon {
+  background: var(--sx-sunken);
+  color: var(--sx-muted);
+}
+.site .sx-lesson-done .sx-lesson-icon {
+  background: var(--sx-success-soft);
+  color: var(--sx-success);
+}
+.site .sx-lesson-big {
+  align-items: flex-start;
+  gap: var(--sx-5);
+  padding: var(--sx-6);
+  border-radius: var(--sx-r-lg);
+}
+.site .sx-lesson-big .sx-lesson-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+}
+.site .sx-lesson-big .sx-lesson-title {
+  font-size: var(--sx-fs-xl);
+  font-weight: 800;
+}
+.site .sx-lesson-big > .btn {
+  align-self: center;
+}
+@media (max-width: 640px) {
+  .site .sx-lesson {
+    flex-wrap: wrap;
+  }
+  .site .sx-lesson-big > .btn {
+    width: 100%;
+  }
+}
+
+/* ============ First-run checklist ============ */
+.site .sx-checklist {
+  padding: var(--sx-6);
+  border-radius: var(--sx-r-lg);
+  background: var(--sx-sky);
+  border: 2px solid var(--sx-sky-line);
+}
+.site .sx-checklist-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sx-4);
+  margin-bottom: var(--sx-4);
+}
+.site .sx-checklist-count {
+  font-size: var(--sx-fs-sm);
+  font-weight: 600;
+  color: var(--sx-text);
+}
+.site .sx-checklist ol {
+  display: grid;
+  gap: var(--sx-2);
+  padding: 0;
+  list-style: none;
+}
+.site .sx-checklist li {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-4);
+  padding: var(--sx-3) var(--sx-4);
+  border-radius: var(--sx-r-md);
+  background: var(--sx-surface);
+  border: 2px solid transparent;
+}
+.site .sx-checklist li.is-next {
+  border-color: var(--sx-fill);
+}
+.site .sx-checklist-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--sx-border-strong);
+  font-family: var(--font-label);
+  font-weight: 800;
+  color: var(--sx-text);
+}
+.site .sx-checklist li.is-done .sx-checklist-mark {
+  border-color: var(--sx-success);
+  background: var(--sx-success);
+  color: var(--sx-on-accent);
+}
+.site .sx-checklist-body {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--sx-fs-sm);
+  color: var(--sx-muted);
+}
+.site .sx-checklist-body strong {
+  font-family: var(--font-label);
+  font-size: var(--sx-fs-lg);
+  font-weight: 700;
+  color: var(--sx-heading);
+}
+.site .sx-checklist li.is-done .sx-checklist-body strong {
+  color: var(--sx-text);
+}
+@media (max-width: 640px) {
+  .site .sx-checklist li {
+    flex-wrap: wrap;
+  }
+  .site .sx-checklist li > .btn {
+    margin-left: 48px;
+  }
+}
+
+/* ============ Demo banner ============ */
+.site .sx-demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  padding: 10px var(--sx-4);
+  background: var(--sx-warning-soft);
+  border-block: 2px solid color-mix(in srgb, var(--sx-warning) 35%, transparent);
+  color: var(--sx-heading);
+  font-size: var(--sx-fs-sm);
+  text-align: center;
+}
+.site .sx-demo-banner strong {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--sx-warning);
+  color: var(--sx-bg);
+  font-family: var(--font-label);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* A small "Example" tag for any sample code or sample class shown outside a real account. */
+.site .sx-example {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  border: 1.5px dashed currentColor;
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+/* ============ QR ============ */
+.site .sx-qr {
+  display: block;
+  border-radius: 12px;
+  border: 2px solid var(--sx-border);
+  background: #fff;
+}
+
+/* ============ Filters ============ */
+.site .sx-filters {
+  display: grid;
+  gap: var(--sx-4);
+  padding: var(--sx-5);
+  border-radius: var(--sx-r-lg);
+  border: 2px solid var(--sx-border);
+  background: var(--sx-surface-2);
+}
+.site .sx-filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sx-3) var(--sx-4);
+}
+.site .sx-filters .field {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.site .sx-filters .field-search {
+  flex: 3 1 280px;
+}
+
+/* ============ Work view ============ */
+/* A student has a lesson, lab or video open: the footer goes away so the work is all there is. */
+.site:has([data-work-view]) > footer {
+  display: none;
+}
+.site:has([data-work-view]) > .page {
+  padding-top: var(--sx-6);
+}
+
+/* ============ Reduced motion ============ */
+@media (prefers-reduced-motion: reduce) {
+  .site .sx-toast {
+    animation: none;
+  }
+  .site .sx-progress-track > span {
+    transition: none;
+  }
+}
+
+/* ============ Projector view (a class code on the board) and its printed handout ============ */
+.site:has([data-projector]) > header,
+.site:has([data-projector]) > footer {
+  display: none;
+}
+@media print {
+  .site > header,
+  .site > footer,
+  .site .sx-toasts,
+  .site .sx-code button {
+    display: none !important;
+  }
+}

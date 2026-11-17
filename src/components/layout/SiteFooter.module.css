@@ -83,3 +83,34 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Appearance: Light / Dark / Match device. Plain form buttons; the chosen one is filled. */
+.theme {
+  display: flex;
+  flex-direction: column;
+}
+.themeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.themeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 2px solid var(--sx-navy-line);
+  border-radius: var(--radius-pill);
+  color: var(--sx-on-navy);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.themeBtn:hover {
+  border-color: var(--sx-on-navy-muted);
+}
+.themeBtn[aria-pressed="true"] {
+  background: var(--sx-on-navy);
+  border-color: var(--sx-on-navy);
+  color: var(--sx-navy);
+}

@@ -31,3 +31,6 @@ npm-debug.log*
 # Playwright output
 /test-results/
 /playwright-report/
+
+docs/**/shots/
+.data/

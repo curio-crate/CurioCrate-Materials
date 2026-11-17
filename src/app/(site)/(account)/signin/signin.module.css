@@ -1,0 +1,109 @@
+/* The one sign-in page: two equal panels, student and teacher. On a phone they stack, the leading one first. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sx-6);
+  align-items: start;
+  max-width: 920px;
+  margin-inline: auto;
+}
+.panel {
+  display: grid;
+  gap: var(--sx-4);
+  padding: var(--sx-8);
+  border-radius: var(--sx-r-lg);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--sx-sky);
+  color: var(--sx-accent);
+}
+.form {
+  display: grid;
+  gap: var(--sx-4);
+}
+.providers {
+  display: grid;
+  gap: var(--sx-3);
+}
+.provider {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-3);
+  min-height: 56px;
+  padding: 0 var(--sx-4);
+  border: 2px solid var(--sx-border-strong);
+  border-radius: var(--sx-r-sm);
+  background: var(--sx-surface);
+  box-shadow: 0 3px 0 var(--sx-border-strong);
+  font-weight: 600;
+  color: var(--sx-heading);
+  transition:
+    translate var(--sx-t-press) var(--sx-ease),
+    box-shadow var(--sx-t-press) var(--sx-ease),
+    border-color var(--sx-t-hover) var(--sx-ease);
+}
+.provider:hover {
+  border-color: var(--sx-fill);
+}
+.provider:active {
+  translate: 0 3px;
+  box-shadow: 0 0 0 var(--sx-border-strong);
+}
+.provider img {
+  flex: none;
+}
+.providerArrow {
+  margin-left: auto;
+  color: var(--sx-muted);
+}
+/* "I have a student account": tucked away, since most students only ever need the code. */
+.more {
+  border-top: 2px solid var(--sx-border);
+  padding-top: var(--sx-4);
+}
+.more > summary {
+  min-height: 32px;
+  font-weight: 600;
+  color: var(--sx-accent);
+  cursor: pointer;
+}
+.moreBody {
+  display: grid;
+  gap: var(--sx-4);
+  margin-top: var(--sx-4);
+}
+/* The confirm step after a code is entered. */
+.confirm {
+  max-width: 520px;
+  margin-inline: auto;
+}
+.className {
+  font-family: var(--font-label);
+  font-size: var(--sx-fs-2xl);
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--sx-heading);
+}
+.nameRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: var(--sx-3);
+}
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .panel {
+    padding: var(--sx-6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .provider {
+    transition: none;
+  }
+}
