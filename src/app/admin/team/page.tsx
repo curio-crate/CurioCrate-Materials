@@ -7,7 +7,9 @@ import styles from "../admin.module.css";
 import { Avatar } from "../Avatar";
 import { Notice } from "../Notice";
 import { StudioHead } from "../StudioHead";
+import { listGroups } from "@/lib/team/groups";
 import { createAdminAction, resetPasswordAction, setActiveAction, setRoleAction } from "./actions";
+import { GroupsSection } from "./GroupsSection";
 
 export const metadata = { title: "Team & roles" };
 
@@ -16,7 +18,7 @@ const fmt = (d: Date | null) => (d ? d.toLocaleString("en-US", { month: "short",
 export default async function TeamPage(props: PageProps<"/admin/team">) {
   await requireAdmin("team");
   const sp = await props.searchParams;
-  const [me, admins] = await Promise.all([getCompanyAdmin(), listAdmins()]);
+  const [me, admins, groups] = await Promise.all([getCompanyAdmin(), listAdmins(), listGroups()]);
   const modes = serviceModes();
   const now = new Date();
   return (
@@ -209,6 +211,7 @@ export default async function TeamPage(props: PageProps<"/admin/team">) {
           </table>
         </div>
       </section>
+      <GroupsSection groups={groups} people={admins.filter((a) => a.active).map((a) => ({ id: a.id, name: a.name, role: ROLE_LABEL[asRole(a.role)], avatarKey: a.avatarKey }))} />
     </>
   );
 }

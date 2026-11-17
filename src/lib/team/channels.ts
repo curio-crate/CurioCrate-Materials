@@ -132,6 +132,19 @@ export async function listChannelsFor(adminId: string) {
   return rows.map((c) => toDTO(c, byChannel.get(c.id) ?? [], mineIds.has(c.id)));
 }
 
+/** Every public channel, to browse and join: joined flag and member count, archived ones last. */
+export async function browseChannels(adminId: string) {
+  const d = await db();
+  await ensureDefaultChannels(d);
+  const rows = await d.select().from(channels).where(eq(channels.kind, "public")).orderBy(asc(channels.name));
+  const members = rows.length ? await d.select().from(channelMembers).where(inArray(channelMembers.channelId, rows.map((r) => r.id))) : [];
+  const by = new Map<string, string[]>();
+  for (const m of members) by.set(m.channelId, [...(by.get(m.channelId) ?? []), m.adminId]);
+  return rows
+    .map((c) => ({ ...toDTO(c, by.get(c.id) ?? [], (by.get(c.id) ?? []).includes(adminId)), members: (by.get(c.id) ?? []).length }))
+    .sort((a, b) => Number(a.archived) - Number(b.archived) || a.name.localeCompare(b.name));
+}
+
 export async function getChannel(adminId: string, channelId: string): Promise<ChannelDTO | null> {
   const c = await ensureChannelRow(channelId);
   if (!c || !(await canRead(adminId, channelId))) return null;

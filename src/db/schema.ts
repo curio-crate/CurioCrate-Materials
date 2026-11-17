@@ -722,3 +722,34 @@ export const presence = pgTable("presence", {
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * User groups for @mentions and quick invites ("@kit-team"). Handle is lowercase, unique, letters/digits/dashes.
+ * The two departments are not groups: @curriculum and @production are resolved from roles.
+ */
+export const userGroups = pgTable(
+  "user_groups",
+  {
+    id: id(),
+    handle: text("handle").notNull(),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    createdById: uuid("created_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("user_groups_handle_idx").on(t.handle)],
+);
+
+export const userGroupMembers = pgTable(
+  "user_group_members",
+  {
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => userGroups.id, { onDelete: "cascade" }),
+    adminId: uuid("admin_id")
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: "cascade" }),
+    addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.groupId, t.adminId] }), index("user_group_members_admin_idx").on(t.adminId)],
+);
