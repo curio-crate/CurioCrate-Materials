@@ -46,7 +46,11 @@ Branch `workspace/phase-1a-foundations` → `main`. Part of Phase 1 (Chat) in `d
   group chats, event emission on send/delete/restore, scope filtering and ordering, pruning, read markers on open and
   seen but not on poll, viewer posting, presence.
 - `tests/team.test.ts`: role list includes `viewer`. `tests/phase2.test.ts`: column list includes `display_name`.
-- Full suite: run `npm test` (87 + new tests).
+- Full suite: `npm test` passes (103 tests, 13 files).
+- End to end against `next dev` (16 Nov 2026): sign in, open `/admin/chat` (200, connection indicator rendered), poll
+  fallback returns JSON, a message posted from a second request reached an open stream in 1.1 s including the HTTP
+  round trip (3.2 s on the very first request while the dev server compiled the routes), `POST /api/admin/chat/seen`
+  ok, the stream answers 401 without the Studio cookie, and the teacher page's `Permissions-Policy` is unchanged.
 
 ## Risk and how it is handled
 
