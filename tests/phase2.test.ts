@@ -30,7 +30,8 @@ describe("students join with a class code and the database stores no personal de
     const d = await db();
     // Schema check: the student table has no column that could hold a name, email or other identity.
     const cols = (await d.execute(sql`select column_name from information_schema.columns where table_name = 'student_sessions'`)) as unknown as { rows: { column_name: string }[] };
-    expect(cols.rows.map((r) => r.column_name).sort()).toEqual(["class_id", "created_at", "id", "last_seen_at", "nickname", "token_hash"]);
+    // display_name is only set in classes a school approved for real names (migration 0008); it is null here.
+    expect(cols.rows.map((r) => r.column_name).sort()).toEqual(["class_id", "created_at", "display_name", "id", "last_seen_at", "nickname", "token_hash"]);
     // Data check: every stored value is a uuid, hash, timestamp or a nickname from the fixed word list.
     const [row] = await d.select().from(s.studentSessions).where(eq(s.studentSessions.id, joined!.session.id));
     expect(row.tokenHash).toMatch(/^[0-9a-f]{64}$/);

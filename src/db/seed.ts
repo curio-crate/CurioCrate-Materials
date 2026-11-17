@@ -2,10 +2,22 @@ import { eq } from "drizzle-orm";
 import { KITS } from "@/content/kits";
 import { CONTENT, cuesFor } from "@/content/lessons";
 import type { DB } from "./index";
-import { contentItems, kitParts, kits, kitVersions } from "./schema";
+import { adminUsers, channelMembers, channels, contentItems, kitParts, kits, kitVersions } from "./schema";
+import { PUBLIC_CHANNELS } from "@/lib/team/shared";
+
+/** The three public channels every Studio account is in. Safe to call any time (also run by migration 0009). */
+export async function ensureDefaultChannels(db: DB) {
+  await db
+    .insert(channels)
+    .values(PUBLIC_CHANNELS.map((c) => ({ id: c.id, kind: "public", name: c.label, topic: c.hint, purpose: c.purpose })))
+    .onConflictDoNothing();
+  const people = await db.select({ id: adminUsers.id }).from(adminUsers);
+  if (people.length) await db.insert(channelMembers).values(PUBLIC_CHANNELS.flatMap((c) => people.map((p) => ({ channelId: c.id, adminId: p.id })))).onConflictDoNothing();
+}
 
 /** Idempotent catalog seed: inserts kits, kit versions and content that do not exist yet (matched by slug). */
 export async function ensureSeeded(db: DB) {
+  await ensureDefaultChannels(db);
   const existing = await db.select({ slug: kits.slug, id: kits.id }).from(kits);
   const kitIds = new Map(existing.map((k) => [k.slug, k.id]));
   const versionIds = new Map<string, string>();

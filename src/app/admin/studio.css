@@ -2058,3 +2058,43 @@ a.st-tile:hover {
     margin-left: 4px;
   }
 }
+
+/* ---------- Workspace: presence and the live connection (PR 1a) ---------- */
+.st-presenceWrap {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.st-presence {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--st-surface-2);
+  background: var(--st-border-strong);
+  transition: background-color 0.18s var(--ease);
+}
+.st-presenceOn {
+  background: var(--st-success);
+}
+.st-presenceInline {
+  position: static;
+  width: 8px;
+  height: 8px;
+  border: 0;
+}
+.st-chatConn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: auto 10px 0;
+  padding-top: 12px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--st-muted);
+}
+.st-chatConnLive .st-presence {
+  background: var(--st-success);
+}

@@ -4,7 +4,9 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type React
 import { Icon } from "@/components/ui/Icon";
 import { formatBytes } from "@/lib/files";
 import type { ChatMessageDTO } from "@/lib/team/chat";
-import { CHAT_ACCEPT, CHAT_MAX_MB, CHAT_MAX_MESSAGE, chatFileAllowed, dmChannel, dmMembers, PUBLIC_CHANNELS } from "@/lib/team/shared";
+import type { WsEvent } from "@/lib/team/events";
+import type { PresenceDTO } from "@/lib/team/presence";
+import { CHAT_ACCEPT, CHAT_MAX_MB, CHAT_MAX_MESSAGE, chatFileAllowed, dmChannel, dmMembers, type ChannelDTO } from "@/lib/team/shared";
 import { Avatar } from "../Avatar";
 import { useConfirm } from "../Confirm";
 import { LocalTime } from "../LocalTime";
@@ -13,8 +15,9 @@ import { useLive } from "../StudioLive";
 type Person = { id: string; name: string; role: string; avatarKey: string | null };
 type Pending = ChatMessageDTO & { pending?: "sending" | "failed"; pct?: number; error?: string; retry?: () => void };
 
-const POLL_MS = 2000;
+const POLL_MS = 3000;
 const GROUP_MS = 5 * 60_000;
+const ONLINE_MS = 70_000;
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const r = await fetch(url, { cache: "no-store", ...init, headers: init?.body && typeof init.body === "string" ? { "Content-Type": "application/json" } : undefined });
@@ -56,9 +59,23 @@ function Linkified({ text }: { text: string }) {
 
 const dayKey = (iso: string) => new Date(iso).toDateString();
 
-export function ChatApp({ me, people, everyone, initialChannel }: { me: { id: string; name: string; isAdmin: boolean }; people: Person[]; everyone: { id: string; name: string; avatarKey: string | null }[]; initialChannel: string }) {
+export function ChatApp({
+  me,
+  people,
+  everyone,
+  channels,
+  presence: initialPresence,
+  initialChannel,
+}: {
+  me: { id: string; name: string; isAdmin: boolean };
+  people: Person[];
+  everyone: { id: string; name: string; avatarKey: string | null }[];
+  channels: ChannelDTO[];
+  presence: PresenceDTO[];
+  initialChannel: string;
+}) {
   const live = useLive();
-  const { markChannelRead } = live;
+  const { markChannelRead, subscribe, connection } = live;
   const confirm = useConfirm();
   const [channel, setChannel] = useState(initialChannel);
   const [messages, setMessages] = useState<Pending[]>([]);
@@ -67,20 +84,27 @@ export function ChatApp({ me, people, everyone, initialChannel }: { me: { id: st
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [over, setOver] = useState(false);
+  const [online, setOnline] = useState<Record<string, boolean>>(() => Object.fromEntries(initialPresence.map((p) => [p.adminId, p.online])));
   const since = useRef<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const input = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const lastSeen = useRef<string | null>(null);
   const byId = useMemo(() => new Map(everyone.map((p) => [p.id, p])), [everyone]);
+  const channelById = useMemo(() => new Map(channels.map((c) => [c.id, c])), [channels]);
+
+  const groupName = useCallback((c: ChannelDTO) => c.memberIds.filter((id) => id !== me.id).map((id) => byId.get(id)?.name ?? "Former member").join(", ") || "Group chat", [byId, me.id]);
 
   const title = useMemo(() => {
-    const pub = PUBLIC_CHANNELS.find((c) => c.id === channel);
-    if (pub) return { name: `# ${pub.label}`, hint: pub.hint };
+    const c = channelById.get(channel);
+    if (c?.kind === "public") return { name: `# ${c.name}`, hint: c.topic || c.purpose, archived: c.archived };
+    if (c?.kind === "private") return { name: `# ${c.name}`, hint: `Private: ${c.memberIds.length} member${c.memberIds.length === 1 ? "" : "s"}${c.topic ? ` · ${c.topic}` : ""}`, archived: c.archived };
+    if (c?.kind === "group") return { name: groupName(c), hint: "Group chat: only its members can read this", archived: c.archived };
     const other = dmMembers(channel)?.find((x) => x !== me.id);
     const p = people.find((x) => x.id === other) ?? (other ? byId.get(other) : null);
-    return { name: p?.name ?? "Private chat", hint: `Private: only you and ${p?.name ?? "them"} can read this` };
-  }, [channel, people, byId, me.id]);
+    return { name: p?.name ?? "Private chat", hint: `Private: only you and ${p?.name ?? "them"} can read this`, archived: false };
+  }, [channel, channelById, groupName, people, byId, me.id]);
 
   const merge = useCallback((incoming: ChatMessageDTO[]) => {
     setMessages((list) => {
@@ -94,18 +118,31 @@ export function ChatApp({ me, people, everyone, initialChannel }: { me: { id: st
     });
   }, []);
 
-  // Load the conversation, then poll it.
+  /** Tells the server this conversation has been seen (only while the tab is visible and focused). */
+  const seen = useCallback(
+    (at: string) => {
+      if (document.hidden || !document.hasFocus()) return;
+      if (lastSeen.current && lastSeen.current >= at) return;
+      lastSeen.current = at;
+      markChannelRead(channel);
+      fetch("/api/admin/chat/seen", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ channel, at }) }).catch(() => {});
+    },
+    [channel, markChannelRead],
+  );
+
+  // Load the conversation once; then live events (or, without the stream, polls) keep it current.
   useEffect(() => {
     let stop = false;
     let timer: ReturnType<typeof setTimeout>;
     since.current = null;
+    lastSeen.current = null;
     atBottom.current = true;
     markChannelRead(channel);
     const url = new URL(window.location.href);
     url.searchParams.set("c", channel);
     window.history.replaceState(null, "", url);
 
-    const tick = async () => {
+    const load = async (poll: boolean) => {
       try {
         const r = await api<{ now: string; messages: ChatMessageDTO[] }>(`/api/admin/chat/messages?channel=${encodeURIComponent(channel)}${since.current ? `&since=${encodeURIComponent(since.current)}` : ""}`);
         if (stop) return;
@@ -117,23 +154,88 @@ export function ChatApp({ me, people, everyone, initialChannel }: { me: { id: st
       } catch (e) {
         if (!stop) setError((e as Error).message);
       }
-      if (!stop) timer = setTimeout(tick, document.hidden ? POLL_MS * 5 : POLL_MS);
+      if (!stop && poll) timer = setTimeout(() => load(true), document.hidden ? POLL_MS * 5 : POLL_MS);
     };
-    tick();
+    load(connection === "polling");
     return () => {
       stop = true;
       clearTimeout(timer);
     };
+    // The connection mode only decides whether to keep polling after the first load; a change is picked up by the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channel, merge, markChannelRead]);
+
+  // Without the stream, poll the open conversation.
+  useEffect(() => {
+    if (connection !== "polling") return;
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = async () => {
+      try {
+        const r = await api<{ now: string; messages: ChatMessageDTO[] }>(`/api/admin/chat/messages?channel=${encodeURIComponent(channel)}${since.current ? `&since=${encodeURIComponent(since.current)}` : ""}`);
+        if (stop) return;
+        if (!since.current) setMessages(r.messages);
+        else if (r.messages.length) merge(r.messages);
+        since.current = r.now;
+      } catch {}
+      if (!stop) timer = setTimeout(tick, document.hidden ? POLL_MS * 5 : POLL_MS);
+    };
+    timer = setTimeout(tick, POLL_MS);
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [connection, channel, merge]);
+
+  // Live events for the open conversation and for presence.
+  useEffect(
+    () =>
+      subscribe((e: WsEvent) => {
+        if (e.kind === "message") {
+          const m = e.payload.message as ChatMessageDTO;
+          if (m.channel !== channel) return;
+          merge([m]);
+          if (!m.deleted && m.senderId !== me.id && atBottom.current) seen(m.createdAt);
+        } else if (e.kind === "presence") {
+          const p = e.payload as { adminId: string; online?: boolean };
+          if (p.adminId) setOnline((o) => ({ ...o, [p.adminId]: p.online !== false }));
+        }
+      }),
+    [subscribe, channel, merge, me.id, seen],
+  );
+
+  // Presence also ages out locally (someone who stopped sending heartbeats goes grey).
+  useEffect(() => {
+    const t = setInterval(() => {
+      const now = Date.now();
+      setOnline((o) => {
+        const next = { ...o };
+        for (const p of initialPresence) if (now - new Date(p.lastSeenAt).getTime() > ONLINE_MS && !o[p.adminId]) next[p.adminId] = false;
+        return next;
+      });
+    }, ONLINE_MS);
+    return () => clearInterval(t);
+  }, [initialPresence]);
 
   useEffect(() => () => markChannelRead(""), [markChannelRead]);
 
-  // While chat is open, unread badges for the other conversations update every few seconds (not just every 15 s).
-  const { refresh } = live;
+  // Seen when the latest message is on screen and the tab comes to the front.
   useEffect(() => {
-    const t = setInterval(() => !document.hidden && refresh(), POLL_MS * 2);
-    return () => clearInterval(t);
-  }, [refresh]);
+    const latest = [...messages].reverse().find((m) => !m.pending);
+    if (latest && atBottom.current && !loading) seen(latest.createdAt);
+  }, [messages, loading, seen]);
+  useEffect(() => {
+    const onShow = () => {
+      const latest = [...messages].reverse().find((m) => !m.pending);
+      if (latest && atBottom.current) seen(latest.createdAt);
+    };
+    window.addEventListener("focus", onShow);
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      window.removeEventListener("focus", onShow);
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, [messages, seen]);
 
   // Stay at the bottom when new messages arrive (unless the person scrolled up to read).
   useEffect(() => {
@@ -170,7 +272,8 @@ export function ChatApp({ me, people, everyone, initialChannel }: { me: { id: st
         setMessages((l) => {
           const rest = l.filter((m) => m.id !== tempId && m.id !== r.message.id);
           const settled = rest.filter((m) => !m.pending);
-          return [...settled, r.message, ...rest.filter((m) => m.pending)];
+          const next: Pending[] = [...settled, r.message, ...rest.filter((m) => m.pending)];
+          return next.sort((a, b) => Number(!!a.pending) - Number(!!b.pending) || a.createdAt.localeCompare(b.createdAt));
         });
       } catch (e) {
         patch(tempId, { pending: "failed", error: (e as Error).message, retry: run });
@@ -230,6 +333,11 @@ export function ChatApp({ me, people, everyone, initialChannel }: { me: { id: st
     </li>
   );
 
+  const publicChannels = channels.filter((c) => c.kind === "public" && (c.joined || c.id === channel));
+  const privateChannels = channels.filter((c) => c.kind === "private");
+  const groups = channels.filter((c) => c.kind === "group");
+  const readOnly = title.archived;
+
   return (
     <div className="st-chat">
       <aside className="st-chatSide" aria-label="Conversations">
@@ -238,8 +346,19 @@ export function ChatApp({ me, people, everyone, initialChannel }: { me: { id: st
           Channels
         </p>
         <ul className="st-chatList" aria-labelledby="chan-h">
-          {PUBLIC_CHANNELS.map((c) => channelButton(c.id, `# ${c.label}`, live.chat[c.id] ?? 0))}
+          {publicChannels.map((c) => channelButton(c.id, `# ${c.name}${c.archived ? " (archived)" : ""}`, live.chat[c.id] ?? 0))}
+          {privateChannels.map((c) => channelButton(c.id, <><Icon name="lock" size={12} /> {c.name}{c.archived ? " (archived)" : ""}</>, live.chat[c.id] ?? 0))}
         </ul>
+        {!!groups.length && (
+          <>
+            <p className="st-chatLabel" id="grp-h">
+              Group chats
+            </p>
+            <ul className="st-chatList" aria-labelledby="grp-h">
+              {groups.map((c) => channelButton(c.id, groupName(c), live.chat[c.id] ?? 0, <Icon name="users" size={16} />))}
+            </ul>
+          </>
+        )}
         <p className="st-chatLabel" id="dm-h">
           Direct messages
         </p>
@@ -253,11 +372,19 @@ export function ChatApp({ me, people, everyone, initialChannel }: { me: { id: st
                 <span className="st-chatRole">{p.role}</span>
               </>,
               live.chat[id] ?? 0,
-              <Avatar person={p} size={24} />,
+              <span className="st-presenceWrap">
+                <Avatar person={p} size={24} />
+                <span className={`st-presence ${online[p.id] ? "st-presenceOn" : ""}`} aria-hidden="true" />
+                <span className="sr-only">{online[p.id] ? "online" : "away"}</span>
+              </span>,
             );
           })}
           {!people.length && <li className="hint" style={{ padding: "4px 10px" }}>Add teammates in Team &amp; roles.</li>}
         </ul>
+        <p className={`st-chatConn ${connection === "live" ? "st-chatConnLive" : ""}`} aria-live="polite">
+          <span className="st-presence st-presenceInline" aria-hidden="true" />
+          {connection === "live" ? "Live" : connection === "polling" ? "Checking every few seconds" : "Connecting…"}
+        </p>
       </aside>
 
       <section
@@ -265,7 +392,7 @@ export function ChatApp({ me, people, everyone, initialChannel }: { me: { id: st
         aria-label={title.name}
         data-over={over || undefined}
         onDragOver={(e) => {
-          if (e.dataTransfer.types.includes("Files")) {
+          if (!readOnly && e.dataTransfer.types.includes("Files")) {
             e.preventDefault();
             setOver(true);
           }
@@ -274,7 +401,7 @@ export function ChatApp({ me, people, everyone, initialChannel }: { me: { id: st
         onDrop={(e) => {
           e.preventDefault();
           setOver(false);
-          addFiles(e.dataTransfer.files);
+          if (!readOnly) addFiles(e.dataTransfer.files);
         }}
       >
         <header className="st-chatHead">
@@ -287,7 +414,12 @@ export function ChatApp({ me, people, everyone, initialChannel }: { me: { id: st
           className="st-chatScroll"
           onScroll={(e) => {
             const el = e.currentTarget;
+            const was = atBottom.current;
             atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+            if (!was && atBottom.current) {
+              const latest = [...messages].reverse().find((m) => !m.pending);
+              if (latest) seen(latest.createdAt);
+            }
           }}
         >
           {loading && <p className="st-chatEmpty">Loading…</p>}
@@ -369,63 +501,69 @@ export function ChatApp({ me, people, everyone, initialChannel }: { me: { id: st
           </p>
         )}
 
-        <form
-          className="st-composer"
-          onSubmit={(e) => {
-            e.preventDefault();
-            send();
-          }}
-        >
-          {!!files.length && (
-            <ul className="st-composerFiles" aria-label="Files to send">
-              {files.map((f, i) => (
-                <li key={`${f.name}-${i}`} className="st-composerFile">
-                  <Icon name="clip" size={14} />
-                  <span>{f.name}</span>
-                  <span className="hint">{formatBytes(f.size)}</span>
-                  <button type="button" className="st-close" aria-label={`Don't send ${f.name}`} onClick={() => setFiles((l) => l.filter((_, j) => j !== i))}>
-                    <Icon name="x" size={13} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="st-composerRow">
-            <button type="button" className="st-composerBtn" onClick={() => fileInput.current?.click()} aria-label="Attach files">
-              <Icon name="clip" size={19} />
-            </button>
-            <input ref={fileInput} type="file" multiple accept={CHAT_ACCEPT} hidden onChange={(e) => (addFiles(e.target.files), (e.target.value = ""))} />
-            <label htmlFor="chat-input" className="sr-only">
-              Message {title.name}
-            </label>
-            <textarea
-              id="chat-input"
-              ref={input}
-              className="st-composerInput"
-              rows={1}
-              value={text}
-              maxLength={CHAT_MAX_MESSAGE}
-              placeholder={`Message ${title.name}`}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  send();
-                }
-              }}
-              onPaste={(e) => {
-                if (e.clipboardData.files.length) {
-                  e.preventDefault();
-                  addFiles(e.clipboardData.files);
-                }
-              }}
-            />
-            <button type="submit" className="st-composerSend" disabled={!text.trim() && !files.length} aria-label="Send">
-              <Icon name="send" size={18} />
-            </button>
-          </div>
-          <p className="st-composerHint hint">Enter to send · Shift+Enter for a new line · drop or paste files (up to {CHAT_MAX_MB} MB)</p>
-        </form>
+        {readOnly ? (
+          <p className="st-composerHint hint" style={{ padding: "14px 22px" }}>
+            This channel is archived. You can read it, but nobody can post.
+          </p>
+        ) : (
+          <form
+            className="st-composer"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send();
+            }}
+          >
+            {!!files.length && (
+              <ul className="st-composerFiles" aria-label="Files to send">
+                {files.map((f, i) => (
+                  <li key={`${f.name}-${i}`} className="st-composerFile">
+                    <Icon name="clip" size={14} />
+                    <span>{f.name}</span>
+                    <span className="hint">{formatBytes(f.size)}</span>
+                    <button type="button" className="st-close" aria-label={`Don't send ${f.name}`} onClick={() => setFiles((l) => l.filter((_, j) => j !== i))}>
+                      <Icon name="x" size={13} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="st-composerRow">
+              <button type="button" className="st-composerBtn" onClick={() => fileInput.current?.click()} aria-label="Attach files">
+                <Icon name="clip" size={19} />
+              </button>
+              <input ref={fileInput} type="file" multiple accept={CHAT_ACCEPT} hidden onChange={(e) => (addFiles(e.target.files), (e.target.value = ""))} />
+              <label htmlFor="chat-input" className="sr-only">
+                Message {title.name}
+              </label>
+              <textarea
+                id="chat-input"
+                ref={input}
+                className="st-composerInput"
+                rows={1}
+                value={text}
+                maxLength={CHAT_MAX_MESSAGE}
+                placeholder={`Message ${title.name}`}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+                onPaste={(e) => {
+                  if (e.clipboardData.files.length) {
+                    e.preventDefault();
+                    addFiles(e.clipboardData.files);
+                  }
+                }}
+              />
+              <button type="submit" className="st-composerSend" disabled={!text.trim() && !files.length} aria-label="Send">
+                <Icon name="send" size={18} />
+              </button>
+            </div>
+            <p className="st-composerHint hint">Enter to send · Shift+Enter for a new line · drop or paste files (up to {CHAT_MAX_MB} MB)</p>
+          </form>
+        )}
       </section>
     </div>
   );

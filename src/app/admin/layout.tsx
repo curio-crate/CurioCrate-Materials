@@ -29,7 +29,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <div className="studio" data-theme={theme}>
       <StudioFonts />
-      <StudioLive initial={{ inbox, chat, tasks }}>
+      <StudioLive me={actor.adminId} initial={{ inbox, chat, tasks }}>
         <ConfirmProvider>
           <aside className="st-side" data-print="hide">
             <Link href="/admin" className="st-brand">

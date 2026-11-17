@@ -52,8 +52,8 @@ afterAll(async () => {
 const inbox = async (who: Who) => listNotifications(who.adminId);
 
 describe("roles and departments", () => {
-  it("has exactly Admin, Head of Production, Product Officer, Head of Curriculum and Director of Curriculum", () => {
-    expect(STUDIO_ROLES).toEqual(["admin", "head_production", "product", "head_curriculum", "director_curriculum"]);
+  it("has Admin, Head of Production, Product Officer, Head of Curriculum, Director of Curriculum and Viewer", () => {
+    expect(STUDIO_ROLES).toEqual(["admin", "head_production", "product", "head_curriculum", "director_curriculum", "viewer"]);
     expect(departmentOf("head_curriculum")).toBe("curriculum");
     expect(departmentOf("director_curriculum")).toBe("curriculum");
     expect(departmentOf("head_production")).toBe("production");

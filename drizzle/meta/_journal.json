@@ -64,6 +64,13 @@
       "when": 1794889967892,
       "tag": "0008_student_progress_names",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794899157068,
+      "tag": "0009_workspace_channels_events",
+      "breakpoints": true
     }
   ]
 }

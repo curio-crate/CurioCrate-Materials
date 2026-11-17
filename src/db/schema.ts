@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigserial,
   boolean,
   index,
   integer,
@@ -652,3 +653,72 @@ export const trash = pgTable(
   },
   (t) => [index("trash_deleted_idx").on(t.deletedAt)],
 );
+
+// ---------- Workspace (docs/workspace/00-audit.md): channels, live events, presence ----------
+
+/**
+ * A conversation. The id is text so the three original public channels ("all", "curriculum", "production") and the
+ * one-to-one chats ("dm:<idA>:<idB>") keep their ids, and every message and read marker written before the
+ * workspace existed still belongs to its conversation. New channels and group chats get a random uuid as id.
+ * kind: public (anyone in Studio can read and join) | private (members only) | dm (two people) | group (3+ people).
+ */
+export const channels = pgTable(
+  "channels",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    name: text("name").notNull(),
+    topic: text("topic").notNull().default(""),
+    purpose: text("purpose").notNull().default(""),
+    createdById: uuid("created_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("channels_kind_idx").on(t.kind, t.name)],
+);
+
+/** Who is in a channel. Public channels are readable by everyone; a row there means "joined" (listed, counted). */
+export const channelMembers = pgTable(
+  "channel_members",
+  {
+    channelId: text("channel_id")
+      .notNull()
+      .references(() => channels.id, { onDelete: "cascade" }),
+    adminId: uuid("admin_id")
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: "cascade" }),
+    role: text("role").notNull().default("member"), // owner | member
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.channelId, t.adminId] }), index("channel_members_admin_idx").on(t.adminId)],
+);
+
+/**
+ * Live events (the outbox). Every change others must see at once is written here in the same transaction as the
+ * change. Browsers hold a server-sent event stream that reads rows after their cursor, limited to the scopes they may
+ * see: "channel:<id>" for members, "user:<id>" for one person, "all" for everyone. Rows older than a day are pruned.
+ */
+export const wsEvents = pgTable(
+  "ws_events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    scope: text("scope").notNull(),
+    kind: text("kind").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ws_events_scope_idx").on(t.scope, t.id), index("ws_events_created_idx").on(t.createdAt)],
+);
+
+/** Who is around. Touched by each person's event stream; "online" means seen in the last 70 seconds. */
+export const presence = pgTable("presence", {
+  adminId: uuid("admin_id")
+    .primaryKey()
+    .references(() => adminUsers.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("auto"), // auto | away (set by the person)
+  statusText: text("status_text").notNull().default(""),
+  dndUntil: timestamp("dnd_until", { withTimezone: true }),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
