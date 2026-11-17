@@ -85,6 +85,13 @@
       "when": 1794901773239,
       "tag": "0011_workspace_chat_drive",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794905480265,
+      "tag": "0012_workspace_kits_curriculum_ops",
+      "breakpoints": true
     }
   ]
 }

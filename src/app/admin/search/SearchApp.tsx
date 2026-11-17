@@ -8,6 +8,7 @@ import { Avatar } from "../Avatar";
 import { DriveCard } from "../drive/DriveCard";
 import { LocalTime } from "../LocalTime";
 import { Markdown } from "../chat/Markdown";
+import { RecordHits } from "./RecordHits";
 
 type Person = { id: string; name: string; avatarKey: string | null };
 
@@ -91,6 +92,7 @@ export function SearchApp({ initial, meId, people }: { initial: string; meId: st
       {busy && <p className="hint">Searching…</p>}
       {res && !busy && (
         <>
+          <RecordHits q={asked} />
           {!!res.drive.length && (
             <section aria-labelledby="sr-drive" className="stack" style={{ gap: 8 }}>
               <h2 id="sr-drive" className="st-h2">

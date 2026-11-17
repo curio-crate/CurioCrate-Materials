@@ -28,6 +28,7 @@ export default async function StudioLessons(props: PageProps<"/admin/content">) 
     tier: l.requiredTier,
     minutes: l.minutes,
     ngss: l.ngss,
+    state: l.state,
     packageName: l.type === "interactive" ? l.fileName : null,
     materials: l.materials.map((m) => ({ id: m.id, kind: asMaterialKind(m.materialKind), type: m.type, title: m.title, fileName: m.fileName, status: m.mediaStatus })),
   }));
@@ -35,7 +36,7 @@ export default async function StudioLessons(props: PageProps<"/admin/content">) 
   return (
     <>
       <Notice sp={sp} />
-      <LessonsBoard kits={kits.map((k) => ({ id: k.id, name: k.name, ngss: k.ngss }))} lessons={rows} open={open} kit={typeof sp.kit === "string" ? sp.kit : null} />
+      <LessonsBoard kits={kits.map((k) => ({ id: k.id, name: k.name, ngss: k.ngss }))} lessons={rows} open={open} kit={typeof sp.kit === "string" ? sp.kit : null} q={typeof sp.q === "string" ? sp.q : ""} />
 
       <details className="st-details">
         <summary>

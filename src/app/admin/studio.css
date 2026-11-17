@@ -2402,3 +2402,147 @@ a.st-driveName:hover { color: var(--st-accent-strong); text-decoration: underlin
   .st-chatBody[data-wide] .st-chatColumn { display: none; }
   .st-shortcuts > div { grid-template-columns: 1fr; }
 }
+
+/* ---------- Workspace Phase 3-5: pipeline stages, board, calendar (tokens only) ---------- */
+.st-chip[data-current] {
+  border-color: var(--st-accent-strong);
+  background: var(--st-accent-soft);
+  color: var(--st-accent-strong);
+}
+.st-chip[data-past] {
+  color: var(--st-heading);
+}
+.st-board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(220px, 1fr);
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+.st-boardCol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--st-sunken);
+}
+.st-boardHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 4px 4px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--st-heading);
+}
+.st-boardCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--st-border);
+  border-radius: 12px;
+  background: var(--st-surface);
+  box-shadow: var(--st-shadow-sm);
+  color: var(--st-text);
+  transition: border-color 0.2s var(--st-ease), transform 0.2s var(--st-ease);
+}
+.st-boardCard:hover {
+  border-color: var(--st-accent);
+  transform: translateY(-1px);
+}
+.st-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--st-border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--st-border);
+}
+.st-calHead {
+  padding: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--st-muted);
+  background: var(--st-surface-2);
+}
+.st-calDay {
+  min-height: 96px;
+  padding: 6px;
+  background: var(--st-surface);
+  font-size: 0.75rem;
+}
+.st-calDay[data-out] {
+  background: var(--st-surface-2);
+  color: var(--st-faint);
+}
+.st-calDay[data-today] .st-calNum {
+  color: var(--st-accent-strong);
+  font-weight: 800;
+}
+.st-calNum {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.st-calItem {
+  display: block;
+  margin-bottom: 3px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--st-accent-soft);
+  color: var(--st-accent-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-calItem[data-kind="stage"] {
+  background: var(--st-sunken);
+  color: var(--st-heading);
+}
+.st-calItem[data-late] {
+  background: var(--st-danger-soft);
+  color: var(--st-danger);
+}
+.st-timeline {
+  display: grid;
+  gap: 6px;
+}
+.st-tlRow {
+  display: grid;
+  grid-template-columns: minmax(160px, 260px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  font-size: 0.8125rem;
+}
+.st-tlTrack {
+  position: relative;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--st-sunken);
+}
+.st-tlBar {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  min-width: 6px;
+  border-radius: 5px;
+  background: var(--st-accent);
+}
+.st-tlBar[data-done] {
+  background: var(--st-success);
+}
+.st-tlBar[data-late] {
+  background: var(--st-danger);
+}
+.st-tlToday {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--st-accent-strong);
+}

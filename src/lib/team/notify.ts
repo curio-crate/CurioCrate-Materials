@@ -21,7 +21,10 @@ export type NotificationKind =
   | "reminder"
   | "scheduled"
   | "access_request"
-  | "huddle";
+  | "huddle"
+  | "approval"
+  | "review"
+  | "comment";
 
 /** The Activity feed's filters. */
 export const ACTIVITY_FILTERS: Record<string, { label: string; kinds: NotificationKind[] }> = {
@@ -30,7 +33,7 @@ export const ACTIVITY_FILTERS: Record<string, { label: string; kinds: Notificati
   threads: { label: "Threads", kinds: ["reply"] },
   reactions: { label: "Reactions", kinds: ["reaction"] },
   reminders: { label: "Reminders", kinds: ["reminder", "scheduled"] },
-  work: { label: "To-dos and kits", kinds: ["task_assigned", "task_done", "task_overdue", "kit_created", "access_request"] },
+  work: { label: "To-dos and kits", kinds: ["task_assigned", "task_done", "task_overdue", "kit_created", "access_request", "approval", "review", "comment"] },
 };
 export type NewNotification = { kind: NotificationKind; title: string; body?: string; link?: string | null };
 

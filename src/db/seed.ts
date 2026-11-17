@@ -29,7 +29,7 @@ export async function ensureSeeded(db: DB) {
         .values({
           slug: k.slug, name: k.name, shortName: k.shortName, code: k.code, gradeBand: k.gradeBand,
           gradeMin: k.gradeMin, gradeMax: k.gradeMax, tagline: k.tagline, description: k.description,
-          status: k.status, accent: k.accent, inTheBox: k.inTheBox, skills: k.skills, ngss: k.ngss, sortOrder: i,
+          status: k.status, stage: "launched", accent: k.accent, inTheBox: k.inTheBox, skills: k.skills, ngss: k.ngss, sortOrder: i,
         })
         .returning({ id: kits.id });
       kitIds.set(k.slug, row.id);

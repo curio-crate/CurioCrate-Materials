@@ -20,6 +20,7 @@ export type PanelLesson = {
   tier: Tier;
   minutes: number | null;
   ngss: string[];
+  state?: string;
   packageName: string | null;
   materials: PanelMaterial[];
 };
@@ -191,7 +192,7 @@ export function LessonPanel({ lesson, kits, defaultKitId, onClose, onSaved }: { 
       if (failed) {
         setError(`The lesson is saved, but ${failed} file${failed === 1 ? "" : "s"} didn't upload. Fix or remove ${failed === 1 ? "it" : "them"} and save again.`);
       } else {
-        onSaved(editing ? `Saved “${title.trim()}”. It's live.` : `Published “${title.trim()}”. Teachers can open it now.`);
+        onSaved(editing ? (lesson?.state && lesson.state !== "published" ? `Saved “${title.trim()}”.` : `Saved “${title.trim()}”. It's live.`) : `Saved “${title.trim()}” as a draft. Open “Sections & review” to send it for review.`);
         setClosing(true);
         setTimeout(onClose, 200);
       }
@@ -449,6 +450,9 @@ export function LessonPanel({ lesson, kits, defaultKitId, onClose, onSaved }: { 
           <div className="row" style={{ gap: 8 }}>
             {editing && lesson && (
               <>
+                <a className="btn btn-sm" href={`/admin/content/${lesson.id}`}>
+                  Sections & review
+                </a>
                 <a className="btn btn-sm" href={`/lessons/${lesson.slug}`} target="_blank" rel="noreferrer">
                   View as teacher
                 </a>
@@ -464,7 +468,7 @@ export function LessonPanel({ lesson, kits, defaultKitId, onClose, onSaved }: { 
               Cancel
             </button>
             <button type="button" className="btn btn-solid" onClick={save} disabled={busy}>
-              {busy ? "Saving…" : editing ? "Save changes" : "Publish lesson"}
+              {busy ? "Saving…" : editing ? "Save changes" : "Save lesson"}
             </button>
           </div>
         </div>

@@ -12,7 +12,7 @@ export default async function SearchPage(props: PageProps<"/admin/search">) {
   const people = await teamDirectory();
   return (
     <>
-      <StudioHead title="Search" sub="Messages and files in every conversation you can read, and Google Drive files attached in Studio." />
+      <StudioHead title="Search" sub="Kits, lessons, to-dos and assets, messages and files in every conversation you can read, and Google Drive files attached in Studio." />
       <SearchApp initial={typeof sp.q === "string" ? sp.q : ""} meId={actor.adminId} people={people.map((p) => ({ id: p.id, name: p.name, avatarKey: p.avatarKey }))} />
     </>
   );

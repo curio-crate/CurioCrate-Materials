@@ -136,7 +136,8 @@ export async function saveContent(actor: Actor, id: string | null, input: Conten
     section: input.section || null,
     minutes: input.minutes,
     ngss: input.ngss,
-    body: parseBody(input.bodyText),
+    // Lessons edited with structured sections keep the body built from them (src/lib/review.ts).
+    body: existing?.sections ? existing.body : parseBody(input.bodyText),
     labSlug: input.type === "lab" ? input.labSlug : null,
     ...(input.captionsText.trim() ? { captions: parseCaptions(input.captionsText, existing?.videoDurationSec) } : {}),
   };
@@ -146,9 +147,13 @@ export async function saveContent(actor: Actor, id: string | null, input: Conten
     return existing;
   }
   const slug = await uniqueSlug(input.title);
+  // New lessons and labs start as drafts and reach teachers once reviewed and published (Phase 4). Materials inside a
+  // lesson, handouts and manuals stay live as before (a material follows its lesson's state on the teacher site).
+  const reviewed = !input.parentId && (LESSON_TYPES.includes(input.type) || input.type === "lab");
+  const adminId = (actor as { adminId?: string }).adminId ?? null;
   const [row] = await d
     .insert(contentItems)
-    .values({ ...values, slug, sortOrder: 1000 + Math.floor(Date.now() / 1000) % 100000 })
+    .values({ ...values, slug, sortOrder: 1000 + Math.floor(Date.now() / 1000) % 100000, state: reviewed ? "draft" : "published", createdById: adminId })
     .returning();
   await audit(actor, "content.create", row.id, { title: row.title, type: row.type });
   return row;

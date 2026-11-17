@@ -9,11 +9,13 @@ import { LessonPanel, materialLabel, TIER_TEXT, type PanelKit, type PanelLesson 
 
 const TYPE_TEXT: Record<string, string> = { interactive: "Interactive lesson", instructions: "Text lesson", training: "Training course" };
 
-export function LessonsBoard({ kits, lessons, open: initialOpen, kit: initialKit }: { kits: PanelKit[]; lessons: PanelLesson[]; open: string | null; kit?: string | null }) {
+const STATE_TEXT: Record<string, string> = { draft: "Draft", review: "In review", approved: "Approved" };
+
+export function LessonsBoard({ kits, lessons, open: initialOpen, kit: initialKit, q: initialQ = "" }: { kits: PanelKit[]; lessons: PanelLesson[]; open: string | null; kit?: string | null; q?: string }) {
   const router = useRouter();
   const path = usePathname();
   const [kit, setKit] = useState<string>(initialKit && kits.some((k) => k.id === initialKit) ? initialKit : "all");
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(initialQ);
   const [open, setOpen] = useState<string | null>(initialOpen);
   const [toast, setToast] = useState<string | null>(null);
   const kitName = useMemo(() => new Map(kits.map((k) => [k.id, k.name])), [kits]);
@@ -39,7 +41,7 @@ export function LessonsBoard({ kits, lessons, open: initialOpen, kit: initialKit
 
   return (
     <>
-      <StudioHead title="Lessons" sub="Every lesson teachers can open, with its activity and materials. Changes go live as soon as you save.">
+      <StudioHead title="Lessons" sub="Every lesson with its activity and materials. New lessons start as drafts and reach teachers once a head or admin publishes them after review.">
         <button type="button" className="btn btn-solid" onClick={() => setOpen("new")}>
           <Icon name="plus" size={16} /> Create a new lesson
         </button>
@@ -85,7 +87,11 @@ export function LessonsBoard({ kits, lessons, open: initialOpen, kit: initialKit
                 ))}
                 {l.materials.length > 5 && <span className="st-rowMat">+{l.materials.length - 5}</span>}
               </span>
-              <span className={`st-pill st-rowTier ${l.tier === "free" ? "" : l.tier === "kit_owner" ? "st-pill-ok" : "st-pill-warn"}`}>{TIER_TEXT[l.tier]}</span>
+              {l.state && l.state !== "published" ? (
+                <span className="st-pill st-rowTier st-pill-muted">{STATE_TEXT[l.state] ?? l.state}</span>
+              ) : (
+                <span className={`st-pill st-rowTier ${l.tier === "free" ? "" : l.tier === "kit_owner" ? "st-pill-ok" : "st-pill-warn"}`}>{TIER_TEXT[l.tier]}</span>
+              )}
               <span className="st-rowGo" aria-hidden="true">
                 <Icon name="chevron" size={18} />
               </span>

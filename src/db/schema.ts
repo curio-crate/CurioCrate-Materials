@@ -153,6 +153,13 @@ export const kits = pgTable(
     skills: jsonb("skills").$type<string[]>().notNull().default([]),
     ngss: text("ngss").array().notNull().default(sql`'{}'::text[]`),
     sortOrder: integer("sort_order").notNull().default(0),
+    // Kit development pipeline (Phase 3): stage, an owner and a due date per stage, the spec, and for a physical kit
+    // its online version (an online kit) on the teacher platform.
+    stage: text("stage").notNull().default("idea"),
+    stageOwners: jsonb("stage_owners").$type<Record<string, string>>().notNull().default({}),
+    stageDue: jsonb("stage_due").$type<Record<string, string>>().notNull().default({}),
+    spec: jsonb("spec").$type<Record<string, string>>().notNull().default({}),
+    onlineKitId: uuid("online_kit_id"),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("kits_slug_idx").on(t.slug), uniqueIndex("kits_code_idx").on(t.code)],
@@ -170,6 +177,8 @@ export const kitParts = pgTable(
     quantity: integer("quantity").notNull().default(1), // per kit
     unitCostCents: integer("unit_cost_cents"),
     supplier: text("supplier"),
+    supplierUrl: text("supplier_url"),
+    notes: text("notes"),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),
   },
@@ -186,10 +195,17 @@ export const kitVersions = pgTable(
     version: text("version").notNull(),
     notes: text("notes"),
     isCurrent: boolean("is_current").notNull().default(true),
+    // Bill of materials frozen when the version was cut (never changed afterwards) and its rolled-up cost.
+    bom: jsonb("bom").$type<BomLine[]>(),
+    costCents: integer("cost_cents"),
+    unpriced: integer("unpriced"),
+    createdById: uuid("created_by_id"),
     releasedAt: timestamp("released_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("kit_versions_kit_version_idx").on(t.kitId, t.version)],
 );
+
+export type BomLine = { name: string; quantity: number; unitCostCents: number | null; supplier: string | null; supplierUrl: string | null; notes: string | null };
 
 export type Block =
   | { type: "p"; text: string }
@@ -235,6 +251,11 @@ export const contentItems = pgTable(
     packageKey: text("package_key"),
     packageEntry: text("package_entry"),
     mediaStatus: text("media_status"), // studio uploads: processing | ready | failed
+    // Curriculum review (Phase 4): draft | review | approved | published. Only published lessons reach teachers and
+    // students; items created before the workflow are published. Sections are the structured lesson editor's source.
+    state: text("state").notNull().default("published"),
+    sections: jsonb("sections").$type<Record<string, string>>(),
+    createdById: uuid("created_by_id"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -364,6 +385,7 @@ export const auditLog = pgTable(
     targetId: text("target_id"),
     orgId: uuid("org_id").references(() => organizations.id, { onDelete: "cascade" }),
     details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
+    actorAdminId: uuid("actor_admin_id"), // the Studio account that did it (Phase 5)
     createdAt: createdAt(),
   },
   (t) => [index("audit_log_created_idx").on(t.createdAt)],
@@ -637,9 +659,27 @@ export const tasks = pgTable(
     status: text("status").notNull().default("open"), // open | done
     doneAt: timestamp("done_at", { withTimezone: true }),
     overdueNotifiedAt: timestamp("overdue_notified_at", { withTimezone: true }),
+    // Phase 3: a to-do can belong to a kit or a lesson and start on a day (for the timeline).
+    kitId: uuid("kit_id").references(() => kits.id, { onDelete: "set null" }),
+    contentId: uuid("content_id").references(() => contentItems.id, { onDelete: "set null" }),
+    startAt: timestamp("start_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [index("tasks_assignee_idx").on(t.assigneeId), index("tasks_department_idx").on(t.department, t.status)],
+);
+
+/** A to-do can't be marked done while a to-do it depends on is open. */
+export const taskDependencies = pgTable(
+  "task_dependencies",
+  {
+    taskId: uuid("task_id")
+      .notNull()
+      .references(() => tasks.id, { onDelete: "cascade" }),
+    dependsOnId: uuid("depends_on_id")
+      .notNull()
+      .references(() => tasks.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.taskId, t.dependsOnId] })],
 );
 
 /**
@@ -1017,4 +1057,114 @@ export const driveAttachments = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("drive_attachments_target_idx").on(t.target), uniqueIndex("drive_attachments_unique_idx").on(t.fileId, t.target)],
+);
+
+// ---------- Workspace Phase 3-4: kit pipeline, records, comments, curriculum review, assets ----------
+
+/** Every stage move of a kit (forward through a gate, or back). */
+export const kitStageHistory = pgTable(
+  "kit_stage_history",
+  {
+    id: id(),
+    kitId: uuid("kit_id")
+      .notNull()
+      .references(() => kits.id, { onDelete: "cascade" }),
+    fromStage: text("from_stage"),
+    toStage: text("to_stage").notNull(),
+    byId: uuid("by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    note: text("note").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [index("kit_stage_history_kit_idx").on(t.kitId, t.createdAt)],
+);
+
+/** Approval of the gate at the end of a stage. Revoked when the kit moves back into that stage. */
+export const kitApprovals = pgTable(
+  "kit_approvals",
+  {
+    id: id(),
+    kitId: uuid("kit_id")
+      .notNull()
+      .references(() => kits.id, { onDelete: "cascade" }),
+    stage: text("stage").notNull(),
+    approverId: uuid("approver_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    note: text("note").notNull().default(""),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("kit_approvals_kit_idx").on(t.kitId, t.stage)],
+);
+
+/** The shared asset library: videos, images and diagrams in storage, with a small thumbnail for images. */
+export const assets = pgTable(
+  "assets",
+  {
+    id: id(),
+    kind: text("kind").notNull(), // image | diagram | video | document
+    name: text("name").notNull(),
+    alt: text("alt").notNull().default(""),
+    fileKey: text("file_key").notNull(),
+    fileName: text("file_name").notNull(),
+    mime: text("mime").notNull(),
+    bytes: integer("bytes").notNull().default(0),
+    originalBytes: integer("original_bytes"),
+    width: integer("width"),
+    height: integer("height"),
+    durationSec: integer("duration_sec"),
+    thumbKey: text("thumb_key"),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    createdById: uuid("created_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("assets_created_idx").on(t.createdAt)],
+);
+
+/** Linked files on a kit or lesson: Google Drive (or other) links and library assets. */
+export const recordLinks = pgTable(
+  "record_links",
+  {
+    id: id(),
+    targetType: text("target_type").notNull(), // kit | lesson
+    targetId: uuid("target_id").notNull(),
+    kind: text("kind").notNull(), // drive | asset
+    title: text("title").notNull(),
+    url: text("url"),
+    assetId: uuid("asset_id").references(() => assets.id, { onDelete: "cascade" }),
+    createdById: uuid("created_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("record_links_target_idx").on(t.targetType, t.targetId), index("record_links_asset_idx").on(t.assetId)],
+);
+
+/** Discussion on a kit, and inline review comments on a lesson (anchor = the section commented on). */
+export const comments = pgTable(
+  "comments",
+  {
+    id: id(),
+    targetType: text("target_type").notNull(), // kit | lesson
+    targetId: uuid("target_id").notNull(),
+    anchor: text("anchor"),
+    authorId: uuid("author_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    body: text("body").notNull(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("comments_target_idx").on(t.targetType, t.targetId, t.createdAt)],
+);
+
+/** A lesson's review history: draft -> review -> approved -> published (and back). */
+export const contentReviews = pgTable(
+  "content_reviews",
+  {
+    id: id(),
+    contentId: uuid("content_id")
+      .notNull()
+      .references(() => contentItems.id, { onDelete: "cascade" }),
+    fromState: text("from_state").notNull(),
+    toState: text("to_state").notNull(),
+    byId: uuid("by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    note: text("note").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [index("content_reviews_content_idx").on(t.contentId, t.createdAt)],
 );

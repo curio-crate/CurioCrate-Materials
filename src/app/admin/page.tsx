@@ -6,6 +6,8 @@ import { can, ROLE_BLURB, ROLE_LABEL, type StudioPerm } from "@/lib/auth/roles";
 import { requireAdmin } from "@/lib/auth/viewer";
 import { LESSON_TYPES, studioContent } from "@/lib/cms";
 import { serviceModes } from "@/lib/env";
+import { dashboard } from "@/lib/ops";
+import { LocalTime } from "./LocalTime";
 import { Notice } from "./Notice";
 
 export const metadata = { title: "Home" };
@@ -26,7 +28,7 @@ export default async function StudioHome(props: PageProps<"/admin">) {
   const sp = await props.searchParams;
   const me = await getCompanyAdmin();
   const role = actor.role;
-  const [content, stats, devPassword] = await Promise.all([studioContent(), can(role, "codes") ? platformStats() : null, can(role, "team") ? usesDevPassword(actor.adminId) : false]);
+  const [content, stats, devPassword, dash] = await Promise.all([studioContent(), can(role, "codes") ? platformStats() : null, can(role, "team") ? usesDevPassword(actor.adminId) : false, dashboard(actor)]);
   const counts = {
     lessons: content.items.filter((i) => !i.parentId && LESSON_TYPES.includes(i.type)).length,
     materials: content.items.filter((i) => i.type === "pdf" || i.type === "manual" || !!i.materialKind).length,
@@ -79,6 +81,104 @@ export default async function StudioHome(props: PageProps<"/admin">) {
           </span>
         </p>
       )}
+
+      <section aria-label="Dashboard" className="st-grid" style={{ marginBottom: 28, gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
+        <div className="st-card stack" style={{ gap: 10 }}>
+          <div className="st-sectionHead" style={{ margin: 0 }}>
+            <h2 className="st-h2">My to-dos</h2>
+            <Link className="text-link" href="/admin/tasks">
+              {dash.myTasks.length} open
+            </Link>
+          </div>
+          <ul className="stack" style={{ gap: 6, listStyle: "none", padding: 0, margin: 0 }}>
+            {dash.myTasks.slice(0, 6).map((t) => (
+              <li key={t.id}>
+                <Link className="link" href={`/admin/tasks#task-${t.id}`}>
+                  {t.title}
+                </Link>{" "}
+                <span className="hint">
+                  · due <LocalTime iso={t.dueAt.toISOString()} />
+                </span>
+              </li>
+            ))}
+            {!dash.myTasks.length && <li className="hint">Nothing assigned to you.</li>}
+          </ul>
+        </div>
+        <div className="st-card stack" style={{ gap: 10 }}>
+          <div className="st-sectionHead" style={{ margin: 0 }}>
+            <h2 className="st-h2">Mentions</h2>
+            <Link className="text-link" href="/admin/chat">
+              Chat
+            </Link>
+          </div>
+          <ul className="stack" style={{ gap: 6, listStyle: "none", padding: 0, margin: 0 }}>
+            {dash.mentions.map((m) => (
+              <li key={m.id}>
+                <Link className="link" href={`/admin/chat?c=${encodeURIComponent(m.channel)}`}>
+                  {m.sender}
+                </Link>
+                <span className="hint">: {m.body.length > 90 ? `${m.body.slice(0, 90)}…` : m.body}</span>
+              </li>
+            ))}
+            {!dash.mentions.length && <li className="hint">No mentions in the last 30 days.</li>}
+          </ul>
+        </div>
+        <div className="st-card stack" style={{ gap: 10 }}>
+          <div className="st-sectionHead" style={{ margin: 0 }}>
+            <h2 className="st-h2">Pending approvals</h2>
+            <span className="hint">{dash.approvals.length}</span>
+          </div>
+          <ul className="stack" style={{ gap: 6, listStyle: "none", padding: 0, margin: 0 }}>
+            {dash.approvals.slice(0, 8).map((a) => (
+              <li key={a.kind + a.id}>
+                <Link className="link" href={a.href}>
+                  {a.title}
+                </Link>{" "}
+                <span className="hint">· {a.detail}</span>
+              </li>
+            ))}
+            {!dash.approvals.length && <li className="hint">Nothing waiting on you.</li>}
+          </ul>
+        </div>
+        <div className="st-card stack" style={{ gap: 10 }}>
+          <div className="st-sectionHead" style={{ margin: 0 }}>
+            <h2 className="st-h2">Kits by stage</h2>
+            <Link className="text-link" href="/admin/pipeline">
+              Board
+            </Link>
+          </div>
+          <ul className="stack" style={{ gap: 6, listStyle: "none", padding: 0, margin: 0 }}>
+            {dash.byStage.map((s) => (
+              <li key={s.stage} className="row" style={{ justifyContent: "space-between" }}>
+                <span>{s.label}</span>
+                <span className="st-num">{s.count}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="st-card stack" style={{ gap: 10 }}>
+          <div className="st-sectionHead" style={{ margin: 0 }}>
+            <h2 className="st-h2">Upcoming deadlines</h2>
+            <Link className="text-link" href="/admin/tasks?view=calendar">
+              Calendar
+            </Link>
+          </div>
+          <ul className="stack" style={{ gap: 6, listStyle: "none", padding: 0, margin: 0 }}>
+            {dash.deadlines.slice(0, 8).map((x) => (
+              <li key={x.kind + x.id}>
+                <Link className="link" href={x.href}>
+                  {x.title}
+                </Link>{" "}
+                <span className="hint">
+                  {x.late ? "· overdue" : "·"} <LocalTime iso={x.due} />
+                  {x.who ? ` · ${x.who}` : ""}
+                </span>
+              </li>
+            ))}
+            {!dash.deadlines.length && <li className="hint">Nothing due in the next two weeks.</li>}
+          </ul>
+        </div>
+      </section>
 
       <ul className="st-grid" style={{ listStyle: "none", padding: 0 }}>
         {TILES.filter((t) => can(role, t.perm)).map((t) => {

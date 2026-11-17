@@ -11,7 +11,12 @@ type Item = { href: string; label: string; icon: string; perm?: StudioPerm; badg
 // Grouped by job, and filtered by role: Curriculum sees Lessons and the Materials library; Product Officers also create
 // kits and manage codes, schools and teacher access; Admins see everything. Everyone has the Team group.
 const GROUPS: { label: string | null; items: Item[] }[] = [
-  { label: null, items: [{ href: "/admin", label: "Home", icon: "home" }] },
+  {
+    label: null,
+    items: [
+      { href: "/admin", label: "Home", icon: "home" },
+    ],
+  },
   {
     label: "Team",
     items: [
@@ -19,6 +24,7 @@ const GROUPS: { label: string | null; items: Item[] }[] = [
       { href: "/admin/chat", label: "Chat", icon: "chat", badge: "chat" },
       { href: "/admin/search", label: "Search", icon: "search" },
       { href: "/admin/tasks", label: "To-dos", icon: "todo", badge: "tasks" },
+      { href: "/admin/pipeline", label: "Kit pipeline", icon: "grid" },
     ],
   },
   {
@@ -27,6 +33,8 @@ const GROUPS: { label: string | null; items: Item[] }[] = [
       { href: "/admin/content", label: "Lessons", icon: "interactive", perm: "lessons" },
       { href: "/admin/files", label: "Materials library", icon: "folder", perm: "library" },
       { href: "/admin/kits", label: "Kits", icon: "box", perm: "kits" },
+      { href: "/admin/standards", label: "Standards", icon: "ngss", perm: "lessons" },
+      { href: "/admin/assets", label: "Asset library", icon: "video" },
     ],
   },
   {

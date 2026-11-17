@@ -22,6 +22,9 @@ const KIND: Record<string, { icon: string; label: string }> = {
   reminder: { icon: "clock", label: "Reminder" },
   scheduled: { icon: "clock", label: "Scheduled" },
   access_request: { icon: "folder", label: "Drive access" },
+  approval: { icon: "check", label: "Approval" },
+  review: { icon: "interactive", label: "Review" },
+  comment: { icon: "chat", label: "Comment" },
   huddle: { icon: "video", label: "Huddle" },
 };
 
