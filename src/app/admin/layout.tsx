@@ -12,6 +12,7 @@ import { myOpenTaskCount } from "@/lib/team/tasks";
 import { Avatar } from "./Avatar";
 import { ConfirmProvider } from "./Confirm";
 import { StudioLive } from "./StudioLive";
+import { StudioFonts } from "@/components/layout/StudioFonts";
 import { StudioNav } from "./StudioNav";
 import { ThemeToggle } from "./ThemeToggle";
 import "./studio.css";
@@ -27,6 +28,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const name = me?.name ?? "Studio";
   return (
     <div className="studio" data-theme={theme}>
+      <StudioFonts />
       <StudioLive initial={{ inbox, chat, tasks }}>
         <ConfirmProvider>
           <aside className="st-side" data-print="hide">

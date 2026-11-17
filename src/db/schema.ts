@@ -384,6 +384,10 @@ export const classes = pgTable(
     classCode: text("class_code").notNull(),
     curieEnabled: boolean("curie_enabled").notNull().default(false),
     curieDailyLimit: integer("curie_daily_limit").notNull().default(200),
+    // true = students in this class are only ever shown by their generated nickname (no names asked at join)
+    nicknamesOnly: boolean("nicknames_only").notNull().default(false),
+    // true = the class code and link stop letting new students in; students already in the class stay
+    joinPaused: boolean("join_paused").notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("classes_code_idx").on(t.classCode), index("classes_teacher_idx").on(t.teacherId)],
@@ -403,7 +407,11 @@ export const classAssignments = pgTable(
   (t) => [primaryKey({ columns: [t.classId, t.contentId] })],
 );
 
-/** A student's device in a class. Deliberately no name, email or any personal field. */
+/**
+ * A student's device in a class. No email, birthday or photo. `displayName` is a first name and last initial
+ * ("Maya R."), asked at join only when student names are switched on (features.studentNames) and the class isn't
+ * nicknames-only; otherwise it stays null and the generated nickname is all there is.
+ */
 export const studentSessions = pgTable(
   "student_sessions",
   {
@@ -413,6 +421,7 @@ export const studentSessions = pgTable(
       .references(() => classes.id, { onDelete: "cascade" }),
     tokenHash: text("token_hash").notNull(),
     nickname: text("nickname").notNull(), // generated from a fixed word list, never typed by the student
+    displayName: text("display_name"),
     createdAt: createdAt(),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -454,6 +463,25 @@ export const studentAccountSessions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("student_account_sessions_token_idx").on(t.tokenHash), index("student_account_sessions_account_idx").on(t.accountId)],
+);
+
+/** Where a class student is with one assigned item: opened it, or finished it. Deleted with the student or the class. */
+export const studentProgress = pgTable(
+  "student_progress",
+  {
+    studentSessionId: uuid("student_session_id")
+      .notNull()
+      .references(() => studentSessions.id, { onDelete: "cascade" }),
+    classId: uuid("class_id")
+      .notNull()
+      .references(() => classes.id, { onDelete: "cascade" }),
+    contentId: uuid("content_id")
+      .notNull()
+      .references(() => contentItems.id, { onDelete: "cascade" }),
+    openedAt: timestamp("opened_at", { withTimezone: true }).notNull().defaultNow(),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.studentSessionId, t.contentId] }), index("student_progress_class_idx").on(t.classId)],
 );
 
 export const labRuns = pgTable(

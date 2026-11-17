@@ -274,8 +274,19 @@ html:has(.site) {
   --sx-glow: none;
   --sx-grid-line: transparent;
   /* Type: Gabarito headings (chunky, friendly), Lexend (built for reading ease) for everything you read and use */
-  --font-label: "Gabarito", "Lexend", system-ui, sans-serif;
-  --font-read: "Lexend", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-label: var(--font-gabarito, "Gabarito"), var(--font-lexend, "Lexend"), system-ui, sans-serif;
+  --font-read: var(--font-lexend, "Lexend"), system-ui, sans-serif;
+  --font-mono: var(--font-jbmono, "JetBrains Mono"), ui-monospace, "SF Mono", Menlo, monospace;
+  /* Blueprint (landing hero, sign-in aside): a deep CurioCrate-blue drafting field. Same in light and dark. */
+  --sx-bp-bg: #0a2152;
+  --sx-bp-bg-2: #0d2d6e;
+  --sx-bp-line: rgba(160, 200, 255, 0.11);
+  --sx-bp-line-strong: rgba(160, 200, 255, 0.34);
+  --sx-bp-ink: #f2f7ff;
+  --sx-bp-muted: #b9cdf0;
+  --sx-bp-node: #123a8a;
+  --sx-bp-node-on: #ffffff;
+  --sx-bp-glow: rgba(72, 160, 255, 0.5);
   --sx-fs-xs: 0.8125rem; /* 13 meta */
   --sx-fs-sm: 0.875rem; /* 14 secondary */
   --sx-fs-ui: 1rem; /* 16 interface + body */
@@ -319,9 +330,11 @@ html:has(.site) {
   color-scheme: light;
 }
 /* Dark: deep CurioCrate navy surfaces; the brand blue stays the same so the hero reads identically. */
+/* The person's own choice (Light / Dark in the footer, stored in the cc_theme cookie and set on .site by the server)
+   wins over the device setting. */
 @media (prefers-color-scheme: dark) {
-  .site,
-  html:has(.site) {
+  .site:not([data-theme="light"]),
+  html:has(.site:not([data-theme="light"])) {
     --sx-bg: #0a1324;
     --sx-bg-tint: #0d1a30;
     --sx-surface: #101d35;
@@ -366,6 +379,52 @@ html:has(.site) {
     --sx-header: #0a1324;
     color-scheme: dark;
   }
+}
+.site[data-theme="dark"],
+html:has(.site[data-theme="dark"]) {
+  --sx-bg: #0a1324;
+  --sx-bg-tint: #0d1a30;
+  --sx-surface: #101d35;
+  --sx-surface-2: #13223d;
+  --sx-sunken: #0d182c;
+  --sx-sky: #0e2142;
+  --sx-sky-line: #1c3762;
+  --sx-border: #1f3150;
+  --sx-border-strong: #2d446b;
+  --sx-heading: #eef4ff;
+  --sx-text: #c4d1e5;
+  --sx-muted: #93a5c2;
+  --sx-fill-hover: #1b7fe8;
+  --sx-brand-ledge: #0a3a75;
+  --sx-accent: #6cb2ff;
+  --sx-accent-hover: #8cc3ff;
+  --sx-accent-strong: #8cc3ff;
+  --sx-accent-soft: rgba(90, 165, 255, 0.14);
+  --sx-accent-softer: rgba(90, 165, 255, 0.07);
+  --sx-accent-ring: rgba(90, 165, 255, 0.4);
+  --sx-navy: #102244;
+  --sx-footer: #060d1b;
+  --sx-success: #4fd1ae;
+  --sx-success-soft: rgba(79, 209, 174, 0.12);
+  --sx-warning: #f0c070;
+  --sx-warning-soft: rgba(240, 192, 112, 0.12);
+  --sx-danger: #ff9e94;
+  --sx-danger-soft: rgba(255, 158, 148, 0.1);
+  --sx-danger-border: rgba(255, 158, 148, 0.4);
+  --sx-cap-lum: #2cc4bd;
+  --sx-cap-lum-ink: #63dad4;
+  --sx-cap-gold: #ac84f0;
+  --sx-cap-gold-ink: #c4a6ff;
+  --sx-cap-blue: #8c8cf2;
+  --sx-cap-blue-ink: #ababff;
+  --sx-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --sx-shadow: 0 2px 4px rgba(0, 0, 0, 0.2), 0 10px 28px -12px rgba(0, 0, 0, 0.55);
+  --sx-shadow-lg: 0 3px 6px rgba(0, 0, 0, 0.25), 0 28px 60px -20px rgba(0, 0, 0, 0.7);
+  --sx-shadow-float: 0 2px 6px rgba(0, 0, 0, 0.3), 0 40px 80px -30px rgba(0, 0, 0, 0.8);
+  --sx-scrim: rgba(2, 6, 15, 0.65);
+  --sx-knob-shadow: rgba(0, 0, 0, 0.4);
+  --sx-header: #0a1324;
+  color-scheme: dark;
 }
 
 /*

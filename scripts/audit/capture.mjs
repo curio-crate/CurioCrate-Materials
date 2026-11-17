@@ -64,7 +64,8 @@ for (const [label, who, url] of visits) {
   const ctx = who ? who.ctx : anon;
   const page = await ctx.newPage();
   const errors = [];
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 200)));
+  let checking = false; // axe re-fetches cross-origin stylesheets, which the site's CSP blocks: not a page error
+  page.on("console", (m) => !checking && m.type() === "error" && errors.push(m.text().slice(0, 200)));
   page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
   for (const scheme of ["light", "dark"]) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
@@ -75,7 +76,9 @@ for (const [label, who, url] of visits) {
       await page.evaluate(() => document.querySelectorAll(".reveal").forEach((el) => el.classList.add("is-in")));
       await page.screenshot({ path: path.join(out, "shots", `${label}.${size}.${scheme}.png`), fullPage: size !== "phone" ? true : true });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      checking = true;
       const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      checking = false;
       results.push({ label, url, size, scheme, status: res?.status(), overflowPx: overflow, violations: axe.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, sample: v.nodes[0]?.target.join(" ") })) });
     }
   }

@@ -10,5 +10,11 @@ export const features = {
   subscriptions: SHIPPED_PHASE >= 3,
   districts: SHIPPED_PHASE >= 3,
   lms: SHIPPED_PHASE >= 3,
+  /**
+   * Students type a first name and last initial when they join a class, so teachers see names instead of generated
+   * nicknames. OFF until the Privacy Policy update describing it has been reviewed and published: set
+   * STUDENT_NAMES=1 to switch it on. The policy page shows the matching section only when this is on.
+   */
+  studentNames: process.env.STUDENT_NAMES === "1",
 };
 export type Features = typeof features;

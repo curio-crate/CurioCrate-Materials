@@ -1,52 +1,53 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Icon } from "@/components/ui/Icon";
 import { env } from "@/lib/env";
+import type { SiteTheme } from "@/lib/theme";
 import styles from "./SiteFooter.module.css";
 
-const COLUMNS: { label: string; links: { href: string; text: string; external?: boolean }[] }[] = [
+const COLUMNS: { label: string; links: { href: string; text: string }[] }[] = [
   {
-    label: "Teachers",
+    label: "Get started",
     links: [
       { href: "/signin", text: "Sign in" },
-      { href: "/redeem", text: "Redeem a kit code" },
+      { href: "/join", text: "Join a class with a code" },
+      { href: "/demo", text: "Try a lab" },
       { href: "/plans", text: "Plans" },
-      { href: "/demo", text: "Try the demo" },
     ],
   },
   {
-    label: "Students",
+    label: "Privacy and access",
     links: [
-      { href: "/join", text: "Join a class" },
-      { href: "/student/signin", text: "Student sign in" },
-    ],
-  },
-  {
-    label: "Trust",
-    links: [
-      { href: "/privacy", text: "Privacy" },
+      { href: "/privacy", text: "Privacy Policy" },
       { href: "/terms", text: "Terms of Use" },
       { href: "/accessibility", text: "Accessibility" },
-      { href: "/schools/it", text: "IT & web filters" },
+      { href: "/schools/it", text: "For school IT" },
     ],
   },
 ];
 
-export function SiteFooter() {
+const THEMES: { value: SiteTheme; label: string; icon: string }[] = [
+  { value: "light", label: "Light", icon: "sun" },
+  { value: "dark", label: "Dark", icon: "moon" },
+  { value: "auto", label: "Match device", icon: "grid" },
+];
+
+export function SiteFooter({ theme }: { theme: SiteTheme }) {
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <div className={styles.brandCol}>
           <span className={styles.brand}>
-            <Image src="/brand/cclogosmall.png" alt="" width={24} height={24} unoptimized />
+            <Image src="/brand/cclogosmall.png" alt="CurioCrate" width={24} height={24} unoptimized />
             CurioCrate Materials
           </span>
-          <p className={styles.tagline}>Lessons, labs and training for every CurioCrate kit.</p>
+          <p className={styles.tagline}>Lessons, labs and training for every CurioCrate science kit.</p>
           <a href="mailto:contact@curiocrate.org" className={styles.link}>
             contact@curiocrate.org
           </a>
         </div>
         {COLUMNS.map((col) => (
-          <div key={col.label}>
+          <nav key={col.label} aria-label={col.label}>
             <h2 className={styles.label}>{col.label}</h2>
             <ul className={styles.list}>
               {col.links.map((l) => (
@@ -57,8 +58,20 @@ export function SiteFooter() {
                 </li>
               ))}
             </ul>
-          </div>
+          </nav>
         ))}
+        <form action="/api/theme" method="post" className={styles.theme}>
+          <h2 className={styles.label} id="theme-label">
+            Appearance
+          </h2>
+          <div className={styles.themeRow} role="group" aria-labelledby="theme-label">
+            {THEMES.map((t) => (
+              <button key={t.value} name="theme" value={t.value} className={styles.themeBtn} aria-pressed={theme === t.value}>
+                <Icon name={t.icon} size={15} /> {t.label}
+              </button>
+            ))}
+          </div>
+        </form>
       </div>
       <div className={styles.bottom}>
         <span>© {new Date().getFullYear()} Curiocrate · NGSS® is a trademark of WestEd, which does not endorse this product.</span>

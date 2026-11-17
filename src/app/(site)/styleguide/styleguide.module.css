@@ -1,0 +1,68 @@
+.block {
+  display: grid;
+  gap: var(--sx-4);
+  padding-block: var(--sx-8);
+  border-top: 2px solid var(--sx-border);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sx-4);
+}
+.stack {
+  display: grid;
+  gap: var(--sx-3);
+}
+.twoUp {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--sx-5);
+  align-items: start;
+}
+.threeUp {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--sx-5);
+  align-items: start;
+}
+.swatches,
+.space,
+.radii {
+  display: grid;
+  gap: var(--sx-3);
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+.swatches {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.swatches span {
+  display: block;
+  height: 56px;
+  margin-bottom: 6px;
+  border-radius: var(--sx-r-sm);
+  border: 2px solid var(--sx-border);
+}
+.space li {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-3);
+}
+.space span {
+  display: block;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--sx-fill);
+}
+.radii {
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+}
+.radii li {
+  display: grid;
+  place-items: center;
+  height: 80px;
+  border: 2px solid var(--sx-border-strong);
+  background: var(--sx-sky);
+}

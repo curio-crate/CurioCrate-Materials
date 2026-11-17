@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { StudioFonts } from "@/components/layout/StudioFonts";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -16,10 +17,11 @@ export default async function CompanyLogin(props: PageProps<"/company/login">) {
   const theme = studioTheme((await cookies()).get(STUDIO_THEME_COOKIE)?.value);
   return (
     <div className="studio" data-theme={theme} style={{ display: "block" }}>
+      <StudioFonts />
       <main id="main" className="st-login" tabIndex={-1}>
         <div className="st-loginCard">
           <div className="st-brand" style={{ padding: 0 }}>
-            <Image src="/brand/cclogosmall.png" alt="" width={34} height={34} unoptimized />
+            <Image src="/brand/cclogosmall.png" alt="CurioCrate" width={34} height={34} unoptimized />
             <span>
               <span className="st-brandName">CurioCrate</span>
               <span className="st-brandTag">Studio</span>

@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useToast } from "./Toast";
 
 /**
  * Assign / unassign one item to one class. Flips instantly (optimistic) and saves in the background through
  * /api/classes/assign; if saving fails it flips back and says so. Without JavaScript the surrounding form posts to the
- * server action instead, so it works either way.
+ * server action instead, so it works either way. Each change is confirmed with a toast that offers Undo.
  */
 export function AssignSwitch({
   classId,
@@ -29,10 +30,10 @@ export function AssignSwitch({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
 
-  async function toggle(e: React.MouseEvent) {
-    e.preventDefault();
+  const toast = useToast();
+
+  async function save(next: boolean, viaUndo = false) {
     if (busy) return;
-    const next = !on;
     setOn(next);
     setBusy(true);
     setError(false);
@@ -44,11 +45,18 @@ export function AssignSwitch({
     const ok = await fetch("/api/classes/assign", { method: "POST", body: fd, keepalive: true })
       .then((r) => r.ok)
       .catch(() => false);
+    setBusy(false);
     if (!ok) {
       setOn(!next);
       setError(true);
+      return;
     }
-    setBusy(false);
+    const where = label ?? "this class";
+    toast(next ? `“${title}” is on for ${where}` : `“${title}” is off for ${where}`, viaUndo ? undefined : () => save(!next, true));
+  }
+  function toggle(e: React.MouseEvent) {
+    e.preventDefault();
+    void save(!on);
   }
 
   const button = (

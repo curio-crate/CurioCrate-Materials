@@ -2,10 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { THEME } from "@/styles/tokens";
 import "./globals.css";
 
-// The curiocrate.org brand families (see design/brand.md), plus the teacher & student site's pair (design/ui-system.md):
-// Gabarito for headings and Lexend (designed to make reading easier, including for young readers) for everything else.
-const BRAND_FONTS =
-  "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Barlow+Condensed:wght@500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&family=Gabarito:wght@500..900&family=Lexend:wght@300..700&display=swap";
+// Fonts: the teacher & student site self-hosts Gabarito, Lexend and JetBrains Mono (src/styles/fonts.ts);
+// Studio loads its own families (src/components/layout/StudioFonts.tsx).
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "https://materials.curiocrate.org"),
@@ -31,11 +29,6 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href={BRAND_FONTS} />
-      </head>
       <body>
         <a href="#main" className="skip-link">
           Skip to content
