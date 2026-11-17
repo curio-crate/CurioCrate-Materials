@@ -451,3 +451,17 @@
     transition: none;
   }
 }
+
+/* ============ Projector view (a class code on the board) and its printed handout ============ */
+.site:has([data-projector]) > header,
+.site:has([data-projector]) > footer {
+  display: none;
+}
+@media print {
+  .site > header,
+  .site > footer,
+  .site .sx-toasts,
+  .site .sx-code button {
+    display: none !important;
+  }
+}
