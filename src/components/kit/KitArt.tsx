@@ -22,9 +22,8 @@ function TubesArt({ className }: { className: string }) {
             <rect x="8" y="2" width="12" height="6" rx="1" className={styles.capLabel} />
             <path d="M4 10 h20 v110 a10 10 0 0 1 -20 0 z" className={styles.tube} />
             <path d="M6 70 h16 v50 a8 8 0 0 1 -16 0 z" className={styles.liquid} opacity={0.18 + g * 0.82} />
-            <text x="14" y="160" textAnchor="middle" className={styles.num}>
-              {i + 1}
-            </text>
+            {/* Tube position mark (a tick, not a numeral: this art is decoration, so it carries no text). */}
+            <rect x="11" y="152" width="6" height="2" rx="1" className={styles.capLabel} opacity={0.5} />
           </g>
         );
       })}
