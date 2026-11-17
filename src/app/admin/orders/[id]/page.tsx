@@ -7,6 +7,7 @@ import { deleteOrderAction, reissueAction, voidAction } from "../../actions";
 import { ConfirmSubmit } from "../../Confirm";
 import styles from "../../admin.module.css";
 import { Notice } from "../../Notice";
+import { OpenAsSheet } from "../../drive/OpenAsSheet";
 import { requireAdmin } from "@/lib/auth/viewer";
 
 export const metadata = { title: "Order" };
@@ -36,6 +37,7 @@ export default async function OrderPage(props: PageProps<"/admin/orders/[id]">) 
           <a href={`/admin/orders/${id}/codes.csv`} className="btn btn-sm">
             <Icon name="download" size={15} /> CSV
           </a>
+          <OpenAsSheet source={`codes:${id}`} className="btn btn-sm" />
         </div>
       </div>
       <div className={`card ${styles.panel}`}>

@@ -6,6 +6,8 @@ import { requireAdmin } from "@/lib/auth/viewer";
 import { asKitKind, costText, formatCents, isDraftKit, KIT_KIND, partsTotal } from "@/lib/kit-parts";
 import { getStudioKit, kitProfile } from "@/lib/kit-studio";
 import { Activities } from "../../files/Activities";
+import { DriveAttachments } from "../../drive/DriveAttachments";
+import { OpenAsSheet } from "../../drive/OpenAsSheet";
 import { Notice } from "../../Notice";
 import { StudioHead } from "../../StudioHead";
 import { ConfirmSubmit } from "../../Confirm";
@@ -73,6 +75,7 @@ export default async function KitPage(props: PageProps<"/admin/kits/[id]">) {
                   Download CSV
                 </a>
               )}
+              {!!p.parts.length && <OpenAsSheet source={`parts:${kit.id}`} />}
               <Link className="text-link" href={`/admin/files/${kit.id}?tab=parts`}>
                 Edit parts
               </Link>
@@ -177,6 +180,10 @@ export default async function KitPage(props: PageProps<"/admin/kits/[id]">) {
           </div>
         </form>
       </details>
+
+      <div style={{ marginTop: 24 }}>
+        <DriveAttachments target={`kit:${kit.id}`} title="Google Drive files for this kit" />
+      </div>
 
       <section style={{ marginTop: 32 }} aria-labelledby="danger-h">
         <h2 id="danger-h" className="st-h2">

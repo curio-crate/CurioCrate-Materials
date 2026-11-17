@@ -556,6 +556,8 @@ export const stripeEvents = pgTable("stripe_events", {
 
 // ---------- Studio team: chat, notifications, to-dos, Recently deleted ----------
 
+export type Mention = { kind: "user" | "group" | "channel" | "here"; id?: string; handle?: string };
+
 /**
  * One chat message. `channel` is "all", "curriculum", "production" (open to every Studio account) or
  * "dm:<idA>:<idB>" (the two account ids in sorted order; only those two can read it). `updated_at` moves on send,
@@ -575,10 +577,17 @@ export const chatMessages = pgTable(
     fileBytes: integer("file_bytes"),
     isImage: boolean("is_image").notNull().default(false),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    // Threads: replies carry the root message id. Edits keep history in message_edits.
+    parentId: uuid("parent_id"),
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+    replyCount: integer("reply_count").notNull().default(0),
+    lastReplyAt: timestamp("last_reply_at", { withTimezone: true }),
+    mentions: jsonb("mentions").$type<Mention[]>().notNull().default([]),
+    links: jsonb("links").$type<string[]>().notNull().default([]),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("chat_messages_channel_idx").on(t.channel, t.createdAt), index("chat_messages_updated_idx").on(t.channel, t.updatedAt)],
+  (t) => [index("chat_messages_channel_idx").on(t.channel, t.createdAt), index("chat_messages_updated_idx").on(t.channel, t.updatedAt), index("chat_messages_parent_idx").on(t.parentId)],
 );
 
 /** How far each person has read each channel (for unread badges). */
@@ -752,4 +761,260 @@ export const userGroupMembers = pgTable(
     addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.groupId, t.adminId] }), index("user_group_members_admin_idx").on(t.adminId)],
+);
+
+// ---------- Workspace: message details (PR 1c) ----------
+
+export const messageEdits = pgTable(
+  "message_edits",
+  {
+    id: id(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => chatMessages.id, { onDelete: "cascade" }),
+    body: text("body").notNull(), // the body before this edit
+    editedById: uuid("edited_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    editedAt: timestamp("edited_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("message_edits_message_idx").on(t.messageId)],
+);
+
+/** Files on a message (a message can carry several). The first file of old messages lives on chat_messages itself. */
+export const messageFiles = pgTable(
+  "message_files",
+  {
+    id: id(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => chatMessages.id, { onDelete: "cascade" }),
+    fileKey: text("file_key").notNull(),
+    fileName: text("file_name").notNull(),
+    fileBytes: integer("file_bytes"),
+    isImage: boolean("is_image").notNull().default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (t) => [index("message_files_message_idx").on(t.messageId)],
+);
+
+export const reactions = pgTable(
+  "reactions",
+  {
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => chatMessages.id, { onDelete: "cascade" }),
+    adminId: uuid("admin_id")
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: "cascade" }),
+    emoji: text("emoji").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.messageId, t.adminId, t.emoji] })],
+);
+
+export const pins = pgTable(
+  "pins",
+  {
+    channelId: text("channel_id")
+      .notNull()
+      .references(() => channels.id, { onDelete: "cascade" }),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => chatMessages.id, { onDelete: "cascade" }),
+    pinnedById: uuid("pinned_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.channelId, t.messageId] })],
+);
+
+/** Saved items: a person's private list of messages to come back to. */
+export const savedItems = pgTable(
+  "saved_items",
+  {
+    adminId: uuid("admin_id")
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: "cascade" }),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => chatMessages.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.adminId, t.messageId] })],
+);
+
+/** Channel bookmarks: links kept at the top of a channel (the kit's spec, the lab's Drive folder, ...). */
+export const channelBookmarks = pgTable(
+  "channel_bookmarks",
+  {
+    id: id(),
+    channelId: text("channel_id")
+      .notNull()
+      .references(() => channels.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    url: text("url").notNull(),
+    createdById: uuid("created_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("channel_bookmarks_channel_idx").on(t.channelId)],
+);
+
+/** Cached previews of links in messages: workspace records (kit, lesson, task, channel) and outside pages. */
+export const linkPreviews = pgTable("link_previews", {
+  url: text("url").primaryKey(),
+  kind: text("kind").notNull(), // external | kit | lesson | task | channel | drive
+  refId: text("ref_id"),
+  title: text("title"),
+  description: text("description"),
+  image: text("image"),
+  site: text("site"),
+  ok: boolean("ok").notNull().default(true),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ---------- Workspace: notifications, scheduling, huddles (PR 1d-1g) ----------
+
+/** Per-person, per-channel notification level: all | mentions | nothing; optionally muted until a time. */
+export const channelSettings = pgTable(
+  "channel_settings",
+  {
+    adminId: uuid("admin_id")
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: "cascade" }),
+    channelId: text("channel_id")
+      .notNull()
+      .references(() => channels.id, { onDelete: "cascade" }),
+    level: text("level").notNull().default("all"),
+    mutedUntil: timestamp("muted_until", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.adminId, t.channelId] })],
+);
+
+/** How a person wants to hear about things outside the open tab. */
+export const notifyPrefs = pgTable("notify_prefs", {
+  adminId: uuid("admin_id")
+    .primaryKey()
+    .references(() => adminUsers.id, { onDelete: "cascade" }),
+  push: boolean("push").notNull().default(true),
+  digest: text("digest").notNull().default("daily"), // off | daily | hourly
+  timeZone: text("time_zone").notNull().default("America/New_York"),
+  quietStart: integer("quiet_start"), // hour 0-23, local; null = no quiet hours
+  quietEnd: integer("quiet_end"),
+  lastDigestAt: timestamp("last_digest_at", { withTimezone: true }),
+});
+
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: id(),
+    adminId: uuid("admin_id")
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("push_subscriptions_endpoint_idx").on(t.endpoint), index("push_subscriptions_admin_idx").on(t.adminId)],
+);
+
+export const scheduledMessages = pgTable(
+  "scheduled_messages",
+  {
+    id: id(),
+    channelId: text("channel_id")
+      .notNull()
+      .references(() => channels.id, { onDelete: "cascade" }),
+    senderId: uuid("sender_id")
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: "cascade" }),
+    parentId: uuid("parent_id"),
+    body: text("body").notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    messageId: uuid("message_id"),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("scheduled_messages_due_idx").on(t.dueAt)],
+);
+
+export const reminders = pgTable(
+  "reminders",
+  {
+    id: id(),
+    adminId: uuid("admin_id")
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: "cascade" }),
+    messageId: uuid("message_id").references(() => chatMessages.id, { onDelete: "cascade" }),
+    text: text("text").notNull().default(""),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("reminders_due_idx").on(t.dueAt)],
+);
+
+export const huddles = pgTable(
+  "huddles",
+  {
+    id: id(),
+    channelId: text("channel_id")
+      .notNull()
+      .references(() => channels.id, { onDelete: "cascade" }),
+    startedById: uuid("started_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    participants: jsonb("participants").$type<string[]>().notNull().default([]),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    lastActiveAt: timestamp("last_active_at", { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+  },
+  (t) => [index("huddles_channel_idx").on(t.channelId)],
+);
+
+// ---------- Workspace: Google Drive (Phase 2) ----------
+
+/** One Google connection per Studio account (drive.file scope). The refresh token is encrypted (src/lib/google/tokens.ts). */
+export const googleConnections = pgTable("google_connections", {
+  adminId: uuid("admin_id")
+    .primaryKey()
+    .references(() => adminUsers.id, { onDelete: "cascade" }),
+  googleSub: text("google_sub").notNull(),
+  email: text("email").notNull(),
+  name: text("name").notNull().default(""),
+  refreshTokenEnc: text("refresh_token_enc").notNull(),
+  accessToken: text("access_token"),
+  accessExpiresAt: timestamp("access_expires_at", { withTimezone: true }),
+  scope: text("scope").notNull().default(""),
+  folderId: text("folder_id"),
+  folderName: text("folder_name"),
+  connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Cached Drive metadata. Never the file bytes. */
+export const driveFiles = pgTable("drive_files", {
+  id: text("id").primaryKey(), // Google file id
+  name: text("name").notNull(),
+  mimeType: text("mime_type").notNull().default(""),
+  iconLink: text("icon_link"),
+  thumbnailLink: text("thumbnail_link"),
+  webViewLink: text("web_view_link"),
+  ownerName: text("owner_name"),
+  ownerEmail: text("owner_email"),
+  modifiedTime: timestamp("modified_time", { withTimezone: true }),
+  status: text("status").notNull().default("ok"), // ok | no_access | missing
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Where a Drive file is attached: message:<id>, kit:<id>, lesson:<id>, task:<id>, channel:<id>. */
+export const driveAttachments = pgTable(
+  "drive_attachments",
+  {
+    id: id(),
+    fileId: text("file_id")
+      .notNull()
+      .references(() => driveFiles.id, { onDelete: "cascade" }),
+    target: text("target").notNull(),
+    attachedById: uuid("attached_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("drive_attachments_target_idx").on(t.target), uniqueIndex("drive_attachments_unique_idx").on(t.fileId, t.target)],
 );

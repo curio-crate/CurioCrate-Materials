@@ -1,13 +1,22 @@
 import type { NextRequest } from "next/server";
-import { studioMember } from "@/lib/auth/viewer";
-import { json, sameOrigin } from "@/lib/http";
-import { deleteMessage } from "@/lib/team/chat";
+import { deleteMessage, editMessage, messageHistory } from "@/lib/team/chat";
+import { handle, str } from "@/lib/team/route";
 
-// Deletes a chat message (its sender, or an admin). It goes to Recently deleted, where admins can restore it.
+// One chat message: GET its edit history, PATCH to edit your own, DELETE (sender or admin; goes to Recently deleted).
+export async function GET(req: NextRequest, ctx: RouteContext<"/api/admin/chat/messages/[id]">) {
+  const { id } = await ctx.params;
+  return handle(req, false, async (actor) => messageHistory(actor, id));
+}
+
+export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/admin/chat/messages/[id]">) {
+  const { id } = await ctx.params;
+  return handle(req, true, async (actor, b) => editMessage(actor, id, str(b.body)));
+}
+
 export async function DELETE(req: NextRequest, ctx: RouteContext<"/api/admin/chat/messages/[id]">) {
-  if (!sameOrigin(req)) return json({ error: "forbidden" }, 403);
-  const actor = await studioMember();
-  if (!actor) return json({ error: "Studio sign-in required." }, 401);
-  const r = await deleteMessage(actor, (await ctx.params).id);
-  return r.ok ? json(r) : json({ error: r.error }, 403);
+  const { id } = await ctx.params;
+  return handle(req, true, async (actor) => {
+    const r = await deleteMessage(actor, id);
+    return r.ok ? r : { ...r, status: 403 };
+  });
 }

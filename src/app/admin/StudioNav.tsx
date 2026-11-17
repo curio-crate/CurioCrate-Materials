@@ -15,8 +15,9 @@ const GROUPS: { label: string | null; items: Item[] }[] = [
   {
     label: "Team",
     items: [
-      { href: "/admin/inbox", label: "Inbox", icon: "inbox", badge: "inbox" },
+      { href: "/admin/activity", label: "Activity", icon: "inbox", badge: "inbox" },
       { href: "/admin/chat", label: "Chat", icon: "chat", badge: "chat" },
+      { href: "/admin/search", label: "Search", icon: "search" },
       { href: "/admin/tasks", label: "To-dos", icon: "todo", badge: "tasks" },
     ],
   },

@@ -4,6 +4,7 @@ import { json } from "@/lib/http";
 import { scopesFor } from "@/lib/team/channels";
 import { eventsAfter, latestEventId } from "@/lib/team/events";
 import { HEARTBEAT_MS, touchPresence } from "@/lib/team/presence";
+import { deliverDueSoon } from "@/lib/team/schedule";
 
 // The live event stream (docs/workspace/00-audit.md 4.1). One connection per open Studio tab, server-sent events.
 // Every second it reads ws_events after the browser's cursor for the scopes this person may see and writes them out.
@@ -33,6 +34,7 @@ export async function GET(req: NextRequest) {
 
   if (req.nextUrl.searchParams.get("poll") === "1") {
     await touchPresence(actor.adminId);
+    deliverDueSoon();
     const events = await eventsAfter(cursor, scopes);
     return json({ cursor: events.length ? events[events.length - 1].id : cursor, events, now: new Date().toISOString() });
   }
@@ -71,6 +73,7 @@ export async function GET(req: NextRequest) {
           if (now - lastTouch >= HEARTBEAT_MS) {
             lastTouch = now;
             await touchPresence(actor.adminId);
+            deliverDueSoon(); // scheduled messages, reminders, digests (throttled per instance)
           }
           if (now - lastScopes >= SCOPES_REFRESH_MS) {
             lastScopes = now;

@@ -62,3 +62,7 @@ export const chatFileAllowed = (name: string) => CHAT_FILE_EXT.includes(fileExt(
 // ---------- Profile pictures ----------
 export const AVATAR_MAX_MB = 2;
 export const AVATAR_ACCEPT = ".png,.jpg,.jpeg,.webp";
+
+// ---------- Messages ----------
+export const REACTION_EMOJI = ["👍", "❤️", "😂", "🎉", "👀", "✅", "🙏", "🔥", "😮", "😢"];
+export const MAX_MESSAGE_FILES = 10;

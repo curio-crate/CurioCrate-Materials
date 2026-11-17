@@ -37,6 +37,24 @@ const csp = [
   "object-src 'none'",
 ].join("; ");
 
+// Studio only (docs/workspace/00-audit.md 4.6): Google Picker, Drive previews and editors, Drive thumbnails and
+// uploads, LiveKit huddles (camera, microphone, screen share). Teacher and student pages keep the policy above.
+const livekit = (() => {
+  try {
+    const u = process.env.LIVEKIT_URL?.trim();
+    return u ? `${new URL(u).origin.replace(/^http/, "ws")} ${new URL(u).origin.replace(/^ws/, "http")}` : "";
+  } catch {
+    return "";
+  }
+})();
+const studioCsp = csp
+  .replace(/script-src ([^;]*)/, "script-src $1 https://apis.google.com https://accounts.google.com https://www.gstatic.com")
+  .replace(/img-src ([^;]*)/, "img-src $1 https://*.googleusercontent.com https://drive-thirdparty.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com")
+  .replace(/connect-src ([^;]*)/, `connect-src $1 https://www.googleapis.com https://content.googleapis.com wss://*.livekit.cloud https://*.livekit.cloud ${livekit}`)
+  .replace(/frame-src ([^;]*)/, "frame-src $1 https://docs.google.com https://drive.google.com https://accounts.google.com https://content.googleapis.com")
+  .replace(/style-src ([^;]*)/, "style-src $1 https://fonts.googleapis.com")
+  .replace(/media-src ([^;]*)/, "media-src $1 mediastream:");
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@electric-sql/pglite", "ffmpeg-static"],
@@ -57,6 +75,13 @@ const nextConfig: NextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
         ],
       },
+      ...["/admin/:path*", "/admin"].map((source) => ({
+        source,
+        headers: [
+          { key: "Content-Security-Policy", value: studioCsp },
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(self), display-capture=(self), geolocation=(), interest-cohort=()" },
+        ],
+      })),
     ];
   },
 };
