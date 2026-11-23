@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { FormState } from "@/components/ui/FormMessage";
 import { signToken, verifyToken } from "@/lib/crypto";
+import { features } from "@/lib/features";
 import { AGE_GATE_COOKIE, ageCheck, createStudentAccount, currentLearner, deleteStudentAccount, LEARNER_COOKIE, learnerCookieOptions, studentSignIn } from "@/lib/students";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -13,7 +14,10 @@ const AGE_AUDIENCE = "student-age";
  * Step 1, the age screen. Neutral (it doesn't say which answer is "right"). Under 13: nothing is stored, a cookie
  * keeps the form closed for a day, and the student is pointed to a class code instead.
  */
+const PAUSED = "New student accounts are paused right now. If you're in a class, use the code your teacher gives you.";
+
 export async function ageAction(_: FormState, form: FormData): Promise<FormState> {
+  if (!features.studentSignups) return { error: PAUSED };
   const year = Number(s(form, "year"));
   const month = Number(s(form, "month"));
   const r = ageCheck(year, month);
@@ -26,6 +30,7 @@ export async function ageAction(_: FormState, form: FormData): Promise<FormState
 }
 
 export async function signupAction(_: FormState, form: FormData): Promise<FormState> {
+  if (!features.studentSignups) return { error: PAUSED };
   if ((await cookies()).get(AGE_GATE_COOKIE)) redirect("/student/signup");
   const age = await verifyToken<{ y: number; m: number }>(s(form, "age"), AGE_AUDIENCE);
   if (!age) return { error: "That took a while. Please start again from the age question." };

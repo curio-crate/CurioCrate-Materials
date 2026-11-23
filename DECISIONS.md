@@ -36,3 +36,35 @@ Covers every event in the brief and the metrics page without sending teacher dat
 ## D8. Lesson source text stored encrypted, shared plans never include it
 Pasted lessons are the teacher's. They're encrypted at rest with a per-deployment key, never sent to analytics
 (only a hash), and the share link renders our generated plan only.
+
+## D9. Existing student features and data stay exactly as they are (founder decision, 2026-11-23)
+The brief says "no student data, ever". The live site already has class codes, student accounts (13+), student
+progress and student Curie chats. Decision: **do not delete, drop, rename or migrate any existing table or row, and
+do not remove or change any existing student feature.** The "no student data" rule applies only to new features:
+- New teacher features (store, planner, inventory, restock) are built in **new tables** alongside the existing ones.
+  Existing tables are not altered; where a new feature needs to add information to an existing record, it uses a
+  new table that references it.
+- The automated "no student data" test checks only new tables and new forms. Tables that existed on 2026-11-23 are
+  listed in the test as legacy and are skipped.
+- Feature flag `STUDENT_SIGNUPS_ENABLED` (default `1`, today's behavior) pauses new student sign-ups (new student
+  accounts and new class-code joins) without deleting anything. Existing students keep working either way.
+- **Before any database migration:** a full backup of the production database is taken, and the migration SQL is
+  shown to the founders for approval. Migrations run on deploy, so nothing with a migration is deployed until both
+  have happened.
+
+## D10. Visual style: keep CurioCrate blue (founder decision)
+The brief's green "lab notebook" palette and Space Grotesk/Inter are not adopted. The existing CurioCrate blue
+system (Gabarito headings, Lexend body) stays. The brief's layout, interaction, performance, print and
+accessibility rules (§7.2 to §7.5) still apply.
+
+## D11. What one kit serves is a per-product setting (founder decision)
+Each product has `serves`: `student`, `group` (with group size) or `class_set` (with class size), and price is
+always shown per student. For the Luminol pilot one kit serves one student ($4.50; 33 free per pilot school).
+Later reusable kits will be class or group sets; refills are priced per student per lab.
+
+## D12. Seller of record, Stripe account and tax in one configuration (founder decision)
+For the January 2027 pilot the seller of record is **Connect Key Foundation**, not CurioCrate. Phase 1 runs in
+Stripe test mode. Seller name, legal entity, Stripe account and tax settings live together in
+`src/config/brand.ts` (`seller`), read from environment variables where they are secrets, so CKF's Stripe account
+can be connected and California sales tax turned on before launch, and the seller can later switch to the new
+company without code changes.

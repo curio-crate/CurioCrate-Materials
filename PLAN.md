@@ -2,7 +2,8 @@
 
 Written 23 November 2026 from the brief "Build materials.curiocrate.org: the CurioCrate teacher platform", after
 reading the repo at `main` (53fb4e2). Defaults chosen without asking are in [DECISIONS.md](./DECISIONS.md).
-**The questions in section 9 need answers before Phase 1 code starts**, because two of them can't be undone.
+The founders answered the section 9 questions on 23 November; their decisions are D9 to D12 in DECISIONS.md and are
+reflected below.
 
 ## 1. Where we start from
 
@@ -11,15 +12,15 @@ Drizzle on Neon Postgres, Cloudflare R2, Vercel) with a separate staff app, Stud
 
 | Brief asks for | Already exists | Keep, change or replace |
 | --- | --- | --- |
-| Schools, districts, memberships, roles | `organizations` (school/district with parent), `teachers` with one school, `is_org_admin`, pending approval | Keep, extend: many schools per user, the brief's 5 roles |
+| Schools, districts, memberships, roles | `organizations` (school/district with parent), `teachers` with one school, `is_org_admin`, pending approval | Keep as is; add a new `school_roles` table for many schools per user and the brief's roles |
 | Google / Microsoft / magic-link sign-in | Google, Clever, ClassLink (OAuth, sessions, device limit) | Keep; add Microsoft and email magic link |
 | Products, kits, price books | `kits`, `kit_parts` (BOM with unit cost, supplier), `kit_versions`; plans in code | Keep kits and BOM; add `skus` and `price_books` |
-| Orders, PO, invoices | `orders` (card / PO / distributor / manual), `order_lines`, redemption codes, Stripe Checkout + webhook, entitlements | Keep; add carts, Stripe Invoicing, shipments, allocations |
+| Orders, PO, invoices | `orders` (card / PO / distributor / manual), `order_lines`, redemption codes, Stripe Checkout + webhook, entitlements | Keep unchanged; new `store_*` tables for carts, invoices, shipments, allocations, linked to `orders` by id |
 | Lessons unlocked by owning the kit | `content_items`, tiers, `entitlements`, access checks with tests | Keep; switch the unlock rule to "the school owns the kit" |
 | Staff admin | Studio: orders, codes, schools, kits, kit pipeline (idea → launched), curriculum review, ops dashboard, audit log, search, team chat | Keep Studio as the staff app (not `/admin` on the teacher site) and add fulfilment, price books, registry, metrics |
 | Lab Planner, safety registry, inventory, restock | Nothing | Build new |
-| Student features | Class codes, student accounts (13+, email, birth year), progress, lab results, student Curie chats | **Retire** (see 9.1) |
-| Design system | Blue "kit parts" system, Gabarito/Lexend, light and dark | **Restyle** to the brief's tokens (see 9.2) |
+| Student features | Class codes, student accounts (13+, email, birth year), progress, lab results, student Curie chats | **Keep exactly as is** (D9); pause new sign-ups with `STUDENT_SIGNUPS_ENABLED` |
+| Design system | Blue "kit parts" system, Gabarito/Lexend, light and dark | **Keep** (D10); apply the brief's interaction, print and performance rules |
 
 Reusing this saves roughly two of the brief's four phases. The 3D Luminol lab and the online labs stay, as
 teacher-facing demos of the lesson.
@@ -41,30 +42,24 @@ teacher-facing demos of the lesson.
 
 ## 3. Data model
 
-New or changed tables (Drizzle, one migration per phase, every migration re-runnable):
+**Only new tables** (D9). Existing tables are not altered; new tables reference them by id. Every migration is
+re-runnable, and none is deployed before a production backup and founder approval.
 
-| Table | Purpose | Notes |
+| New table | Purpose | Notes |
 | --- | --- | --- |
-| `memberships` | user ↔ school, role (`teacher`, `department_lead`, `school_admin`) | Replaces `teachers.org_id` + `is_org_admin`; migrated 1:1 |
-| `users` | rename of `teachers`: name, work email, title, subject, grade band | No other personal fields |
-| Staff roles | `staff`, `staff_admin` | Studio's existing roles map onto these; MFA required |
-| `price_books`, `prices` | list vs pilot price per SKU, assigned to an organization or school | Pilot book: Luminol $4.50/student |
-| `skus` | kit, refill, consumable, reusable; pack size, unit, consumable, hazard class, min grade, SDS file, lead time, active | Kits get a SKU; `kit_parts` keeps the build BOM and cost |
-| `kit_components`, `kit_refills` | what a kit contains for the teacher, and which refill restocks it per N students | Separate from the internal BOM |
+| `school_roles` | user (existing `teachers`) ↔ school (existing `organizations`), role `teacher` / `department_lead` / `school_admin` | Alongside `teachers.org_id`, which keeps working |
+| `teacher_profiles` | title, subject, grade band for a teacher | Nothing else personal |
+| `price_books`, `price_book_prices`, `price_book_assignments` | list vs pilot price per SKU, assigned to an organization or school | Pilot book: Luminol $4.50/student |
+| `skus` | kit, refill, consumable, reusable; `serves` (student / group / class set, D11), pack size, unit, hazard class, min grade, SDS file, lead time, active | References existing `kits` for kit SKUs |
+| `kit_components`, `kit_refills` | what a kit contains for the teacher, and which refill restocks it per N students | Separate from the internal BOM in `kit_parts` |
 | `allocations` | free kits per school (pilot: 33 Luminol) consumed by orders | |
 | `carts`, `cart_items` | school-aware cart | |
-| `orders` (extend), `order_items`, `payments`, `invoices`, `shipments` | card or invoice (PO, net terms), approval, ship status, tracking | Existing `orders` / `order_lines` migrated |
-| `materials_registry` | canonical materials: hazards, PPE, disposal, min grade, SDS, substitutes, aliases | Staff-curated in Studio |
-| `deny_rules` | materials and conditions the planner refuses for K-12 | Staff-editable |
-| `labs`, `lab_materials` | planner results, owned by a teacher, source text private | Source stored encrypted, never shared |
+| `store_orders`, `store_order_items`, `store_invoices`, `store_shipments`, `store_approvals` | the new checkout: card or invoice (PO, net terms), approval, ship status, tracking | Each links to the existing `orders` row it creates, so codes, entitlements and Studio keep working |
+| `materials_registry`, `deny_rules` | canonical materials and K-12 refusals | Staff-curated in Studio |
+| `planner_labs`, `planner_lab_materials` | planner results, owned by a teacher, source text private | Named to avoid the existing `lab_runs` |
 | `inventory_items` | per school: item, qty, location, last counted, low-stock threshold | |
-| `calendar_entries` | a teacher's planned labs by date | |
-| `standing_orders` | restock schedules: ship date = lab date − lead time | |
-| `events` | analytics, keyed to user and school | |
-| `audit_log` | exists; extend to orders, roles, inventory | |
-
-Dropped (after 9.1 is answered): `student_sessions`, `student_accounts`, `student_account_sessions`,
-`student_progress`, student rows in `lab_runs` and `curie_messages`, `classes` and `class_assignments`.
+| `calendar_entries`, `standing_orders` | planned labs, restock schedules | |
+| `events` | analytics, keyed to teacher and school | |
 
 ## 4. Product surface
 
@@ -105,10 +100,11 @@ users with audit-logged read-only impersonation; metrics.
 
 ## 6. Design
 
-The brief's "lab notebook meets precision instrument": light by default, paper `#FAFAF7`, ink `#111413`,
-accent green `#14804F`, Space Grotesk headings and numbers, Inter body, tabular numbers, hairline borders, lucide
-icons. Implemented as tokens in `src/styles/tokens.css` replacing the current blue `--sx-*` set, so every existing
-component restyles at once. Every text/background pair is checked against WCAG 2.2 AA by a test. Checked so far: accent
+CurioCrate blue stays (D10): the existing token system, Gabarito headings, Lexend body, light and dark. From the
+brief we take the interaction and quality rules: tabular numbers in tables and quantities, 100 ms responses,
+skeletons that match the final layout, a command palette, inline validation, autosaved planner drafts, print
+stylesheets, and the performance budgets. The brief's green palette is not used; the contrast findings below are kept
+for reference. Every text/background pair is checked against WCAG 2.2 AA by a test. Checked so far: accent
 `#14804F` on white 4.96:1 and on paper 4.75:1 (pass); all dark-theme pairs pass (accent 9.6:1). Two of the brief's
 pairs fail for body text and get darkened by the minimum needed: accent text on the accent tint `#E7F4EC` (4.38:1)
 and warning amber `#B4690E` on white (4.23:1).
@@ -118,7 +114,7 @@ Screens captured at 390 / 768 / 1366 / 1440 in light and dark into `docs/screens
 
 | Phase | Ships | Builds on |
 | --- | --- | --- |
-| **0. Foundations** (this week) | Brand config, tokens restyle, memberships and roles, Microsoft + magic-link sign-in, student features retired, tenancy layer + RLS, analytics events, `no student data` schema test, CI with axe and Lighthouse | Existing auth, orgs |
+| **0. Foundations** (this week) | Brand and seller config, `STUDENT_SIGNUPS_ENABLED`, school roles, Microsoft + magic-link sign-in, tenancy layer, analytics events, `no student data` test for new tables, CI with axe and Lighthouse | Existing auth, orgs |
 | **1. Pilot-ready store** | SKUs, price books, allocations (33 free per pilot school), Luminol kit page with calculator, lesson unlock by school ownership, cart, card checkout, invoice + PO via Stripe Invoicing, approval step, order emails (Resend), Studio fulfilment pipeline, privacy/terms/safety pages, seed: 5 pilot schools | Orders, Stripe, entitlements, Studio |
 | **2. Lab Planner** | Registry + deny rules in Studio, extraction, math, matching, streaming result, prep sheet print, anonymous trial with limits, save and share, order what's missing | Phase 1 cart |
 | **3. Inventory and restock** | Inventory + phone count mode, auto-add on delivery, low-stock, standing orders, reminder emails, department approvals | Phase 1 orders |
@@ -137,17 +133,15 @@ Phase 1 must be live before the pilot date. Each phase ends deployed, tested, sc
   his `orders`, `ops` and `pipeline` modules; agree the split first.
 - **Payments live without a seller of record or tax answer** (9.4). Phase 1 runs in Stripe test mode until settled.
 
-## 9. Questions that block Phase 0
+## 9. Decisions and what's still open
 
-1. **Retire the student features?** The brief says no student accounts or data. The live site has class codes,
-   student accounts (13+, with email and birth year), student progress, and student Curie chats. Retiring them
-   means deleting those tables and any rows in production. That can't be undone.
-2. **Visual direction.** The brief's green "lab notebook" palette and Space Grotesk/Inter replace the CurioCrate blue
-   and Gabarito/Lexend shipped last week. Confirm the switch (no brand assets were attached).
-3. **What is one "kit"?** "$4.50 per student, about $300 per class", "33 free kits per school" and "order 67 more"
-   read as one kit = one student's materials (33 + 67 = 100 students). Confirm, because it sets SKU pack sizes,
-   allocations and the price calculator.
-4. **Seller of record and Stripe account** (the brief's `[FILL]`), and whether sales tax applies. Until then Phase 1
-   runs in Stripe test mode.
-5. **Pilot launch date** and the **Luminol kit contents with quantities, SDS sheets and lesson files** (also
-   `[FILL]`). The repo has an "in the box" list without quantities, and a BOM with costs.
+Answered on 23 November (DECISIONS D9 to D12): student features and data stay untouched; CurioCrate blue stays; what
+one kit serves is a per-product setting (Luminol pilot: one student, $4.50); Connect Key Foundation is the seller
+of record, Phase 1 in Stripe test mode, seller and tax in one configuration.
+
+Still open, not blocking Phase 0:
+1. **Pilot launch date** (the brief's `[FILL]`).
+2. **Luminol kit contents with quantities, SDS sheets and lesson files.** The repo has an "in the box" list
+   without quantities, and a BOM with costs.
+3. **How to take the production backup** before each migration: from the Neon console (Backup & restore, or a
+   branch), or by `pg_dump` using the production `DATABASE_URL`, which needs your permission to read it.

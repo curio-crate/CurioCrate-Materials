@@ -16,6 +16,7 @@ const STUDENT_ERRORS: Record<string, string> = {
   code: "That code didn't work. Check it with your teacher and try again.",
   full: `That class is full (${MAX_STUDENTS_PER_CLASS} students). Ask your teacher.`,
   paused: "Your teacher has paused joining for that class. Ask your teacher.",
+  signups_paused: "Joining new classes is paused right now. Ask your teacher.",
 };
 
 /**

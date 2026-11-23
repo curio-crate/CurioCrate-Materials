@@ -1,10 +1,12 @@
 import type { NextRequest } from "next/server";
 import { cleanStudentName, joinClass, lookupClass, STUDENT_COOKIE } from "@/lib/classes";
+import { features } from "@/lib/features";
 import { redirectTo } from "@/lib/http";
 
 // The last step of joining a class. Where the class asks for names, a first name and last initial are required and
 // checked here (letters only); nothing else about the student is accepted.
 export async function POST(req: NextRequest) {
+  if (!features.studentSignups) return redirectTo("/join?error=signups_paused");
   const form = await req.formData();
   const cls = await lookupClass(String(form.get("code") ?? ""));
   if (!cls) return redirectTo("/join?error=code");

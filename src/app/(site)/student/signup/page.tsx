@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import styles from "@/app/(site)/(account)/account.module.css";
 import { PageHead } from "@/components/ui/PageHead";
 import { randomNickname } from "@/lib/classes";
+import { features } from "@/lib/features";
 import { verifyToken } from "@/lib/crypto";
 import { AGE_GATE_COOKIE, currentLearner } from "@/lib/students";
 import { STUDENT_MIN_AGE } from "@/lib/terms";
@@ -25,7 +26,15 @@ export default async function StudentSignupPage(props: PageProps<"/student/signu
       <div className={styles.wrap}>
         <PageHead center size="h1" eyebrow="Students" title="Create a free account" lead="Explore the free lessons, labs and videos from every CurioCrate kit." />
         <section className={`card ${styles.panel} rise-4`} aria-label="Create a student account">
-          {under ? (
+          {!features.studentSignups ? (
+            <div className="stack" style={{ gap: 14 }} role="status">
+              <h2 className="h3">New student accounts are paused</h2>
+              <p className="muted">If you&apos;re in a class, your teacher can give you a class code.</p>
+              <Link href="/join" className="btn btn-solid">
+                Join with a class code
+              </Link>
+            </div>
+          ) : under ? (
             <div className="stack" style={{ gap: 14 }} role="status">
               <h2 className="h3">Ask your teacher for a class code</h2>
               <p className="muted">

@@ -16,5 +16,11 @@ export const features = {
    * STUDENT_NAMES=1 to switch it on. The policy page shows the matching section only when this is on.
    */
   studentNames: process.env.STUDENT_NAMES === "1",
+  /**
+   * New student sign-ups: new student accounts and new class-code joins. ON by default (today's behavior). Set
+   * STUDENT_SIGNUPS_ENABLED=0 to pause them; nothing is deleted and students already signed up keep working
+   * (DECISIONS D9).
+   */
+  studentSignups: !["0", "false", "off"].includes((process.env.STUDENT_SIGNUPS_ENABLED ?? "1").trim().toLowerCase()),
 };
 export type Features = typeof features;
