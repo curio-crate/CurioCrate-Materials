@@ -45,8 +45,8 @@ describe("kits: online or physical, drafts, parts & pricing", () => {
       { name: "", quantity: 1 },
     ]);
     expect(parts).toEqual([
-      { name: "Bar magnet", quantity: 2, unitCostCents: 150, supplier: "Acme #12" },
-      { name: "Compass", quantity: 3, unitCostCents: null, supplier: null },
+      { name: "Bar magnet", quantity: 2, unitCostCents: 150, supplier: "Acme #12", notes: null, supplierUrl: null },
+      { name: "Compass", quantity: 3, unitCostCents: null, supplier: null, notes: null, supplierUrl: null },
     ]);
     await replaceKitParts(actor, id, parts);
     const d = await db();

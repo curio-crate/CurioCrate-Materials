@@ -7,9 +7,13 @@
 //   head_curriculum      Head of Curriculum: lessons and the materials library; gives to-dos
 //   director_curriculum  Directors of Curriculum: lessons and the materials library (each kit's profile, manuals,
 //                        parts, publishing); receive to-dos
+//   viewer               Viewer: reads what they are given access to and takes part in chat; changes nothing
 // Everyone has Chat, Inbox and To-dos (see the team rules below).
+//
+// The workspace groups these into four tiers (docs/workspace/00-audit.md section 3): Admin, Staff (the heads),
+// Creator (Product Officers and Directors of Curriculum) and Viewer. Pages keep checking capabilities, never tiers.
 
-export const STUDIO_ROLES = ["admin", "head_production", "product", "head_curriculum", "director_curriculum"] as const;
+export const STUDIO_ROLES = ["admin", "head_production", "product", "head_curriculum", "director_curriculum", "viewer"] as const;
 export type StudioRole = (typeof STUDIO_ROLES)[number];
 
 // "erase" = delete all of a school's data when its contract ends (admins only). "trash" = Recently deleted (admins only).
@@ -21,6 +25,7 @@ const PERMS: Record<StudioRole, readonly StudioPerm[]> = {
   product: ["lessons", "library", "kits", "codes", "schools", "teachers"],
   head_curriculum: ["lessons", "library"],
   director_curriculum: ["lessons", "library"],
+  viewer: [],
 };
 
 export const ROLE_LABEL: Record<StudioRole, string> = {
@@ -29,6 +34,7 @@ export const ROLE_LABEL: Record<StudioRole, string> = {
   product: "Product Officer",
   head_curriculum: "Head of Curriculum",
   director_curriculum: "Director of Curriculum",
+  viewer: "Viewer",
 };
 
 export const ROLE_BLURB: Record<StudioRole, string> = {
@@ -37,7 +43,29 @@ export const ROLE_BLURB: Record<StudioRole, string> = {
   product: "Creates kits, plus kit codes, schools, teacher access, lessons and materials.",
   head_curriculum: "Lessons and the materials library. Gives to-dos.",
   director_curriculum: "Lessons and the materials library: kit profiles, manuals, parts and publishing.",
+  viewer: "Reads kits, lessons and tasks shared with the team and takes part in chat. Can't change anything.",
 };
+
+// ---------- Workspace tiers ----------
+
+export const WORKSPACE_TIERS = ["admin", "staff", "creator", "viewer"] as const;
+export type WorkspaceTier = (typeof WORKSPACE_TIERS)[number];
+export const TIER_LABEL: Record<WorkspaceTier, string> = { admin: "Admin", staff: "Staff", creator: "Creator", viewer: "Viewer" };
+
+const TIER: Record<StudioRole, WorkspaceTier> = {
+  admin: "admin",
+  head_production: "staff",
+  head_curriculum: "staff",
+  product: "creator",
+  director_curriculum: "creator",
+  viewer: "viewer",
+};
+
+/** The workspace tier of a Studio role (Admin, Staff, Creator, Viewer). */
+export const tierOf = (role: StudioRole): WorkspaceTier => TIER[role];
+
+/** Creators and up change records; Viewers only read and chat. */
+export const canEdit = (role: StudioRole) => tierOf(role) !== "viewer";
 
 /** Unknown or retired role values get the least access (Director of Curriculum). */
 export const asRole = (v: unknown): StudioRole => (STUDIO_ROLES.includes(v as StudioRole) ? (v as StudioRole) : "director_curriculum");
@@ -56,6 +84,7 @@ const DEPT: Record<StudioRole, Department | null> = {
   product: "production",
   head_curriculum: "curriculum",
   director_curriculum: "curriculum",
+  viewer: null,
 };
 
 /** The department a role belongs to (Admins belong to none and see both). */
@@ -77,6 +106,7 @@ export const ROLE_GROUPS: { label: string; roles: StudioRole[] }[] = [
   { label: "Admin", roles: ["admin"] },
   { label: "Production", roles: ["head_production", "product"] },
   { label: "Curriculum", roles: ["head_curriculum", "director_curriculum"] },
+  { label: "Read only", roles: ["viewer"] },
 ];
 
 /** Studio light/dark preference (read by the server so the page renders in the right theme). */

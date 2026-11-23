@@ -2,7 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { changeOwnPassword, createAdmin, getCompanyAdmin, resetAdminPassword, setAdminActive, setAdminRole } from "@/lib/auth/admin";
-import { can } from "@/lib/auth/roles";
+import { can, tierOf } from "@/lib/auth/roles";
+import { createGroup, deleteGroup, setGroupMembers } from "@/lib/team/groups";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 
@@ -45,4 +46,26 @@ export async function resetPasswordAction(form: FormData) {
 export async function changeOwnPasswordAction(form: FormData) {
   if (str(form, "next") !== str(form, "confirm")) back({ ok: false, error: "The new passwords don't match." }, "", "/admin/account");
   back(await changeOwnPassword(await me(), str(form, "current"), str(form, "next")), "Password changed. Your other sessions were signed out.", "/admin/account");
+}
+
+// ---------- User groups (@handles): admins and heads ----------
+
+async function groupManager() {
+  const a = await me();
+  if (a.role !== "admin" && tierOf(a.role) !== "staff") redirect("/admin?denied=1");
+  return { adminId: a.id, role: a.role, email: a.username };
+}
+
+export async function createGroupAction(form: FormData) {
+  const r = await createGroup(await groupManager(), { handle: str(form, "handle"), name: str(form, "name"), description: str(form, "description"), memberIds: form.getAll("members").map(String) });
+  back(r, `Group @${"handle" in r ? r.handle : ""} created.`, "/admin/team#groups");
+}
+
+export async function setGroupMembersAction(form: FormData) {
+  const r = await setGroupMembers(await groupManager(), str(form, "id"), form.getAll("members").map(String));
+  back(r, "Group members saved.", "/admin/team#groups");
+}
+
+export async function deleteGroupAction(form: FormData) {
+  back(await deleteGroup(await groupManager(), str(form, "id")), "Group deleted.", "/admin/team#groups");
 }

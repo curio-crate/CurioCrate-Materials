@@ -7,6 +7,7 @@ import { cache } from "react";
 import { db } from "@/db";
 import { adminSessions, adminUsers, auditLog } from "@/db/schema";
 import { randomToken, sha256, signToken, verifyToken } from "../crypto";
+import { joinDefaultChannels } from "../team/channels";
 import { adminIds, notify, notifyAdminsOfRisk } from "../team/notify";
 import { asRole, ROLE_LABEL, STUDIO_ROLES, type StudioRole } from "./roles";
 
@@ -66,7 +67,8 @@ export async function ensureBootstrapAdmin() {
   if (n === 0) {
     const hash = envHash ?? (onDeployedSite() ? null : DEV_HASH);
     if (!hash) return { ready: false as const };
-    await d.insert(adminUsers).values({ username, name: username, role: "admin", passwordHash: hash }).onConflictDoNothing();
+    const [made] = await d.insert(adminUsers).values({ username, name: username, role: "admin", passwordHash: hash }).onConflictDoNothing().returning({ id: adminUsers.id });
+    if (made) await joinDefaultChannels(made.id);
     return { ready: true as const };
   }
   if (process.env.ADMIN_PASSWORD_RESET === "1" && envHash) {
@@ -175,6 +177,7 @@ export async function createAdmin(actor: CompanyAdmin, input: { email: string; n
     .onConflictDoNothing()
     .returning();
   if (!row) return { ok: false as const, error: "That email already has a Studio account." };
+  await joinDefaultChannels(row.id);
   await teamAudit(actor, "admin.create", row.id, { email, role: input.role });
   await notify(await adminIds(actor.id), { kind: "security", title: `New Studio account: ${row.name}`, body: `${actor.name} added ${email} as ${ROLE_LABEL[input.role as StudioRole]}.`, link: "/admin/team" });
   return { ok: true as const };

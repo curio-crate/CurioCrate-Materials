@@ -24,4 +24,5 @@ export const ALLOWED_DOMAINS: AllowedDomain[] = [
   { domain: "classroom.google.com", purpose: "Share lessons to Google Classroom", required: "when-enabled", csp: [] },
   { domain: "*.r2.cloudflarestorage.com", purpose: "Files, manuals and videos in Curiocrate's cloud storage (Cloudflare R2, presigned short-lived links)", required: "always", csp: ["connect", "img", "media"] },
   { domain: "storage.googleapis.com", purpose: "Curiocrate staff video uploads to Mux (Studio only, never students)", required: "when-enabled", csp: ["connect"] },
+  { domain: "www.nextgenscience.org", purpose: "Links to the full NGSS statements from the Studio standards list (Studio only, never students)", required: "when-enabled", csp: [] },
 ];

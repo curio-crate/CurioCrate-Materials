@@ -10,13 +10,23 @@ const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 function back(r: { ok: boolean; error?: string }, ok: string, f: FormData): never {
   revalidatePath("/admin", "layout");
   const d = s(f, "d");
-  const qs = new URLSearchParams({ ...(d ? { d } : {}), [r.ok ? "ok" : "err"]: r.ok ? ok : (r.error ?? "Something went wrong.") });
+  const view = s(f, "view");
+  const qs = new URLSearchParams({ ...(d ? { d } : {}), ...(view ? { view } : {}), [r.ok ? "ok" : "err"]: r.ok ? ok : (r.error ?? "Something went wrong.") });
   redirect(`/admin/tasks?${qs}`);
 }
 
 export async function assignTaskAction(form: FormData) {
   const actor = await requireAdmin();
-  const r = await assignTask(actor, { title: s(form, "title"), notes: s(form, "notes"), assigneeId: s(form, "assignee"), dueAt: new Date(s(form, "due")) });
+  const r = await assignTask(actor, {
+    title: s(form, "title"),
+    notes: s(form, "notes"),
+    assigneeId: s(form, "assignee"),
+    dueAt: new Date(s(form, "due")),
+    kitId: s(form, "kitId") || null,
+    contentId: s(form, "contentId") || null,
+    startAt: s(form, "start") ? new Date(s(form, "start")) : null,
+    dependsOn: form.getAll("dependsOn").map(String),
+  });
   back(r, r.ok ? `To-do given to ${r.assignee}. They've been notified.` : "", form);
 }
 

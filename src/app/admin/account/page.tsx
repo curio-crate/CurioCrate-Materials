@@ -5,13 +5,22 @@ import { Notice } from "../Notice";
 import { StudioHead } from "../StudioHead";
 import { changeOwnPasswordAction } from "../team/actions";
 import { AvatarUploader } from "./AvatarUploader";
+import { DriveConnection } from "./DriveConnection";
+import { NotifySettings } from "./NotifySettings";
+import { connectionStatus, driveConfigured, pickerConfig } from "@/lib/google/drive";
+import { emailConfigured } from "@/lib/team/email";
+import { presenceSnapshot } from "@/lib/team/presence";
+import { pushConfigured, vapidPublicKey } from "@/lib/team/push";
+import { getNotifyPrefs } from "@/lib/team/schedule";
 
 export const metadata = { title: "My account" };
 
 export default async function MyAccount(props: PageProps<"/admin/account">) {
   const actor = await requireAdmin();
   const sp = await props.searchParams;
-  const [me, devPassword] = await Promise.all([getCompanyAdmin(), usesDevPassword(actor.adminId)]);
+  const [me, devPassword, prefs, drive, presence] = await Promise.all([getCompanyAdmin(), usesDevPassword(actor.adminId), getNotifyPrefs(actor.adminId), connectionStatus(actor.adminId), presenceSnapshot()]);
+  const mine = presence.find((x) => x.adminId === actor.adminId);
+  const flash = sp.drive === "connected" ? "Google Drive is connected." : sp.drive === "denied" ? "Google Drive wasn't connected: access was declined." : sp.drive === "expired" ? "That took too long. Try connecting again." : sp.drive === "error" ? String(sp.msg ?? "Google didn't accept the sign-in.") : null;
   return (
     <>
       <Notice sp={sp} />
@@ -31,6 +40,8 @@ export default async function MyAccount(props: PageProps<"/admin/account">) {
           {ROLE_BLURB[actor.role]}
         </p>
       </div>
+      <NotifySettings initial={prefs} push={{ configured: pushConfigured(), key: vapidPublicKey() }} email={emailConfigured()} dndUntil={mine?.dndUntil ?? null} statusText={mine?.statusText ?? ""} />
+      <DriveConnection configured={driveConfigured()} picker={!!pickerConfig().apiKey} status={drive} flash={flash} />
       <form action={changeOwnPasswordAction} className="st-card stack" style={{ maxWidth: 560, gap: 14 }} aria-labelledby="pw-h">
         <h2 id="pw-h" className="st-h2">
           Change my password

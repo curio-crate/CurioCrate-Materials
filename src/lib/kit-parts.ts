@@ -13,7 +13,10 @@ export const KIT_KIND: Record<KitKind, { label: string; icon: string; blurb: str
 /** A kit created by a Product Officer that Curriculum hasn't published yet. Teachers never see drafts. */
 export const isDraftKit = (k: { status: string }) => k.status === "draft";
 
-export type Part = { name: string; quantity: number; unitCostCents: number | null; supplier: string | null };
+export type Part = { name: string; quantity: number; unitCostCents: number | null; supplier: string | null; supplierUrl?: string | null; notes?: string | null };
+
+/** The first https link in a supplier field (e.g. "Acme, SKU 12" followed by the product link), used as the supplier link. */
+export const supplierLinkOf = (supplier: string | null | undefined) => supplier?.match(/https:\/\/[^\s,;]+/)?.[0] ?? null;
 
 export const formatCents = (cents: number | null | undefined) =>
   cents == null ? "—" : (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -52,7 +55,9 @@ export function cleanParts(rows: unknown): Part[] {
       quantity: Math.min(100000, Math.max(1, Math.round(Number(r?.quantity) || 1))),
       unitCostCents: r?.unitCostCents == null || r.unitCostCents === "" ? null : Math.min(100_000_000, Math.max(0, Math.round(Number(r.unitCostCents)) || 0)),
       supplier: String(r?.supplier ?? "").trim().slice(0, 200) || null,
+      notes: String(r?.notes ?? "").trim().slice(0, 500) || null,
     }))
+    .map((p) => ({ ...p, supplierUrl: supplierLinkOf(p.supplier) }))
     .filter((p) => p.name)
     .slice(0, 300);
 }

@@ -17,6 +17,24 @@ const draftIds = cache(async () => {
 });
 const canPreviewDrafts = cache(async () => !!(await getCompanyAdmin()));
 
+// Lessons that aren't published yet (draft, in review, approved) are hidden from teachers and students the same way,
+// together with the materials inside them. Studio accounts still preview them.
+const unpublishedIds = cache(async () => {
+  const d = await db();
+  const rows = await d.select({ id: contentItems.id, parentId: contentItems.parentId, state: contentItems.state }).from(contentItems);
+  const top = new Set(rows.filter((r) => r.state !== "published").map((r) => r.id));
+  if (!top.size) return top;
+  for (const r of rows) if (r.parentId && top.has(r.parentId)) top.add(r.id);
+  return top;
+});
+
+/** Drops unpublished lessons (and what is inside them) for anyone who isn't signed in to Studio. */
+async function onlyPublished<T extends { id: string }>(rows: T[]): Promise<T[]> {
+  const hidden = await unpublishedIds();
+  if (!hidden.size || (await canPreviewDrafts())) return rows;
+  return rows.filter((r) => !hidden.has(r.id));
+}
+
 /** Published kits (teacher site). */
 export const listKits = cache(async () => {
   const d = await db();
@@ -46,18 +64,19 @@ export const getKitById = cache(async (kitId: string) => {
 export const listAllContent = cache(async () => {
   const d = await db();
   const [rows, drafts] = await Promise.all([d.select().from(contentItems).orderBy(asc(contentItems.sortOrder)), draftIds()]);
-  return drafts.size ? rows.filter((c) => !c.kitId || !drafts.has(c.kitId)) : rows;
+  return onlyPublished(drafts.size ? rows.filter((c) => !c.kitId || !drafts.has(c.kitId)) : rows);
 });
 
 export async function kitContent(kitId: string) {
   const d = await db();
-  return d.select().from(contentItems).where(eq(contentItems.kitId, kitId)).orderBy(asc(contentItems.sortOrder));
+  return onlyPublished(await d.select().from(contentItems).where(eq(contentItems.kitId, kitId)).orderBy(asc(contentItems.sortOrder)));
 }
 
 export const getContent = cache(async (slug: string) => {
   const d = await db();
   const [c] = await d.select().from(contentItems).where(eq(contentItems.slug, slug));
   if (c?.kitId && (await draftIds()).has(c.kitId) && !(await canPreviewDrafts())) return null;
+  if (c && !(await onlyPublished([c])).length) return null;
   return c ?? null;
 });
 
@@ -69,18 +88,18 @@ export async function getContentById(id: string) {
 
 export async function childrenOf(parentId: string) {
   const d = await db();
-  return d.select().from(contentItems).where(eq(contentItems.parentId, parentId)).orderBy(asc(contentItems.sortOrder));
+  return onlyPublished(await d.select().from(contentItems).where(eq(contentItems.parentId, parentId)).orderBy(asc(contentItems.sortOrder)));
 }
 
 export async function generalTraining() {
   const d = await db();
-  return d.select().from(contentItems).where(and(isNull(contentItems.kitId), eq(contentItems.type, "training"))).orderBy(asc(contentItems.sortOrder));
+  return onlyPublished(await d.select().from(contentItems).where(and(isNull(contentItems.kitId), eq(contentItems.type, "training"))).orderBy(asc(contentItems.sortOrder)));
 }
 
 export async function contentByIds(ids: string[]) {
   if (!ids.length) return [];
   const d = await db();
-  return d.select().from(contentItems).where(inArray(contentItems.id, ids));
+  return onlyPublished(await d.select().from(contentItems).where(inArray(contentItems.id, ids)));
 }
 
 /** Content whose feature has shipped (online labs arrive in Phase 2). */

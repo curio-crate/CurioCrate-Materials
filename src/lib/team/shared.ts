@@ -1,10 +1,14 @@
 // Studio team rules shared by the server and the browser (chat channels, avatars, chat files).
 
 export const PUBLIC_CHANNELS = [
-  { id: "all", label: "Everyone", hint: "The whole Studio team" },
-  { id: "curriculum", label: "Curriculum", hint: "Curriculum department (open to everyone)" },
-  { id: "production", label: "Production", hint: "Production department (open to everyone)" },
+  { id: "all", label: "Everyone", hint: "The whole Studio team", purpose: "Announcements and anything for the whole team" },
+  { id: "curriculum", label: "Curriculum", hint: "Curriculum department (open to everyone)", purpose: "Lessons, labs, standards and the materials library" },
+  { id: "production", label: "Production", hint: "Production department (open to everyone)", purpose: "Kits, parts, suppliers and codes" },
 ] as const;
+
+/** Kinds of conversation (channels.kind). */
+export type ChannelKind = "public" | "private" | "dm" | "group";
+export type ChannelDTO = { id: string; kind: ChannelKind; name: string; topic: string; purpose: string; memberIds: string[]; archived: boolean; joined: boolean };
 export type PublicChannel = (typeof PUBLIC_CHANNELS)[number]["id"];
 
 export const isPublicChannel = (c: string): c is PublicChannel => PUBLIC_CHANNELS.some((p) => p.id === c);
@@ -22,7 +26,13 @@ export function dmMembers(channel: string): [string, string] | null {
   return m && UUID.test(m[1]) && UUID.test(m[2]) && m[1] < m[2] ? [m[1], m[2]] : null;
 }
 
-/** Public channels are open to every Studio account; a private channel only to its two people. */
+export const isDmChannel = (c: string) => dmMembers(c) !== null;
+
+/**
+ * The quick, database-free check: the original public channels are open to every Studio account and a one-to-one
+ * chat only to its two people. Created channels and group chats are checked against channel_members on the server
+ * (src/lib/team/channels.ts canRead), which is what every route and action uses.
+ */
 export function canReadChannel(adminId: string, channel: string) {
   if (isPublicChannel(channel)) return true;
   const m = dmMembers(channel);
@@ -52,3 +62,7 @@ export const chatFileAllowed = (name: string) => CHAT_FILE_EXT.includes(fileExt(
 // ---------- Profile pictures ----------
 export const AVATAR_MAX_MB = 2;
 export const AVATAR_ACCEPT = ".png,.jpg,.jpeg,.webp";
+
+// ---------- Messages ----------
+export const REACTION_EMOJI = ["👍", "❤️", "😂", "🎉", "👀", "✅", "🙏", "🔥", "😮", "😢"];
+export const MAX_MESSAGE_FILES = 10;

@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import { assignTaskAction } from "./actions";
 
 type Director = { id: string; name: string; roleLabel: string; department: string };
+type Option = { id: string; name: string };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** Tomorrow at 5 pm, in the browser's own time zone, as a datetime-local value. */
@@ -15,8 +16,14 @@ function tomorrowFive() {
 
 // The deadline is picked in the head's own time zone and sent as an exact moment (ISO), so everyone sees the same
 // deadline in their own local time.
-export function AssignForm({ directors, dept }: { directors: Director[]; dept: string }) {
+export function AssignForm({ directors, dept, kits = [], lessons = [], open = [], defaultKit = "" }: { directors: Director[]; dept: string; kits?: Option[]; lessons?: Option[]; open?: Option[]; defaultKit?: string }) {
   const [due, setDue] = useState(tomorrowFive);
+  const [start, setStart] = useState("");
+  const startIso = (() => {
+    if (!start) return "";
+    const t = new Date(`${start}T09:00`);
+    return Number.isNaN(t.getTime()) ? "" : t.toISOString();
+  })();
   const iso = (() => {
     const t = new Date(due);
     return Number.isNaN(t.getTime()) ? "" : t.toISOString();
@@ -32,6 +39,7 @@ export function AssignForm({ directors, dept }: { directors: Director[]; dept: s
       </div>
       <input type="hidden" name="d" value={dept} />
       <input type="hidden" name="due" value={iso} />
+      <input type="hidden" name="start" value={startIso} />
       <div className="field">
         <label className="label" htmlFor="task-title">
           To-do
@@ -63,6 +71,52 @@ export function AssignForm({ directors, dept }: { directors: Director[]; dept: s
             Deadline
           </label>
           <input id="task-due" type="datetime-local" className="input" required value={due} onChange={(e) => setDue(e.target.value)} />
+        </div>
+      </div>
+      <div className="st-fields">
+        <div className="field">
+          <label className="label" htmlFor="task-kit">
+            Kit <span className="hint">(optional)</span>
+          </label>
+          <select id="task-kit" name="kitId" className="select" defaultValue={defaultKit}>
+            <option value="">No kit</option>
+            {kits.map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="task-lesson">
+            Lesson <span className="hint">(optional)</span>
+          </label>
+          <select id="task-lesson" name="contentId" className="select" defaultValue="">
+            <option value="">No lesson</option>
+            {lessons.map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="task-start">
+            Starts <span className="hint">(optional, for the timeline)</span>
+          </label>
+          <input id="task-start" type="date" className="input" value={start} onChange={(e) => setStart(e.target.value)} />
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="task-deps">
+            Waits for <span className="hint">(can&apos;t be done before these)</span>
+          </label>
+          <select id="task-deps" name="dependsOn" className="select" multiple size={Math.min(4, Math.max(2, open.length))}>
+            {open.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
       <div className="field">

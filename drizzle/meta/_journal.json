@@ -64,6 +64,34 @@
       "when": 1794889967892,
       "tag": "0008_student_progress_names",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794899157068,
+      "tag": "0009_workspace_channels_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794900296389,
+      "tag": "0010_workspace_user_groups",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794901773239,
+      "tag": "0011_workspace_chat_drive",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794905480265,
+      "tag": "0012_workspace_kits_curriculum_ops",
+      "breakpoints": true
     }
   ]
 }

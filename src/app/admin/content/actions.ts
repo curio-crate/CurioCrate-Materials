@@ -29,7 +29,8 @@ export async function saveContentAction(form: FormData) {
     labSlug: s(form, "labSlug") || null,
   });
   revalidatePath("/", "layout");
-  redirect(`/admin/content/${row.id}?ok=${encodeURIComponent(id ? "Saved. Changes are live." : "Created. It is live in the catalog now.")}`);
+  const live = row.state === "published";
+  redirect(`/admin/content/${row.id}?ok=${encodeURIComponent(id ? (live ? "Saved. Changes are live." : "Saved.") : live ? "Created. It is live in the catalog now." : "Created as a draft. Fill in its sections, then send it for review below.")}`);
 }
 
 export async function deleteContentAction(form: FormData) {

@@ -3,6 +3,8 @@ import { purgeOldChats } from "@/lib/curie";
 import { env } from "@/lib/env";
 import { json } from "@/lib/http";
 import { expireSubscriptions } from "@/lib/subscriptions";
+import { pruneEvents } from "@/lib/team/events";
+import { deliverDue } from "@/lib/team/schedule";
 import { notifyOverdueTasks } from "@/lib/team/tasks";
 import { purgeExpiredTrash } from "@/lib/team/trash";
 
@@ -11,5 +13,5 @@ import { purgeExpiredTrash } from "@/lib/team/trash";
 export async function GET(req: NextRequest) {
   const secret = env.cronSecret();
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return json({ error: "unauthorized" }, 401);
-  return json({ chatsDeleted: await purgeOldChats(), subscriptionsEnded: await expireSubscriptions(), trashPurged: await purgeExpiredTrash(), overdueTasks: await notifyOverdueTasks() });
+  return json({ chatsDeleted: await purgeOldChats(), subscriptionsEnded: await expireSubscriptions(), trashPurged: await purgeExpiredTrash(), overdueTasks: await notifyOverdueTasks(), eventsPruned: await pruneEvents(), delivered: await deliverDue() });
 }

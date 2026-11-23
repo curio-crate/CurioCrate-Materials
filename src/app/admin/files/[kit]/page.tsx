@@ -250,7 +250,7 @@ export default async function KitProfile(props: PageProps<"/admin/files/[kit]">)
           <p className="hint" style={{ marginBottom: 14 }}>
             Every component that goes in the box, with quantity and price. Teachers see the names as &ldquo;In the box&rdquo;; prices and suppliers stay in Studio and feed the pricing catalog in Kits.
           </p>
-          <PartsEditor kitId={kit.id} initial={p.parts.map((x) => ({ name: x.name, quantity: x.quantity, unitCostCents: x.unitCostCents, supplier: x.supplier }))} />
+          <PartsEditor kitId={kit.id} initial={p.parts.map((x) => ({ name: x.name, quantity: x.quantity, unitCostCents: x.unitCostCents, supplier: x.supplier, notes: x.notes }))} />
         </>
       )}
 

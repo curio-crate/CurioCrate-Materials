@@ -14,6 +14,7 @@ import { ConfirmProvider } from "./Confirm";
 import { StudioLive } from "./StudioLive";
 import { StudioFonts } from "@/components/layout/StudioFonts";
 import { StudioNav } from "./StudioNav";
+import { QuickSwitcher } from "./QuickSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
 import "./studio.css";
 
@@ -29,8 +30,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <div className="studio" data-theme={theme}>
       <StudioFonts />
-      <StudioLive initial={{ inbox, chat, tasks }}>
+      <StudioLive me={actor.adminId} initial={{ inbox, chat, tasks }}>
         <ConfirmProvider>
+          <QuickSwitcher />
           <aside className="st-side" data-print="hide">
             <Link href="/admin" className="st-brand">
               <Image src="/brand/cclogosmall.png" alt="" width={30} height={30} unoptimized />

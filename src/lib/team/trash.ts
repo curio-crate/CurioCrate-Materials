@@ -4,7 +4,8 @@ import { db } from "@/db";
 import { adminUsers, auditLog, chatMessages, classAssignments, classes, contentItems, kits, kitVersions, trash } from "@/db/schema";
 import { deleteStoredMedia, slugify } from "../cms";
 import { deleteObject } from "../storage";
-import { TRASH_DAYS } from "./chat";
+import { messageDTO, TRASH_DAYS } from "./chat";
+import { channelScope, emit } from "./events";
 
 // Recently deleted (admins only). Deleting a lesson, material, handout or manual in Studio moves it here: its rows
 // are copied into the trash table and removed (teachers lose it at once), while its stored files stay in storage.
@@ -79,9 +80,10 @@ export async function restoreTrash(actor: TrashActor, trashId: string) {
   if (t.kind === "message") {
     const { messageId } = t.payload as unknown as MessagePayload;
     const now = new Date();
-    const back = await d.update(chatMessages).set({ deletedAt: null, updatedAt: now }).where(eq(chatMessages.id, messageId)).returning({ id: chatMessages.id });
+    const back = await d.update(chatMessages).set({ deletedAt: null, updatedAt: now }).where(eq(chatMessages.id, messageId)).returning();
     await d.delete(trash).where(eq(trash.id, t.id));
     if (!back.length) return { ok: false as const, error: "That message can't come back: its sender's account was removed." };
+    await emit(channelScope(back[0].channel), "message", { message: messageDTO(back[0]) });
     await audit(actor, "chat.restore", messageId, { title: t.title });
     return { ok: true as const, title: t.title };
   }
@@ -131,6 +133,7 @@ export async function purgeTrash(actor: TrashActor, trashId: string) {
     const { messageId } = t.payload as unknown as MessagePayload;
     const [m] = await d.delete(chatMessages).where(eq(chatMessages.id, messageId)).returning();
     if (m?.fileKey) await deleteObject(m.fileKey).catch(() => {});
+    if (m) await emit(channelScope(m.channel), "message", { message: messageDTO({ ...m, deletedAt: new Date() }) });
   } else {
     await Promise.all((t.payload as unknown as ContentPayload).items.map(deleteStoredMedia));
   }

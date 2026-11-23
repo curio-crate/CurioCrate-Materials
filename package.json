@@ -31,6 +31,7 @@
     "fflate": "^0.8.2",
     "hls.js": "^1.7.4",
     "jose": "^6.2.14",
+    "livekit-client": "^2.15.8",
     "next": "16.4.3",
     "pdf-lib": "^1.17.1",
     "postgres": "^4.0.0",
@@ -40,6 +41,7 @@
     "server-only": "^0.0.1",
     "stripe": "^23.1.0",
     "three": "0.187.0",
+    "web-push": "^3.6.7",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -50,6 +52,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "0.187.0",
+    "@types/web-push": "^3.6.4",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "16.4.3",

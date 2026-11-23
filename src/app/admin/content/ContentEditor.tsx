@@ -94,7 +94,8 @@ export function ContentEditor({ item, kits, parents, defaults, resources: childr
             </select>
           </div>
         )}
-        {!media && (
+        {!media && item?.sections && <p className="hint">The lesson text is built from the sections below (Lesson sections).</p>}
+        {!media && !item?.sections && (
           <div className="field">
             <label className="label" htmlFor="body">{type === "interactive" ? "Teacher notes (shown under the interactive lesson)" : "Lesson text"}</label>
             <textarea id="body" name="body" className="textarea" rows={16} defaultValue={item ? bodyToText(item.body) : ""} aria-describedby="body-help" />
@@ -137,7 +138,7 @@ export function ContentEditor({ item, kits, parents, defaults, resources: childr
         )}
         {item && (
           <section className={`card ${styles.panel}`} aria-label="Publish">
-            <h2 className="h4">Live</h2>
+            <h2 className="h4">{item.state === "published" || item.parentId ? "Live" : "Not live yet"}</h2>
             <Link className="link" href={item.type === "lab" && item.labSlug ? `/labs/${item.labSlug}` : `/lessons/${item.slug}`}>Open as a teacher sees it →</Link>
             <form action={deleteContentAction}>
               <input type="hidden" name="id" value={item.id} />

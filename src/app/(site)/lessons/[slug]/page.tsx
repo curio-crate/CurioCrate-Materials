@@ -135,7 +135,7 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
           ))}
           {item.type === "interactive" &&
             (interactiveSrc ? <InteractiveFrame src={interactiveSrc} title={item.title} /> : <p className="alert alert-warning">This interactive lesson hasn&apos;t been uploaded yet.</p>)}
-          <LessonBlocks blocks={item.body} />
+          <LessonBlocks blocks={viewer || gate.decision.via === "staff" ? item.body : item.body.filter((b) => !(b.type === "callout" && b.tone === "teacher"))} />
           {(item.type === "pdf" || item.type === "manual") && item.fileKey && <DownloadCard item={item} />}
           {!!training.length && (
             <section className={styles.resource} aria-labelledby="training">

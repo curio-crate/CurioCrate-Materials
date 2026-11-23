@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, count, eq, inArray, isNull, lt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
-import { adminUsers, auditLog, tasks } from "@/db/schema";
+import { adminUsers, auditLog, contentItems, kits, taskDependencies, tasks } from "@/db/schema";
 import { asRole, canAssignTasks, canSeeDepartmentTasks, departmentOf, DEPARTMENTS, receivesTasks, ROLE_LABEL, type Department, type StudioRole } from "../auth/roles";
 import { notify } from "./notify";
 
@@ -29,7 +29,10 @@ export async function assignableDirectors() {
   return rows.map((r) => ({ ...r, role: asRole(r.role) })).filter((r) => receivesTasks(r.role));
 }
 
-export async function assignTask(actor: TeamActor, input: { title: string; notes: string; assigneeId: string; dueAt: Date }) {
+export type TaskLinks = { kitId?: string | null; contentId?: string | null; startAt?: Date | null; dependsOn?: string[] };
+const UUID = /^[0-9a-f-]{36}$/i;
+
+export async function assignTask(actor: TeamActor, input: { title: string; notes: string; assigneeId: string; dueAt: Date } & TaskLinks) {
   if (!canAssignTasks(actor.role)) return { ok: false as const, error: "Only heads and admins assign to-dos." };
   const title = input.title.trim().slice(0, 200);
   if (title.length < 3) return { ok: false as const, error: "Describe the to-do (at least 3 characters)." };
@@ -40,10 +43,19 @@ export async function assignTask(actor: TeamActor, input: { title: string; notes
   const role = who && asRole(who.role);
   if (!who || !who.active || !role || !receivesTasks(role)) return { ok: false as const, error: "To-dos go to a Director of Curriculum or a Product Officer." };
   const department = departmentOf(role)!;
+  const kitId = input.kitId && UUID.test(input.kitId) ? input.kitId : null;
+  const contentId = input.contentId && UUID.test(input.contentId) ? input.contentId : null;
+  if (kitId && !(await d.select({ id: kits.id }).from(kits).where(eq(kits.id, kitId))).length) return { ok: false as const, error: "That kit no longer exists." };
+  if (contentId && !(await d.select({ id: contentItems.id }).from(contentItems).where(eq(contentItems.id, contentId))).length) return { ok: false as const, error: "That lesson no longer exists." };
+  const startAt = input.startAt instanceof Date && !Number.isNaN(input.startAt.getTime()) ? input.startAt : null;
+  if (startAt && startAt.getTime() > input.dueAt.getTime()) return { ok: false as const, error: "The start is after the deadline." };
+  const deps = [...new Set((input.dependsOn ?? []).filter((x) => UUID.test(x)))].slice(0, 20);
+  if (deps.length && (await d.select({ id: tasks.id }).from(tasks).where(inArray(tasks.id, deps))).length !== deps.length) return { ok: false as const, error: "A to-do it depends on no longer exists." };
   const [row] = await d
     .insert(tasks)
-    .values({ title, notes: input.notes.trim().slice(0, 2000), department, assigneeId: who.id, assignedById: actor.adminId, dueAt: input.dueAt })
+    .values({ title, notes: input.notes.trim().slice(0, 2000), department, assigneeId: who.id, assignedById: actor.adminId, dueAt: input.dueAt, kitId, contentId, startAt })
     .returning();
+  if (deps.length) await d.insert(taskDependencies).values(deps.map((dependsOnId) => ({ taskId: row.id, dependsOnId })));
   await log(actor, "task.assign", row.id, { title, to: who.username, due: input.dueAt.toISOString() });
   await notify([who.id], { kind: "task_assigned", title: `New to-do from ${await nameOf(actor.adminId)}`, body: title, link: `/admin/tasks#task-${row.id}` });
   return { ok: true as const, id: row.id, assignee: who.name };
@@ -63,6 +75,12 @@ export async function completeTask(actor: TeamActor, id: string) {
   if (t.assigneeId !== actor.adminId && actor.role !== "admin") return { ok: false as const, error: "Only the person it was given to can mark it done." };
   if (t.status === "done") return { ok: true as const };
   const d = await db();
+  const blocking = await d
+    .select({ title: tasks.title })
+    .from(taskDependencies)
+    .innerJoin(tasks, eq(tasks.id, taskDependencies.dependsOnId))
+    .where(and(eq(taskDependencies.taskId, id), eq(tasks.status, "open")));
+  if (blocking.length) return { ok: false as const, error: `Waiting on ${blocking.map((b) => `“${b.title}”`).join(", ")}. Finish ${blocking.length === 1 ? "it" : "those"} first.` };
   await d.update(tasks).set({ status: "done", doneAt: new Date() }).where(eq(tasks.id, id));
   await log(actor, "task.done", id, { title: t.title });
   if (t.assignedById && t.assignedById !== actor.adminId) {
@@ -101,12 +119,18 @@ export async function visibleTasks(actor: TeamActor) {
   const d = await db();
   const assignee = alias(adminUsers, "assignee");
   const giver = alias(adminUsers, "giver");
-  const rows = await d
-    .select({ t: tasks, assigneeName: assignee.name, assigneeRole: assignee.role, assigneeAvatar: assignee.avatarKey, giverName: giver.name, giverRole: giver.role, giverAvatar: giver.avatarKey })
-    .from(tasks)
-    .innerJoin(assignee, eq(assignee.id, tasks.assigneeId))
-    .leftJoin(giver, eq(giver.id, tasks.assignedById))
-    .orderBy(asc(tasks.dueAt));
+  const [rows, deps] = await Promise.all([
+    d
+      .select({ t: tasks, assigneeName: assignee.name, assigneeRole: assignee.role, assigneeAvatar: assignee.avatarKey, giverName: giver.name, giverRole: giver.role, giverAvatar: giver.avatarKey, kitName: kits.name, lessonTitle: contentItems.title })
+      .from(tasks)
+      .innerJoin(assignee, eq(assignee.id, tasks.assigneeId))
+      .leftJoin(giver, eq(giver.id, tasks.assignedById))
+      .leftJoin(kits, eq(kits.id, tasks.kitId))
+      .leftJoin(contentItems, eq(contentItems.id, tasks.contentId))
+      .orderBy(asc(tasks.dueAt)),
+    d.select().from(taskDependencies),
+  ]);
+  const byId = new Map(rows.map((r) => [r.t.id, r.t]));
   return rows
     .filter((r) => depts.includes(r.t.department as Department))
     .map((r) => ({
@@ -114,6 +138,9 @@ export async function visibleTasks(actor: TeamActor) {
       department: r.t.department as Department,
       assignee: { id: r.t.assigneeId, name: r.assigneeName, role: ROLE_LABEL[asRole(r.assigneeRole)], avatarKey: r.assigneeAvatar },
       giver: r.t.assignedById ? { id: r.t.assignedById, name: r.giverName ?? "Former member", role: r.giverRole ? ROLE_LABEL[asRole(r.giverRole)] : "", avatarKey: r.giverAvatar } : null,
+      kitName: r.kitName,
+      lessonTitle: r.lessonTitle,
+      dependsOn: deps.filter((x) => x.taskId === r.t.id).map((x) => byId.get(x.dependsOnId)).filter((x): x is typeof r.t => !!x).map((x) => ({ id: x.id, title: x.title, status: x.status })),
     }));
 }
 

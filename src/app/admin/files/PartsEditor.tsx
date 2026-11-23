@@ -6,10 +6,10 @@ import { Icon } from "@/components/ui/Icon";
 import { formatCents, parseDollars, partsTotal, type Part } from "@/lib/kit-parts";
 import { saveKitPartsAction } from "./actions";
 
-type Row = { key: number; name: string; quantity: string; price: string; supplier: string };
+type Row = { key: number; name: string; quantity: string; price: string; supplier: string; notes: string };
 
-const toRow = (p: Part, key: number): Row => ({ key, name: p.name, quantity: String(p.quantity), price: p.unitCostCents == null ? "" : (p.unitCostCents / 100).toFixed(2), supplier: p.supplier ?? "" });
-const toPart = (r: Row): Part => ({ name: r.name.trim(), quantity: Math.max(1, Math.round(Number(r.quantity) || 1)), unitCostCents: parseDollars(r.price), supplier: r.supplier.trim() || null });
+const toRow = (p: Part, key: number): Row => ({ key, name: p.name, quantity: String(p.quantity), price: p.unitCostCents == null ? "" : (p.unitCostCents / 100).toFixed(2), supplier: p.supplier ?? "", notes: p.notes ?? "" });
+const toPart = (r: Row): Part => ({ name: r.name.trim(), quantity: Math.max(1, Math.round(Number(r.quantity) || 1)), unitCostCents: parseDollars(r.price), supplier: r.supplier.trim() || null, notes: r.notes.trim() || null });
 
 // A physical kit's parts and components: one editable table, totalled live, saved in one go. Teachers see the part
 // names as "In the box"; prices and suppliers stay in Studio (the Kits directory shows them as the pricing catalog).
@@ -27,7 +27,7 @@ export function PartsEditor({ kitId, initial }: { kitId: string; initial: Part[]
     setMsg(null);
   };
   const add = () => {
-    setRows((rs) => [...rs, { key: next, name: "", quantity: "1", price: "", supplier: "" }]);
+    setRows((rs) => [...rs, { key: next, name: "", quantity: "1", price: "", supplier: "", notes: "" }]);
     setNext((n) => n + 1);
     setDirty(true);
     requestAnimationFrame(() => document.getElementById(`part-name-${next}`)?.focus());
@@ -68,6 +68,7 @@ export function PartsEditor({ kitId, initial }: { kitId: string; initial: Part[]
                 Line total
               </th>
               <th scope="col">Supplier or SKU</th>
+              <th scope="col">Notes</th>
               <th scope="col" style={{ width: 44 }}>
                 <span className="sr-only">Remove</span>
               </th>
@@ -92,6 +93,9 @@ export function PartsEditor({ kitId, initial }: { kitId: string; initial: Part[]
                     <input className="input" aria-label={`Part ${i + 1} supplier`} value={r.supplier} placeholder="Supplier, SKU or link" onChange={(e) => patch(r.key, { supplier: e.target.value })} />
                   </td>
                   <td>
+                    <input className="input" aria-label={`Part ${i + 1} notes`} value={r.notes} placeholder="Lead time, spec" onChange={(e) => patch(r.key, { notes: e.target.value })} />
+                  </td>
+                  <td>
                     <button type="button" className="st-close" aria-label={`Remove ${r.name || `part ${i + 1}`}`} onClick={() => remove(r.key)} disabled={busy}>
                       <Icon name="x" size={16} />
                     </button>
@@ -101,7 +105,7 @@ export function PartsEditor({ kitId, initial }: { kitId: string; initial: Part[]
             })}
             {!rows.length && (
               <tr>
-                <td colSpan={6} className="st-empty" style={{ padding: 28 }}>
+                <td colSpan={7} className="st-empty" style={{ padding: 28 }}>
                   No parts yet. Add every component that goes in the box.
                 </td>
               </tr>
@@ -115,7 +119,7 @@ export function PartsEditor({ kitId, initial }: { kitId: string; initial: Part[]
                   {total.unpriced > 0 && <span className="hint"> ({total.unpriced} without a price)</span>}
                 </td>
                 <td className="st-num">{formatCents(total.cents)}</td>
-                <td colSpan={2} />
+                <td colSpan={3} />
               </tr>
             </tfoot>
           )}

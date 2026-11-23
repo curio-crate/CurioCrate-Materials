@@ -7,6 +7,10 @@ import { ALLOWED_DOMAINS } from "@/lib/domains";
 // domain that is not on that list (server-to-server API hosts are listed separately below).
 const SERVER_ONLY = new Set(["oauth2.googleapis.com", "openidconnect.googleapis.com", "api.stripe.com", "api.anthropic.com", "api.mux.com", "clever.com", "api.clever.com", "launchpad.classlink.com", "nodeapi.classlink.com"]);
 const IGNORE = new Set(["www.w3.org", "react.dev", "nextjs.org", "openapi.vercel.sh"]);
+// Studio (studio.curiocrate.org) is the company's own workspace, never opened on a school network, so the domains its
+// Google Drive, huddle and email features use are not part of the districts' allow-list. Its pages get their own
+// Content-Security-Policy (next.config.ts), tested in tests/workspace-drive.test.ts.
+const STUDIO_ONLY = [path.join("src", "app", "admin"), path.join("src", "app", "api", "admin"), path.join("src", "lib", "google"), path.join("src", "lib", "team")];
 
 function walk(dir: string, out: string[] = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -23,6 +27,7 @@ describe("domain allow-list for school web filters", () => {
     const missing = new Set<string>();
     for (const file of walk(path.join(process.cwd(), "src"))) {
       if (file.endsWith(path.join("lib", "domains.ts"))) continue;
+      if (STUDIO_ONLY.some((d) => path.relative(process.cwd(), file).startsWith(d + path.sep))) continue;
       for (const m of fs.readFileSync(file, "utf8").matchAll(/https:\/\/([a-z0-9.-]+\.[a-z]{2,})/gi)) {
         const host = m[1].toLowerCase();
         if (!listed.has(host) && !SERVER_ONLY.has(host) && !IGNORE.has(host)) missing.add(`${host} (${path.relative(process.cwd(), file)})`);
