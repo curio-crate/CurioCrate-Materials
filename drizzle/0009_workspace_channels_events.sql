@@ -1,4 +1,6 @@
-CREATE TABLE "channel_members" (
+-- Safe to re-run: every object is created only if missing. Preview deploys once ran earlier drafts of these
+-- migrations against the shared database, leaving tables the migration journal does not list.
+CREATE TABLE IF NOT EXISTS "channel_members" (
 	"channel_id" text NOT NULL,
 	"admin_id" uuid NOT NULL,
 	"role" text DEFAULT 'member' NOT NULL,
@@ -6,7 +8,7 @@ CREATE TABLE "channel_members" (
 	CONSTRAINT "channel_members_channel_id_admin_id_pk" PRIMARY KEY("channel_id","admin_id")
 );
 --> statement-breakpoint
-CREATE TABLE "channels" (
+CREATE TABLE IF NOT EXISTS "channels" (
 	"id" text PRIMARY KEY NOT NULL,
 	"kind" text NOT NULL,
 	"name" text NOT NULL,
@@ -18,7 +20,7 @@ CREATE TABLE "channels" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "presence" (
+CREATE TABLE IF NOT EXISTS "presence" (
 	"admin_id" uuid PRIMARY KEY NOT NULL,
 	"status" text DEFAULT 'auto' NOT NULL,
 	"status_text" text DEFAULT '' NOT NULL,
@@ -27,7 +29,7 @@ CREATE TABLE "presence" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "ws_events" (
+CREATE TABLE IF NOT EXISTS "ws_events" (
 	"id" bigserial PRIMARY KEY NOT NULL,
 	"scope" text NOT NULL,
 	"kind" text NOT NULL,
@@ -35,14 +37,14 @@ CREATE TABLE "ws_events" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-ALTER TABLE "channel_members" ADD CONSTRAINT "channel_members_channel_id_channels_id_fk" FOREIGN KEY ("channel_id") REFERENCES "public"."channels"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "channel_members" ADD CONSTRAINT "channel_members_admin_id_admin_users_id_fk" FOREIGN KEY ("admin_id") REFERENCES "public"."admin_users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "channels" ADD CONSTRAINT "channels_created_by_id_admin_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."admin_users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "presence" ADD CONSTRAINT "presence_admin_id_admin_users_id_fk" FOREIGN KEY ("admin_id") REFERENCES "public"."admin_users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "channel_members_admin_idx" ON "channel_members" USING btree ("admin_id");--> statement-breakpoint
-CREATE INDEX "channels_kind_idx" ON "channels" USING btree ("kind","name");--> statement-breakpoint
-CREATE INDEX "ws_events_scope_idx" ON "ws_events" USING btree ("scope","id");--> statement-breakpoint
-CREATE INDEX "ws_events_created_idx" ON "ws_events" USING btree ("created_at");--> statement-breakpoint
+DO $$ BEGIN ALTER TABLE "channel_members" ADD CONSTRAINT "channel_members_channel_id_channels_id_fk" FOREIGN KEY ("channel_id") REFERENCES "public"."channels"("id") ON DELETE cascade ON UPDATE no action; EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL; END $$;--> statement-breakpoint
+DO $$ BEGIN ALTER TABLE "channel_members" ADD CONSTRAINT "channel_members_admin_id_admin_users_id_fk" FOREIGN KEY ("admin_id") REFERENCES "public"."admin_users"("id") ON DELETE cascade ON UPDATE no action; EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL; END $$;--> statement-breakpoint
+DO $$ BEGIN ALTER TABLE "channels" ADD CONSTRAINT "channels_created_by_id_admin_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."admin_users"("id") ON DELETE set null ON UPDATE no action; EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL; END $$;--> statement-breakpoint
+DO $$ BEGIN ALTER TABLE "presence" ADD CONSTRAINT "presence_admin_id_admin_users_id_fk" FOREIGN KEY ("admin_id") REFERENCES "public"."admin_users"("id") ON DELETE cascade ON UPDATE no action; EXCEPTION WHEN duplicate_object OR duplicate_table THEN NULL; END $$;--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "channel_members_admin_idx" ON "channel_members" USING btree ("admin_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "channels_kind_idx" ON "channels" USING btree ("kind","name");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "ws_events_scope_idx" ON "ws_events" USING btree ("scope","id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "ws_events_created_idx" ON "ws_events" USING btree ("created_at");--> statement-breakpoint
 INSERT INTO "channels" ("id", "kind", "name", "topic", "purpose") VALUES
 	('all', 'public', 'Everyone', 'The whole Studio team', 'Announcements and anything for the whole team'),
 	('curriculum', 'public', 'Curriculum', 'Curriculum department (open to everyone)', 'Lessons, labs, standards and the materials library'),
