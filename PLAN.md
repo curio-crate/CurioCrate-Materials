@@ -108,8 +108,10 @@ users with audit-logged read-only impersonation; metrics.
 The brief's "lab notebook meets precision instrument": light by default, paper `#FAFAF7`, ink `#111413`,
 accent green `#14804F`, Space Grotesk headings and numbers, Inter body, tabular numbers, hairline borders, lucide
 icons. Implemented as tokens in `src/styles/tokens.css` replacing the current blue `--sx-*` set, so every existing
-component restyles at once. Every text/background pair is checked against WCAG 2.2 AA by a test (the brief's dark
-accent `#5BD49A` on `#141917` passes; light accent `#14804F` on `#FFFFFF` is 5.1:1).
+component restyles at once. Every text/background pair is checked against WCAG 2.2 AA by a test. Checked so far: accent
+`#14804F` on white 4.96:1 and on paper 4.75:1 (pass); all dark-theme pairs pass (accent 9.6:1). Two of the brief's
+pairs fail for body text and get darkened by the minimum needed: accent text on the accent tint `#E7F4EC` (4.38:1)
+and warning amber `#B4690E` on white (4.23:1).
 Screens captured at 390 / 768 / 1366 / 1440 in light and dark into `docs/screens/` after each phase.
 
 ## 7. Phases
