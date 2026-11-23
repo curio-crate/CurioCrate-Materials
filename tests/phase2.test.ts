@@ -28,11 +28,13 @@ describe("students join with a class code and the database stores no personal de
     await saveLabRun("luminol-limit", { room: "dark", ratings: [3, 3, 2, 1, 1, 0], limit: 5 }, { classId: cls.id, studentSessionId: joined!.session.id });
 
     const d = await db();
-    // Schema check: the student table has no column that could hold a name, email or other identity.
+    // Schema check: no email, birthday or photo column. display_name (first name + last initial) exists for classes that
+    // use names, and stays empty while student names are switched off (features.studentNames).
     const cols = (await d.execute(sql`select column_name from information_schema.columns where table_name = 'student_sessions'`)) as unknown as { rows: { column_name: string }[] };
-    expect(cols.rows.map((r) => r.column_name).sort()).toEqual(["class_id", "created_at", "id", "last_seen_at", "nickname", "token_hash"]);
+    expect(cols.rows.map((r) => r.column_name).sort()).toEqual(["class_id", "created_at", "display_name", "id", "last_seen_at", "nickname", "token_hash"]);
     // Data check: every stored value is a uuid, hash, timestamp or a nickname from the fixed word list.
     const [row] = await d.select().from(s.studentSessions).where(eq(s.studentSessions.id, joined!.session.id));
+    expect(row.displayName).toBeNull();
     expect(row.tokenHash).toMatch(/^[0-9a-f]{64}$/);
     expect(row.tokenHash).not.toContain(joined!.token);
     expect(row.nickname).toMatch(/^(Bright|Curious|Swift|Quiet|Brave|Clever|Sunny|Calm|Bold|Keen|Lucky|Merry) (Comet|Otter|Falcon|Nebula|Quasar|Heron|Maple|Pulsar|Lynx|Orbit|Coral|Atlas)$/);
