@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { randomInt } from "node:crypto";
 import { cache } from "react";
@@ -248,7 +248,7 @@ export async function classProgress(classId: string) {
 export async function recentDoneCounts(classIds: string[], since: Date) {
   if (!classIds.length) return new Map<string, number>();
   const d = await db();
-  const rows = await d.select({ classId: studentProgress.classId, n: count() }).from(studentProgress).where(and(inArray(studentProgress.classId, classIds), sql`${studentProgress.doneAt} >= ${since}`)).groupBy(studentProgress.classId);
+  const rows = await d.select({ classId: studentProgress.classId, n: count() }).from(studentProgress).where(and(inArray(studentProgress.classId, classIds), gte(studentProgress.doneAt, since))).groupBy(studentProgress.classId);
   return new Map(rows.map((r) => [r.classId, r.n]));
 }
 
