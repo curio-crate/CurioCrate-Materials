@@ -360,8 +360,19 @@
   color: var(--sx-text);
 }
 @media (max-width: 640px) {
+  .site .sx-checklist {
+    padding: var(--sx-4);
+  }
+  .site .sx-checklist-head {
+    flex-wrap: wrap;
+  }
   .site .sx-checklist li {
     flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  /* The text takes the full row beside the number; the button drops underneath, lined up with the text. */
+  .site .sx-checklist-body {
+    flex: 1 1 calc(100% - 48px);
   }
   .site .sx-checklist li > .btn {
     margin-left: 48px;
@@ -464,4 +475,20 @@
   .site .sx-code button {
     display: none !important;
   }
+}
+
+/* ============ Skip link ============ */
+/* Appears when a keyboard user presses Tab. Matches the site's buttons rather than Studio's look. */
+html:has(.site) .skip-link {
+  top: 10px;
+  left: 10px;
+  padding: 10px 16px;
+  border-radius: var(--sx-r-sm);
+  background: var(--sx-fill);
+  color: var(--sx-on-accent);
+  font-family: var(--font-label);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }

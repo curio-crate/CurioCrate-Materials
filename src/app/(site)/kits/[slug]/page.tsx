@@ -105,9 +105,9 @@ export default async function KitPage(props: PageProps<"/kits/[slug]">) {
           ) : (
             <>
               <Icon name="lock" size={18} />
-              <span>{someOpen ? "The free lessons are open. Redeem the code inside your kit box to unlock the rest on your account." : "Redeem the code inside your kit box to unlock this kit on your account."}</span>
+              <span>{someOpen ? "The free lessons are open. Activate your kit with the code inside the box to unlock the rest." : "Redeem the code inside your kit box to unlock this kit on your account."}</span>
               <Link href="/redeem" className="btn btn-solid btn-sm">
-                <Icon name="key" size={15} /> Redeem code
+                <Icon name="key" size={15} /> Activate kit
               </Link>
             </>
           )}

@@ -251,3 +251,6 @@ export async function recentDoneCounts(classIds: string[], since: Date) {
   const rows = await d.select({ classId: studentProgress.classId, n: count() }).from(studentProgress).where(and(inArray(studentProgress.classId, classIds), sql`${studentProgress.doneAt} >= ${since}`)).groupBy(studentProgress.classId);
   return new Map(rows.map((r) => [r.classId, r.n]));
 }
+
+/** For the teacher's home: lessons students finished in each class over the last 7 days. */
+export const finishedThisWeek = (classIds: string[]) => recentDoneCounts(classIds, new Date(Date.now() - 7 * 86400_000));

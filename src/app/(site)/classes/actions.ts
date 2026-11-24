@@ -21,7 +21,8 @@ export async function createClassAction(form: FormData) {
     if (e instanceof ClassLimitError) redirect(`/classes?err=${encodeURIComponent(e.message)}`);
     throw e;
   }
-  redirect(`/classes/${id}?tab=students&ok=${encodeURIComponent("Class created. Share the code with your students.")}`);
+  // Lessons first, then the code: a student who joins before anything is switched on finds an empty page.
+  redirect(`/classes/${id}?ok=${encodeURIComponent("Class created. Next: switch on what your students should see, then share the code.")}`);
 }
 
 async function mine(form: FormData) {

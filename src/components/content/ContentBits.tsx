@@ -123,7 +123,7 @@ export function LockedPanel({
         : "This is included with a subscription. Sign in to see whether your school has one.";
   const copy = {
     sign_in: { title: "Sign in to open this", text: signInText, cta: { href: `/signin?next=${encodeURIComponent(next)}`, label: "Teacher sign in" } },
-    needs_kit: { title: `Part of the ${kitName ?? "kit"}`, text: "This unlocks on your account when you redeem the code that came in your kit box. A subscription also unlocks it.", cta: { href: "/redeem", label: "Redeem a kit code" } },
+    needs_kit: { title: `Part of the ${kitName ?? "kit"}`, text: "This unlocks when you activate your kit with the code from inside the box. A subscription also unlocks it.", cta: { href: "/redeem", label: "Activate a kit" } },
     needs_subscription: { title: "Included with a subscription", text: "Teacher training and new content come with a teacher, school or district subscription.", cta: { href: "/plans", label: "See plans" } },
     not_assigned: { title: "Not assigned to your class", text: "Ask your teacher to assign this. You can open everything on your class page.", cta: { href: "/class", label: "Back to my class" } },
     student_locked: { title: "Your teacher can share this one", text: "Student accounts open the free lessons and labs. Ask your teacher to assign this one to your class.", cta: { href: "/student", label: "Back to my learning" } },

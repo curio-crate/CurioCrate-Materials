@@ -375,3 +375,47 @@
     display: none;
   }
 }
+
+/* The end of a lesson for a class student: finish it, then go to the next one. */
+.finish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sx-4) var(--sx-6);
+  margin-top: var(--sx-10);
+  padding: var(--sx-6);
+  border-radius: var(--sx-r-lg);
+  border: 2px solid var(--sx-sky-line);
+  background: var(--sx-sky);
+  scroll-margin-top: 24px;
+}
+.finish[data-done] {
+  border-color: color-mix(in srgb, var(--sx-success) 40%, transparent);
+  background: var(--sx-success-soft);
+}
+.finishText {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 260px;
+}
+.finishMark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--sx-success);
+  color: var(--sx-on-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .finish[data-done] .finishMark {
+    animation: pop-in 420ms var(--sx-spring) both;
+  }
+}
+@keyframes pop-in {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}

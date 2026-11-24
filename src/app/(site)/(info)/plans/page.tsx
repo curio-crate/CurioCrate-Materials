@@ -75,7 +75,7 @@ export default async function PlansPage(props: PageProps<"/plans">) {
           <a className="link" href="mailto:contact@curiocrate.org">
             contact@curiocrate.org
           </a>{" "}
-          with your PO and we&apos;ll set up access the same day. Already bought a kit? <Link className="link" href="/redeem">Redeem its code</Link>.
+          with your PO and we&apos;ll set up access the same day. Already bought a kit? <Link className="link" href="/redeem">Activate it</Link>.
         </p>
       </section>
     </div>

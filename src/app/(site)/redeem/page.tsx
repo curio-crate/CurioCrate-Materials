@@ -5,7 +5,7 @@ import { getViewer } from "@/lib/auth/viewer";
 import { RedeemForm } from "./RedeemForm";
 import styles from "./redeem.module.css";
 
-export const metadata: Metadata = { title: "Redeem a kit code" };
+export const metadata: Metadata = { title: "Activate a kit" };
 
 export default async function RedeemPage(props: PageProps<"/redeem">) {
   const sp = await props.searchParams;
@@ -17,7 +17,7 @@ export default async function RedeemPage(props: PageProps<"/redeem">) {
     <div className="container">
       <div className={styles.layout}>
         <div className={styles.intro}>
-          <PageHead eyebrow="Kit code" size="h1" title="Unlock your kit" accent="on your account." lead="Each kit comes with a one-time code. Redeem it once and the full online version is yours for good. Codes are tied to the teacher who redeems them, so they can't be shared." />
+          <PageHead eyebrow="Activate a kit" size="h1" title="Unlock your kit" accent="in one step." lead="Find the code printed inside your kit box and type it below. Its lessons, labs and videos are then yours for good. Each code works once, for the teacher who enters it." />
           <BoxLid />
         </div>
         <div className={styles.formCol}>

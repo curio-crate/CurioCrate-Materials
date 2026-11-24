@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import { PageHead } from "@/components/ui/PageHead";
+import { requireSchool } from "@/lib/auth/viewer";
+import { contentHref, isShipped, kitContent, listKits, TYPE_LABEL } from "@/lib/content";
+import { viewerAccess } from "@/lib/viewer-grants";
+import { LibraryBrowser, type LibraryItem } from "./LibraryBrowser";
+
+export const metadata: Metadata = { title: "Library" };
+
+/**
+ * Every lesson, lab, video, handout and training across the kits, in one place. Search and four filters (kit, type,
+ * standard, time) narrow it instantly. Locked items stay visible, so a teacher can see what activating a kit adds.
+ */
+export default async function LibraryPage(props: PageProps<"/library">) {
+  await requireSchool("/library");
+  const sp = await props.searchParams;
+  const [kits, access] = await Promise.all([listKits(), viewerAccess()]);
+  const perKit = await Promise.all(kits.map(async (k) => ({ kit: k, items: (await kitContent(k.id)).filter(isShipped) })));
+  const items: LibraryItem[] = perKit.flatMap(({ kit, items }) => {
+    const slugById = new Map(items.map((c) => [c.id, c.slug]));
+    return items
+      .filter((c) => !c.parentId || c.type === "pdf" || c.type === "video")
+      .map((c) => ({
+        id: c.id,
+        title: c.title,
+        summary: c.summary,
+        type: c.type,
+        typeLabel: TYPE_LABEL[c.type],
+        minutes: c.minutes,
+        kitSlug: kit.slug,
+        kitName: kit.shortName,
+        cap: kit.accent,
+        ngss: c.ngss,
+        href: contentHref(c, c.parentId ? slugById.get(c.parentId) : undefined),
+        locked: access.state(c) !== "open",
+        order: c.sortOrder,
+      }));
+  });
+  return (
+    <div className="container-wide">
+      <PageHead eyebrow="Library" size="h1" title="Find a lesson" lead="Every lesson, lab, video and handout from your kits. Type what you're teaching, or narrow it down below." />
+      <LibraryBrowser items={items} kits={kits.map((k) => ({ slug: k.slug, name: k.shortName, cap: k.accent }))} initialQuery={typeof sp.q === "string" ? sp.q : ""} initialKit={typeof sp.kit === "string" ? sp.kit : ""} />
+    </div>
+  );
+}

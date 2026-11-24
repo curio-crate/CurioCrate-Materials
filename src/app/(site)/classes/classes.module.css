@@ -581,3 +581,9 @@
     display: none;
   }
 }
+
+.classNote {
+  font-size: var(--sx-fs-sm);
+  font-weight: 600;
+  color: var(--sx-accent-strong);
+}
