@@ -1,4 +1,4 @@
-import type { Speaker } from "./procedure";
+import type { Speaker } from "./case";
 
 /** The two people who run the lab with you. Names, roles, badges and bios as written for the Luminol case. */
 export const CAST: Record<Speaker, { name: string; role: string; badge: string; bio: string; tint: string }> = {

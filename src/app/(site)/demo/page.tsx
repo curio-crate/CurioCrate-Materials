@@ -15,7 +15,7 @@ export default function DemoPage() {
     <>
       <DemoBanner>Nothing you do here is saved. In a real class, each student&apos;s results go to their teacher.</DemoBanner>
       <div className="container-wide" data-cap="lum">
-        <PageHead eyebrow="Demo lab · Luminol Forensics Kit · grades 6–8" size="h1" title="Find your limit." lead="Test six diluted samples in a blackout sleeve to find the faintest stain luminol can detect. This is the same lab a class uses." />
+        <PageHead eyebrow="Demo lab · Luminol Forensics Kit · Case LMN-2026 · grades 6–8" size="h1" title="Somebody mopped. Find something anyway." lead="A museum break-in, three people with keys, and six swabs from a washed floor. Run the control, screen every well in the dark, and work out who fits the evidence. The same case a class runs, page for page with the Field Manual." />
         <DemoLab />
         <section className={`card ${styles.cta} reveal`} aria-labelledby="demo-next">
           <div>

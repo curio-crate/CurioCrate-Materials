@@ -1,0 +1,294 @@
+{
+ "width": 2560,
+ "height": 1440,
+ "layers": {
+  "wall": "wall.webp",
+  "bench": "bench.webp"
+ },
+ "sprites": {
+  "kitClosed": {
+   "file": "sprite-kitClosed.webp",
+   "x": 293,
+   "y": 340,
+   "w": 688,
+   "h": 315
+  },
+  "kitOpen": {
+   "file": "sprite-kitOpen.webp",
+   "x": 298,
+   "y": 49,
+   "w": 736,
+   "h": 606
+  },
+  "beakerC": {
+   "file": "sprite-beakerC.webp",
+   "x": 868,
+   "y": 664,
+   "w": 314,
+   "h": 204
+  },
+  "beakerT": {
+   "file": "sprite-beakerT.webp",
+   "x": 1063,
+   "y": 664,
+   "w": 356,
+   "h": 206
+  },
+  "liquidC": {
+   "file": "sprite-liquidC.webp",
+   "x": 993,
+   "y": 690,
+   "w": 88,
+   "h": 129
+  },
+  "liquidT": {
+   "file": "sprite-liquidT.webp",
+   "x": 1206,
+   "y": 690,
+   "w": 82,
+   "h": 129
+  },
+  "glowC": {
+   "file": "sprite-glowC.webp",
+   "x": 993,
+   "y": 690,
+   "w": 88,
+   "h": 129
+  },
+  "glowT": {
+   "file": "sprite-glowT.webp",
+   "x": 1206,
+   "y": 690,
+   "w": 82,
+   "h": 129
+  },
+  "sleeveRest": {
+   "file": "sprite-sleeveRest.webp",
+   "x": 659,
+   "y": 484,
+   "w": 377,
+   "h": 259
+  },
+  "sleeveC": {
+   "file": "sprite-sleeveC.webp",
+   "x": 803,
+   "y": 592,
+   "w": 471,
+   "h": 307
+  },
+  "sleeveT": {
+   "file": "sprite-sleeveT.webp",
+   "x": 991,
+   "y": 592,
+   "w": 549,
+   "h": 308
+  },
+  "pipA": {
+   "file": "sprite-pipA.webp",
+   "x": 1736,
+   "y": 882,
+   "w": 232,
+   "h": 49
+  },
+  "pipB": {
+   "file": "sprite-pipB.webp",
+   "x": 1754,
+   "y": 940,
+   "w": 238,
+   "h": 61
+  },
+  "copper": {
+   "file": "sprite-copper.webp",
+   "x": 1527,
+   "y": 563,
+   "w": 411,
+   "h": 150
+  },
+  "copperCapped": {
+   "file": "sprite-copperCapped.webp",
+   "x": 1527,
+   "y": 563,
+   "w": 411,
+   "h": 150
+  },
+  "goggles": {
+   "file": "sprite-goggles.webp",
+   "x": 72,
+   "y": 770,
+   "w": 426,
+   "h": 269
+  },
+  "gloves": {
+   "file": "sprite-gloves.webp",
+   "x": 403,
+   "y": 823,
+   "w": 413,
+   "h": 246
+  },
+  "coat": {
+   "file": "sprite-coat.webp",
+   "x": 89,
+   "y": 552,
+   "w": 435,
+   "h": 251
+  }
+ },
+ "items": {
+  "beakerC": "item-beakerC.webp",
+  "beakerT": "item-beakerT.webp",
+  "lum": "item-lum.webp",
+  "carb": "item-carb.webp",
+  "h2o2": "item-h2o2.webp",
+  "copper": "item-copper.webp",
+  "plate": "item-plate.webp",
+  "pipA": "item-pipA.webp",
+  "pipB": "item-pipB.webp",
+  "gloves": "item-gloves.webp",
+  "sleeve": "item-sleeve.webp",
+  "pencil": "item-pencil.webp",
+  "goggles": "item-goggles.webp",
+  "coat": "item-coat.webp"
+ },
+ "anchors": {
+  "lid": [
+   644,
+   400
+  ],
+  "kit": [
+   659,
+   473
+  ],
+  "beakerC": [
+   1037,
+   745
+  ],
+  "beakerT": [
+   1248,
+   745
+  ],
+  "beakerC_top": [
+   1033,
+   699
+  ],
+  "beakerT_top": [
+   1247,
+   699
+  ],
+  "liqC_bottom": [
+   1038,
+   819
+  ],
+  "liqC_top": [
+   1031,
+   739
+  ],
+  "liqT_bottom": [
+   1248,
+   819
+  ],
+  "liqT_top": [
+   1247,
+   739
+  ],
+  "lum": [
+   1445,
+   615
+  ],
+  "carb": [
+   1535,
+   615
+  ],
+  "h2o2": [
+   1625,
+   615
+  ],
+  "copper": [
+   1717,
+   630
+  ],
+  "plate": [
+   1519,
+   886
+  ],
+  "pipA": [
+   1842,
+   891
+  ],
+  "pipB": [
+   1861,
+   950
+  ],
+  "gloves": [
+   632,
+   935
+  ],
+  "goggles": [
+   289,
+   852
+  ],
+  "coat": [
+   307,
+   648
+  ],
+  "sleeve": [
+   856,
+   590
+  ],
+  "sleeveC": [
+   1034,
+   706
+  ],
+  "sleeveT": [
+   1247,
+   706
+  ],
+  "sink": [
+   2049,
+   595
+  ],
+  "spout": [
+   2101,
+   349
+  ],
+  "switch": [
+   2225,
+   92
+  ],
+  "pencil": [
+   1973,
+   810
+  ],
+  "manual": [
+   2286,
+   945
+  ],
+  "board": [
+   1550,
+   -131
+  ],
+  "well1": [
+   1447,
+   867
+  ],
+  "well2": [
+   1514,
+   865
+  ],
+  "well3": [
+   1581,
+   863
+  ],
+  "well4": [
+   1454,
+   910
+  ],
+  "well5": [
+   1523,
+   908
+  ],
+  "well6": [
+   1592,
+   906
+  ]
+ }
+}

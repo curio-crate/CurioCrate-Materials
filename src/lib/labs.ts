@@ -1,6 +1,6 @@
 // Registry of browser labs. Each lab is a React component in src/components/labs.
 export const LABS = [
-  { slug: "luminol-limit", title: "Find Your Limit: serial dilution lab", kit: "luminol", contentSlug: "luminol-limit-lab", intro: "Test six tubes in the blackout sleeve and find the faintest stain the luminol test can see." },
+  { slug: "luminol-limit", title: "Case LMN-2026: the luminol screen", kit: "luminol", contentSlug: "luminol-limit-lab", intro: "Run the copper control, screen six swabs from a mopped museum floor in the dark, and work out who fits the evidence." },
   { slug: "circuit-sandbox", title: "Circuit Sandbox", kit: "circuits", contentSlug: "circuits-sandbox-lab", intro: "Build series and parallel circuits and see how energy moves to the bulbs." },
   { slug: "filter-designer", title: "Filter Designer", kit: "clean-water", contentSlug: "water-filter-lab", intro: "Stack filter layers, run a sample, and balance clarity, flow and cost." },
 ] as const;

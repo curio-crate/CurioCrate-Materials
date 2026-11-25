@@ -1,0 +1,482 @@
+/* The 2D stage: a pre-rendered night bench with a gliding camera. See Stage.tsx. */
+.stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #070b0c;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.drift {
+  position: absolute;
+  inset: 0;
+  animation: drift 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.012);
+  }
+  35% {
+    transform: translate3d(-0.55%, -0.35%, 0) scale(1.024);
+  }
+  70% {
+    transform: translate3d(0.45%, -0.15%, 0) scale(1.018);
+  }
+  100% {
+    transform: translate3d(0.2%, 0.3%, 0) scale(1.03);
+  }
+}
+.world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  transition: transform 1.25s cubic-bezier(0.65, 0, 0.3, 1);
+  will-change: transform;
+}
+.wall {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 40%;
+  transition: transform 1.25s cubic-bezier(0.65, 0, 0.3, 1);
+  animation: far 26s ease-in-out infinite alternate;
+}
+@keyframes far {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 12px 6px;
+  }
+}
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sprite {
+  position: absolute;
+  display: block;
+  max-width: none;
+  pointer-events: none;
+}
+.group {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.liquid {
+  transition:
+    clip-path 0.7s ease,
+    opacity 0.5s ease;
+}
+.drop {
+  animation: none;
+}
+.wellEmpty {
+  position: absolute;
+  width: 48px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 60%, rgba(20, 28, 30, 0.75), rgba(20, 28, 30, 0.35) 70%, transparent 72%);
+  pointer-events: none;
+}
+.leak {
+  position: absolute;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(114, 241, 255, 0.45), rgba(80, 210, 230, 0.12) 45%, transparent 70%);
+  mix-blend-mode: screen;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+.leakTop {
+  position: absolute;
+  width: 220px;
+  height: 140px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(150, 250, 255, 0.85), rgba(80, 220, 235, 0.25) 45%, transparent 72%);
+  mix-blend-mode: screen;
+  filter: blur(6px);
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+.night {
+  position: absolute;
+  inset: -200px;
+  background: radial-gradient(ellipse at 45% 55%, #03080a, #010203);
+  transition: opacity 0.9s ease;
+  pointer-events: none;
+}
+.fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.dropFx {
+  position: absolute;
+  width: 10px;
+  height: 14px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.4);
+}
+.streamFx {
+  position: absolute;
+  width: 10px;
+  border-radius: 6px;
+  transform-origin: top;
+  background: linear-gradient(90deg, rgba(200, 235, 245, 0.35), rgba(240, 252, 255, 0.95), rgba(200, 235, 245, 0.35));
+  box-shadow: 0 0 10px rgba(200, 240, 255, 0.5);
+}
+
+/* dust motes drifting in the lamp light: a near layer, so they move more than the bench */
+.dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 1s ease;
+}
+.dust i {
+  position: absolute;
+  left: calc(8% + (var(--i) * 6.3%));
+  top: calc(18% + (var(--i) * 37%) % 60%);
+  width: calc(2px + (var(--i) * 1px) % 4px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(255, 240, 210, 0.55);
+  filter: blur(0.6px);
+  animation: mote calc(14s + var(--i) * 1.3s) ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -2.1s);
+}
+@keyframes mote {
+  from {
+    transform: translate(0, 0);
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(46px, -60px);
+    opacity: 0.25;
+  }
+}
+.goggles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 72% 80% at 50% 50%, transparent 70%, rgba(24, 70, 76, 0.28) 92%, rgba(24, 70, 76, 0.45));
+  box-shadow: inset 0 0 0 3px rgba(36, 70, 75, 0.35);
+}
+
+/* ---------- Overlay: tap areas and labels ---------- */
+.overlay {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.35s ease 0.15s;
+}
+.overlay[data-moving] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+.hot {
+  position: absolute;
+  z-index: 2;
+  translate: -50% -50%;
+  min-width: 48px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid #ffb35c;
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.5),
+    0 0 22px rgba(255, 179, 92, 0.6);
+  animation: ring 1.6s ease-in-out infinite;
+}
+@keyframes ring {
+  0%,
+  100% {
+    transform: scale(0.94);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.75;
+  }
+}
+.hot:focus-visible {
+  outline: 3px solid #ffb35c;
+  outline-offset: 4px;
+}
+.other {
+  position: absolute;
+  translate: -50% -50%;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.pin {
+  position: absolute;
+  z-index: 2;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: clamp(28px, 2.6vw, 36px);
+  aspect-ratio: 1;
+  border: 2px solid #f6f4ee;
+  border-radius: 50%;
+  background: #ffb35c;
+  color: #121a1d;
+  font-family: var(--fk-mono);
+  font-size: clamp(13px, 1.2vw, 16px);
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  animation: ring 1.8s ease-in-out infinite;
+}
+.pin[data-done] {
+  background: #0f4c52;
+  color: #fff;
+  animation: none;
+  font-family: system-ui, sans-serif;
+}
+.tag {
+  position: absolute;
+  z-index: 3;
+  translate: -50% -100%;
+  margin-top: -10px;
+  padding: 6px 11px;
+  border: 1.5px solid #f6f4ee;
+  border-radius: 3px;
+  background: rgba(10, 16, 18, 0.92);
+  color: #f6f4ee;
+  font-family: var(--fk-mono);
+  font-size: clamp(12px, 1.25vw, 15px);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+.tag::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1.5px;
+  height: 12px;
+  background: #f6f4ee;
+}
+.tag[data-primary] {
+  background: #ffb35c;
+  border-color: #121a1d;
+  color: #121a1d;
+  font-size: clamp(13px, 1.4vw, 17px);
+}
+.tag[data-primary]::after {
+  background: #ffb35c;
+}
+
+/* ---------- Sleeve view ---------- */
+.porthole {
+  position: absolute;
+  right: 3%;
+  top: 46%;
+  translate: 0 -50%;
+  width: min(30%, 260px);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  pointer-events: none;
+  animation: fadeIn 0.5s ease both;
+}
+.portView {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #050909, #000 70%);
+  border: 6px solid #15191a;
+  box-shadow:
+    0 0 0 2px #3a4446,
+    inset 0 0 40px #000,
+    0 10px 40px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+.portGlow {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(170, 252, 255, 0.95), rgba(60, 220, 240, 0.55) 30%, rgba(20, 140, 160, 0.18) 58%, transparent 72%);
+  filter: blur(4px);
+  transition:
+    opacity 0.4s linear,
+    transform 0.4s linear;
+}
+.portCore {
+  position: absolute;
+  inset: 34%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f2feff, rgba(150, 250, 255, 0.6) 50%, transparent 72%);
+  filter: blur(3px);
+  transition: opacity 0.4s linear;
+}
+.portLabel,
+.portClock {
+  margin: 0;
+  padding: 3px 10px;
+  background: rgba(10, 16, 18, 0.85);
+  color: #e6f4f1;
+  font-family: var(--fk-mono);
+  font-size: clamp(11px, 1.1vw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: 2px;
+}
+.portClock {
+  font-size: clamp(16px, 2vw, 24px);
+  font-variant-numeric: tabular-nums;
+}
+.portClock small {
+  font-size: 0.6em;
+  color: #9fb7b3;
+}
+
+/* ---------- Captions and status ---------- */
+.caption {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  pointer-events: none;
+  margin: 0;
+  padding: 4px 9px;
+  max-width: 70%;
+  background: rgba(246, 244, 238, 0.94);
+  color: #121a1d;
+  border: 1.5px solid #121a1d;
+  font-family: var(--fk-mono);
+  font-size: clamp(10.5px, 1vw, 12.5px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.status {
+  position: absolute;
+  right: 10px;
+  bottom: 12px;
+  pointer-events: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 40%;
+}
+.status li {
+  padding: 3px 8px;
+  background: rgba(15, 76, 82, 0.92);
+  color: #fff;
+  font-family: var(--fk-mono);
+  font-size: clamp(10px, 0.95vw, 12px);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: 2px;
+}
+.toast {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  margin: 0;
+  max-width: min(60%, 560px);
+  padding: 9px 14px;
+  background: rgba(10, 16, 18, 0.92);
+  color: #f6f4ee;
+  border-left: 4px solid #6ff2a0;
+  font-family: var(--fk-mono);
+  font-size: clamp(12px, 1.2vw, 14.5px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  animation: toast 4.2s ease both;
+  pointer-events: none;
+}
+@keyframes toast {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  8%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+.stage[data-reduced] .drift,
+.stage[data-reduced] .wall,
+.stage[data-reduced] .dust i,
+.stage[data-reduced] .ring {
+  animation: none;
+}
+.stage[data-reduced] .world,
+.stage[data-reduced] .wall {
+  transition-duration: 0.01s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .drift,
+  .wall,
+  .dust i,
+  .ring {
+    animation: none;
+  }
+}
+@media (max-width: 640px) {
+  .status {
+    display: none;
+  }
+  .porthole {
+    top: 52%;
+    width: 31%;
+    gap: 3px;
+  }
+  .portLabel {
+    display: none;
+  }
+  .portView {
+    border-width: 3px;
+  }
+  .toast {
+    max-width: 62%;
+    padding: 6px 9px;
+  }
+}

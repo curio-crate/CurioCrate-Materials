@@ -1,732 +1,762 @@
 "use client";
 
 /*
- * The Luminol lab, as one experience: an intro that opens the case, the 3D bench (Scene), the missions and their
- * guides (Dr. Okonkwo and Ray Delgado), the evidence log, Curie.AI where the class has it, and a final report.
+ * Case LMN-2026, the Luminol lab, as one experience. It follows the printed Luminol Field Manual page for page.
  *
- * Every change to the experiment goes through procedure.apply, whether it came from a drag in the scene, a tap, or one
- * of the buttons in the side panel. The buttons are the full keyboard and screen-reader route through the lab.
- * Without WebGL, or by choice, the original 2D lab ("Simple view") is used instead.
+ * Layout: the manual's running head and section bar on top; the night bench (Stage, pre-rendered 3D played as 2D)
+ * or a case page on the left; the case panel on the right (on phones, below). The panel always shows exactly one
+ * obvious next thing to do, as a big button, and the same thing glows on the bench, so it can't be missed.
+ *
+ * Every change to the case goes through case.apply, whether it came from a tap on the bench, a button, or a form,
+ * so the buttons are a complete keyboard and screen-reader route through the lab.
  */
-import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CurieChat } from "@/components/curie/CurieChat";
-import { Icon } from "@/components/ui/Icon";
-import { LuminolLab, type LabResult } from "../LuminolLab";
-import { CAST, CurieMark, Portrait } from "./cast";
-import { Inspector } from "./Inspector";
-import type { Quality } from "./models";
-import { actionsFor, apply, BEAKER_LABEL, currentTask, describeGlow, DILUTION, glowOf, initialState, KIT_ITEMS, OBSERVE_SECONDS, PHASES, progress, RATING_LABEL, resultData, TASKS, type Action, type ItemId, type Rating, type Speaker, type State } from "./procedure";
-import type { SceneEvent, View } from "./Scene";
+import type { LabResult } from "../LuminolLab";
+import { BrightnessStrip, Box, Fig, fk, Kit, PageFoot, Quote, RunningHead, SectionBar, type Cast } from "../fieldkit/Chrome";
+import { CurieMark } from "./cast";
+import {
+  apply,
+  currentTask,
+  glowAt,
+  initialState,
+  KIT,
+  RATING,
+  resultData,
+  SECTIONS,
+  SPOT_NAME,
+  SUSPECTS,
+  TASKS,
+  WELL_SPOTS,
+  wellOf,
+  YOU_BRING,
+  type BenchTask,
+  type DecideTask,
+  type Input,
+  type Rating,
+  type Saw,
+  type Spot,
+  type State,
+  type Sure,
+  type Suspect,
+  type Task,
+  type WatchTask,
+} from "./case";
+import { BoardPage, Certificate, GridPage, LockerPage, PredictPage, RevealPage, StoryPage } from "./Pages";
 import { LabAudio } from "./sound";
-import styles from "./experience.module.css";
-
-const Scene = dynamic(() => import("./Scene"), {
-  ssr: false,
-  loading: () => (
-    <div className={styles.loading} role="status">
-      <span className={styles.spinner} aria-hidden="true" />
-      Setting up the bench…
-    </div>
-  ),
-});
+import { animMs, Stage, type Scene, type StageEvent } from "./Stage";
+import ex from "./experience.module.css";
 
 export type LabMode = "demo" | "class" | "teacher" | "learner";
 export type CurieSetup = { available: boolean; lessonSlug: string; lessonTitle: string } | null;
 
-/** Real time it takes to watch a beaker for the procedure's 30 seconds (sped up, and said so on screen). */
-const WATCH_MS = 6000;
+type Say = { speaker: "mara" | "ray"; text: string; tone: "info" | "warn" | "ok"; at: number; kind: "warn" | "answer" };
 
-/** Reads a browser-only value without an effect: the server (and first paint) gets `server`. */
-function useClient<T>(read: () => T, server: T, subscribe: (cb: () => void) => () => void = () => () => {}) {
-  return useSyncExternalStore(subscribe, read, () => server);
-}
+const CAST: Cast = {
+  mara: { name: "Dr. Mara Okonkwo", role: "Unit Director", person: "mara" },
+  ray: { name: "Ray Delgado", role: "Evidence Technician", person: "ray" },
+};
+
+/** Real time for the lab's timed looks. The lab clock runs faster, and says so. */
+const REAL_MS = { adjust: 6000, control: 6000, well: 15000 } as const;
+
 const REDUCED = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (cb: () => void) => {
   const mq = window.matchMedia(REDUCED);
   mq.addEventListener("change", cb);
   return () => mq.removeEventListener("change", cb);
 };
-let webglCache: boolean | null = null;
-function hasWebGL() {
-  if (webglCache !== null) return webglCache;
-  try {
-    const c = document.createElement("canvas");
-    webglCache = !!(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch {
-    webglCache = false;
-  }
-  return webglCache;
-}
 
-function detectQuality(): Quality {
-  if (typeof navigator === "undefined") return "high";
-  const cores = navigator.hardwareConcurrency ?? 8;
-  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
-  return cores <= 4 || mem <= 4 ? "low" : "high";
+const ADD_INDEX = Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [n, TASKS.findIndex((t) => t.id === `w${n}-add`)]));
+
+function level(v: State["C"]) {
+  if (!v.water) return v.lum || v.carb || v.h2o2 ? 0.08 : 0;
+  return 0.78 + 0.035 * (Number(v.lum) + Number(v.carb) + Number(v.h2o2)) + (v.well ? 0.03 : 0);
 }
 
 export function LuminolExperience({ mode, onSave, curie }: { mode: LabMode; onSave: (r: LabResult) => Promise<void>; curie: CurieSetup }) {
   const [s, setS] = useState<State>(initialState);
-  const stateRef = useRef(s);
-  const [started, setStarted] = useState(false);
-  const [lastEvent, setLastEvent] = useState<SceneEvent | null>(null);
-  const [override, setOverride] = useState<{ speaker: Speaker; text: string; n: number; task: number } | null>(null);
+  const [event, setEvent] = useState<StageEvent | null>(null);
+  const [say, setSay] = useState<Say | null>(null);
   const [toast, setToast] = useState<{ text: string; n: number } | null>(null);
-  const [held, setHeld] = useState<string | null>(null);
-  const [hover, setHover] = useState<string | null>(null);
-  const [emphasis, setEmphasis] = useState(false);
-  const [watch, setWatch] = useState<{ start: number; pct: number } | null>(null);
-  const [inspecting, setInspecting] = useState<ItemId | null>(null);
-  const [tab, setTab] = useState<"step" | "log" | "kit" | "curie">("step");
-  const [chosenQuality, setQuality] = useState<Quality | null>(null);
+  const [inspect, setInspect] = useState<string | null>(null);
+  const [curieOpen, setCurieOpen] = useState(false);
   const [sound, setSound] = useState(false);
-  const [chosenSimple, setSimple] = useState(false);
-  const webgl = useClient(hasWebGL, true);
-  const reduced = useClient(() => window.matchMedia(REDUCED).matches, false, subscribeReduced);
-  const detected = useClient(detectQuality, "high" as Quality);
-  const quality = chosenQuality ?? detected;
-  const simple = chosenSimple || !webgl;
-  const [announce, setAnnounce] = useState("");
   const [saved, setSaved] = useState<string | null>(null);
+  const [clock, setClock] = useState<{ task: number; t: number; seen: number | null } | null>(null);
+  const n = useRef(0);
+  const busyUntil = useRef(0);
   const audio = useRef<LabAudio | null>(null);
-  const counter = useRef(0);
-
+  const reduced = useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED).matches, () => false);
   const task = currentTask(s);
-  /** Something a guide says in reply (a warning, a hint). It lasts until the step changes. */
-  const say = useCallback((speaker: Speaker, text: string) => setOverride((o) => ({ speaker, text, n: (o?.n ?? 0) + 1, task: stateRef.current.task })), []);
-  // Otherwise the current step's guide is saying what to do.
-  const line = override && override.task === s.task ? override : task ? { speaker: task.speaker, text: task.line, n: -s.task } : { speaker: "mara" as Speaker, text: "", n: 0 };
+  const top = useRef<HTMLDivElement>(null);
 
-  const cue = (a: Action) => {
-    const p = audio.current;
-    if (!p) return;
-    const map: Partial<Record<Action["type"], Parameters<LabAudio["play"]>[0]>> = { openLid: "lid", pour: "pour", drop: "drop", fillPipette: "click", toSleeve: "slide", empty: "pour", setRoom: "switch", wear: "click", predict: "success", record: "success", rate: "success", limit: "success", finish: "achievement" };
-    const c = map[a.type];
-    if (c) p.play(c);
-  };
+  const cue = useCallback((c: Parameters<LabAudio["play"]>[0]) => audio.current?.play(c), []);
 
-  /** The one way anything changes. Returns whether the action happened. */
-  const act = useCallback((a: Action) => {
-    const r = apply(stateRef.current, a);
-    stateRef.current = r.state;
-    setS(r.state);
-    setLastEvent({ n: ++counter.current, action: a, ok: r.ok });
-    if (!r.ok && r.feedback) {
-      say(r.feedback.speaker, r.feedback.text);
-      setAnnounce(`${CAST[r.feedback.speaker].name}: ${r.feedback.text}`);
-      audio.current?.play("error");
-    } else if (r.ok) {
-      cue(a);
-      if (r.achievement) {
-        setToast({ text: r.achievement, n: counter.current });
-        setTimeout(() => audio.current?.play("achievement"), 350);
+  const send = useCallback(
+    (input: Input) => {
+      const t = currentTask(s);
+      const r = apply(s, input);
+      if (r.feedback) setSay({ ...r.feedback, at: r.ok ? r.state.i : s.i, kind: r.ok ? "answer" : "warn" });
+      if (!r.ok) {
+        cue("error");
+        return false;
       }
-      const t = currentTask(r.state);
-      if (t) setAnnounce(`Done. Next: ${t.objective}.`);
-    }
-    return r.ok;
-  }, [say]);
-
-  const inspect = useCallback(
-    (item: ItemId) => {
-      act({ type: "inspect", item });
-      setInspecting(item);
-      audio.current?.play("click");
+      if (input.type === "tap" && t?.kind === "bench") {
+        n.current += 1;
+        const into = t.id === "mixC" || t.id === "darkC" || t.id === "copper" || t.id === "cleanC" ? "C" : "T";
+        setEvent({ spot: input.spot, task: t.id, n: n.current, into });
+        busyUntil.current = performance.now() + (reduced ? 0 : animMs(input.spot, t.id));
+        setToast({ text: r.feedback?.text ?? "", n: n.current });
+        cue(input.spot === "switch" ? "switch" : input.spot === "sleeve" ? "slide" : input.spot === "lid" ? "lid" : input.spot === "copper" || input.spot === "plate" ? "drop" : input.spot === "sink" || input.spot === "lum" || input.spot === "carb" || input.spot === "h2o2" ? "pour" : "click");
+        if (r.ok && r.feedback?.tone === "ok") setSay(null);
+      } else if (r.state.i !== s.i) cue(r.state.done ? "achievement" : "success");
+      setS(r.state);
+      return true;
     },
-    [act],
+    [s, cue, reduced],
   );
 
-  // Watching a beaker in the sleeve: the procedure's 30 seconds, shown sped up.
-  const startWatch = useCallback(() => {
-    const t = currentTask(stateRef.current);
-    if (!t?.id.startsWith("observe") || watch) return;
-    setWatch({ start: performance.now(), pct: 0 });
-  }, [watch]);
-  useEffect(() => {
-    if (!watch) return;
-    let raf = 0;
-    let lastTick = -1;
-    const dur = reduced ? 1500 : WATCH_MS;
-    const step = () => {
-      const pct = Math.min(1, (performance.now() - watch.start) / dur);
-      const sec = Math.floor(pct * 6);
-      if (sec !== lastTick) {
-        lastTick = sec;
-        audio.current?.play("tick");
-      }
-      if (pct >= 1) {
-        setWatch(null);
-        const st = stateRef.current;
-        const b = st.sleeve ? st.beakers[st.sleeve] : null;
-        const g = b ? glowOf(b, st.room) : 0;
-        act({ type: "observe" });
-        if (g > 0) audio.current?.play("glow");
-        const what = st.sleeve === "test" && b?.sample ? `Tube ${b.sample}` : st.sleeve ? BEAKER_LABEL[st.sleeve] : "The beaker";
-        setAnnounce(`${what}: you see ${describeGlow(g)}.`);
+  const tap = useCallback(
+    (spot: Spot) => {
+      if (performance.now() < busyUntil.current) return;
+      const t = currentTask(s);
+      if (t?.kind === "decide" && t.form.type === "kitcheck") {
+        const item = KIT.find((k) => k.spot === spot);
+        if (item) {
+          setInspect(item.id);
+          send({ type: "inspect", id: item.id });
+        }
         return;
       }
-      setWatch((w) => (w ? { ...w, pct } : w));
-      raf = requestAnimationFrame(step);
+      if (t?.kind !== "bench") return;
+      send({ type: "tap", spot });
+    },
+    [s, send],
+  );
+
+  // Timed looks: a lab clock that runs while the task is a "watch".
+  const watchTask = task?.kind === "watch" ? task : null;
+  useEffect(() => {
+    if (!watchTask) return;
+    const total = REAL_MS[watchTask.what];
+    const start = performance.now();
+    let raf = 0;
+    const tick = () => {
+      const f = Math.min(1, (performance.now() - start) / (reduced ? Math.min(total, 2500) : total));
+      setClock((c) => ({ task: s.i, t: f * watchTask.seconds, seen: c && c.task === s.i ? c.seen : null }));
+      if (f < 1) raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(step);
+    raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per watch
-  }, [watch?.start]);
+  }, [watchTask, s.i, reduced]);
+  const t = clock && clock.task === s.i ? clock.t : 0;
+  const watchDone = !!watchTask && t >= watchTask.seconds;
+  useEffect(() => {
+    if (!watchTask || !watchDone || watchTask.what !== "adjust") return;
+    const id = setTimeout(() => send({ type: "watched", seenAt: null }), 400);
+    return () => clearTimeout(id);
+  }, [watchTask, watchDone, send]);
 
-  // Show me: make the targets pulse and reframe the camera for a few seconds.
-  const [reframe, setReframe] = useState(0);
-  const showMe = () => {
-    setEmphasis(true);
-    setReframe((n) => n + 1);
-    setTimeout(() => setEmphasis(false), 4000);
-    if (task) say(task.speaker, task.line);
+  // Bring the lab into view when the section changes on small screens.
+  const section = task?.section ?? "A.5";
+  const sectionIdx = Math.max(0, SECTIONS.findIndex((x) => x.id === section));
+  useEffect(() => {
+    if (window.innerWidth < 1080) top.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }, [sectionIdx, reduced]);
+
+  // What the bench shows.
+  const scene: Scene = useMemo(() => {
+    const w = wellOf(task);
+    const watchingC = task?.id === "watchC" || task?.id === "logC";
+    const watchingT = !!w && (task?.id === `w${w}-watch` || task?.id === `w${w}-log`);
+    const tt = task?.kind === "watch" ? t : 60;
+    return {
+      lidOpen: s.lidOpen,
+      worn: s.worn,
+      sleeve: s.sleeve,
+      dark: s.dark,
+      adjust: task?.kind === "watch" && task.what === "adjust" ? t / task.seconds : s.adjusted ? 1 : 0,
+      fillC: level(s.C),
+      fillT: level(s.T),
+      glowC: watchingC ? glowAt(s.C, s.dark, s.adjusted, task?.id === "logC" ? 20 : tt) : 0,
+      glowT: watchingT ? glowAt(s.T, s.dark, s.adjusted, tt) : 0,
+      drawn: [1, 2, 3, 4, 5, 6].filter((k) => s.i > ADD_INDEX[k]),
+    };
+  }, [s, task, t]);
+
+  const benchStep = task?.kind === "bench" ? task.steps[s.sub] : null;
+  const target = benchStep ? { spot: benchStep.spot, label: benchStep.label, well: benchStep.spot === "plate" ? (wellOf(task) ?? undefined) : undefined } : null;
+  const porthole = (() => {
+    if (!task) return null;
+    const isC = task.id === "watchC" || task.id === "logC";
+    const w = wellOf(task);
+    const isT = !!w && (task.id.endsWith("-watch") || task.id.endsWith("-log"));
+    if (!isC && !isT) return null;
+    const total = isC ? 20 : 60;
+    const secs = task.kind === "watch" ? t : total;
+    return { level: isC ? scene.glowC : scene.glowT, seconds: secs, total, label: isC ? "Beaker 1 · copper control" : `Well ${w} · ${WELL_SPOTS[w! - 1].place}` };
+  })();
+  const status = [s.worn.goggles && "Goggles ✓", s.worn.coat && "Coat ✓", s.worn.gloves && "Gloves ✓", s.dark && "Lights off"].filter(Boolean) as string[];
+  const pins = task?.kind === "decide" && task.form.type === "kitcheck" ? KIT.map((k, i) => ({ spot: k.spot!, n: i + 1, done: s.inspected.includes(k.id), label: k.name })) : undefined;
+  const others: Spot[] | undefined = task?.kind === "bench" ? ["goggles", "coat", "gloves", "beakerC", "beakerT", "lum", "carb", "h2o2", "copper", "pipA", "pipB", "plate", "sink", "switch"] : undefined;
+
+  const restart = () => {
+    setS(initialState());
+    setSay(null);
+    setSaved(null);
+    setEvent(null);
   };
-
-  const toggleSound = async () => {
-    if (sound) {
-      audio.current?.disable();
-      setSound(false);
-    } else {
-      audio.current ??= new LabAudio();
-      await audio.current.enable();
-      setSound(true);
-    }
-  };
-
-  const begin = async (withSound: boolean) => {
-    if (withSound && !sound) await toggleSound();
-    setStarted(true);
-  };
-
-  const inSleeve = s.sleeve ? s.beakers[s.sleeve] : null;
-  const lookingIn = !!task && s.sleeve !== null && /^(observe|record|rate)/.test(task.id);
-  const view: View = useMemo(() => {
-    if (!started) return "intro";
-    if (lookingIn || watch) return "observe";
-    if (!task) return "bench";
-    if (task.focus === "kit") return "kit";
-    return task.focus;
-    // reframe forces a new value object for "show me"
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, lookingIn, watch, task, reframe]);
-  const viewKey = `${view}-${reframe}`;
-
-  const phaseIndex = task ? PHASES.findIndex((p) => p.id === task.phase) : PHASES.length - 1;
-  const phase = PHASES[Math.max(0, phaseIndex)];
-  const glowNow = inSleeve && (watch || s.observed) ? glowOf(inSleeve, s.room) : 0;
-
   const save = async () => {
     await onSave(resultData(s) as LabResult);
-    setSaved(mode === "demo" ? "This is the demo, so nothing was saved." : mode === "learner" ? "Done. Results from a student account aren't stored; write them in your evidence log." : mode === "teacher" ? "Saved to your account." : "Saved. Your teacher can see your results.");
+    setSaved(mode === "demo" ? "This is the demo, so nothing was saved." : mode === "learner" ? "Done. Results from a student account aren't stored: keep your evidence log." : mode === "teacher" ? "Saved to your account." : "Handed in. Your teacher can see your results.");
   };
-  const restart = () => {
-    const fresh = initialState();
-    stateRef.current = fresh;
-    setS(fresh);
-    setOverride(null);
-    setSaved(null);
-    setHeld(null);
-    setWatch(null);
+  const toggleSound = async () => {
+    audio.current ??= new LabAudio();
+    if (sound) audio.current.disable();
+    else await audio.current.enable();
+    setSound(!sound);
   };
 
-  if (simple)
-    return (
-      <div className={styles.simpleWrap}>
-        <div className={styles.simpleBar}>
-          <p>{webgl ? "Simple view: the same lab, without the 3D bench." : "This device can't show the 3D lab, so here is the simple version. Your results count the same."}</p>
-          {webgl && (
-            <button type="button" className="btn btn-sm" onClick={() => setSimple(false)}>
-              Back to the 3D lab
-            </button>
-          )}
-        </div>
-        <LuminolLab onSave={onSave} />
-      </div>
-    );
+  const showPage = !task ? "cert" : task.kind === "read" ? "story" : task.kind === "decide" && !task.view ? "form" : null;
+  const page = task ? task.page : 60;
 
   return (
-    <section className={styles.lab} aria-label="Luminol Forensics Kit online lab" data-full={!started || s.done || undefined}>
-      <p className="sr-only" role="status" aria-live="polite">
-        {announce}
-      </p>
-      <div className={styles.stage} data-dark={s.room === "dark" || undefined}>
-        <div className={styles.canvas} aria-hidden="true">
-          <Scene
-            key={quality}
-            state={s}
-            act={act}
-            onInspect={inspect}
-            onSleeve={startWatch}
-            onRefuse={(t) => say("ray", t)}
-            lastEvent={lastEvent}
-            emphasis={emphasis}
-            quality={quality}
-            reducedMotion={reduced}
-            observing={!!watch || s.observed}
-            view={view}
-            viewKey={viewKey}
-            held={held}
-            setHeld={setHeld}
-            onHover={setHover}
-          />
-        </div>
-
-        {/* goggles on: a faint visor edge, so the person can tell they're suited up */}
-        {s.goggles && <div className={styles.visor} aria-hidden="true" />}
-
-        {!started && <Intro onBegin={begin} onSimple={() => setSimple(true)} />}
-
-        {started && !s.done && (
+    <Kit label="Luminol Field Manual online lab, case LMN-2026" className={ex.kit}>
+      <div ref={top} />
+      <RunningHead
+        manual="Luminol Field Manual"
+        section={task ? `${task.section === "brief" ? "Briefing" : task.section === "kit" ? "Equipment" : task.section} · ${task.title}` : "Closure · Signed off"}
+        tools={
           <>
-            <div className={styles.mission}>
-              <p className={styles.missionKicker}>
-                Mission {phaseIndex + 1} of {PHASES.length} · {phase.title} <span>{phase.section}</span>
-              </p>
-              <p className={styles.objective}>{task?.objective}</p>
-              <div className={styles.track} role="progressbar" aria-label="Lab progress" aria-valuemin={0} aria-valuemax={TASKS.length} aria-valuenow={s.task}>
-                <span style={{ width: `${progress(s) * 100}%` }} />
-              </div>
-              <ol className={styles.phases} aria-hidden="true">
-                {PHASES.map((p, i) => (
-                  <li key={p.id} data-state={i < phaseIndex ? "done" : i === phaseIndex ? "now" : "next"} title={p.title} />
-                ))}
-              </ol>
-              <button type="button" className={styles.showMe} onClick={showMe}>
-                <Icon name="search" size={15} /> Show me
+            {curie && (
+              <button type="button" className={fk.toolBtn} onClick={() => setCurieOpen(true)}>
+                <CurieMark size={16} /> Curie.AI
               </button>
-            </div>
-
-            <div className={styles.tools}>
-              <button type="button" className={styles.tool} aria-pressed={sound} onClick={toggleSound} title={sound ? "Sound on" : "Sound off"}>
-                <Icon name={sound ? "spark" : "x"} size={16} /> Sound
-              </button>
-              <button type="button" className={styles.tool} onClick={() => setQuality(quality === "high" ? "low" : "high")} aria-label={`Graphics quality: ${quality}. Switch to ${quality === "high" ? "low" : "high"}.`} title="Graphics quality">
-                <Icon name="grid" size={16} /> {quality === "high" ? "High" : "Low"}
-              </button>
-              <button type="button" className={styles.tool} onClick={() => setSimple(true)}>
-                Simple view
-              </button>
-            </div>
-
-            {hover && <p className={styles.hoverTag}>{hover}</p>}
-            {held && (
-              <p className={styles.heldTag}>
-                Holding: <strong>{held.replace("bottle-", "Solution ").replace("beaker-", "").replace("pipette", s.pipette ? `Pipette (tube ${s.pipette})` : "Pipette").toUpperCase()}</strong>
-                <button type="button" onClick={() => setHeld(null)}>
-                  Put down
-                </button>
-              </p>
             )}
-
-            {task?.id.startsWith("observe") && (
-              <div className={styles.watch}>
-                {watch ? (
-                  <>
-                    <span className={styles.watchRing} style={{ ["--p" as string]: watch.pct }} aria-hidden="true" />
-                    <span>
-                      <strong>{Math.round(watch.pct * OBSERVE_SECONDS)} s</strong> of {OBSERVE_SECONDS} s · sped up
-                    </span>
-                  </>
-                ) : (
-                  <button type="button" className="btn btn-solid" onClick={startWatch}>
-                    <Icon name="clock" size={16} /> Watch for {OBSERVE_SECONDS} seconds
-                  </button>
-                )}
-              </div>
-            )}
-
-            {(watch || s.observed) && inSleeve && /^(observe|record|rate)/.test(task?.id ?? "") && (
-              <p className={styles.observation} data-glow={glowNow > 0 || undefined}>
-                {watch ? "Watching…" : `You see ${describeGlow(glowNow)}.`}
-              </p>
-            )}
-
-            <Dialogue key={`${line.n}-${line.text}`} speaker={line.speaker} text={line.text} reduced={reduced} />
+            <button type="button" className={fk.toolBtn} aria-pressed={sound} onClick={toggleSound}>
+              Sound {sound ? "on" : "off"}
+            </button>
           </>
-        )}
-
-        {toast && <Achievement key={toast.n} text={toast.text} onDone={() => setToast(null)} />}
-        {s.done && <Report s={s} mode={mode} saved={saved} onSave={save} onRestart={restart} />}
-        {inspecting && <Inspector item={inspecting} quality={quality} onClose={() => setInspecting(null)} />}
-      </div>
-
-      {started && !s.done && (
-        <aside className={styles.panel} aria-label="Lab controls and evidence">
-          <div className={styles.tabs} role="tablist" aria-label="Lab panel">
-            {(
-              [
-                ["step", "This step"],
-                ["log", "Evidence log"],
-                ["kit", "Kit"],
-                ["curie", "Curie.AI"],
-              ] as const
-            ).map(([id, label]) => (
-              <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`pane-${id}`} onClick={() => setTab(id)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className={styles.pane} role="tabpanel" id={`pane-${tab}`} aria-labelledby={`tab-${tab}`}>
-            {tab === "step" && <StepPane s={s} act={act} startWatch={startWatch} watching={!!watch} />}
-            {tab === "log" && <EvidenceLog s={s} />}
-            {tab === "kit" && <KitPane s={s} onInspect={inspect} />}
-            {tab === "curie" && <CuriePane mode={mode} curie={curie} />}
-          </div>
+        }
+      />
+      <SectionBar sections={SECTIONS} current={task ? sectionIdx : SECTIONS.length} />
+      <div className={fk.body}>
+        <div className={`${ex.left} ${showPage ? "" : ex.leftStage}`}>
+          {showPage === "story" && task?.kind === "read" && <StoryPage key={task.id} card={task.card} />}
+          {showPage === "form" && task?.kind === "decide" && <FormPage key={task.id} task={task} s={s} send={send} />}
+          {showPage === "cert" && (
+            <div className={ex.certWrap}>
+              <Certificate s={s} />
+            </div>
+          )}
+          {!showPage && (
+            <Stage
+              view={(task as BenchTask | WatchTask | DecideTask).view ?? "bench"}
+              scene={scene}
+              target={target}
+              event={event}
+              porthole={porthole}
+              pins={pins}
+              others={others}
+              onTap={tap}
+              reduced={reduced}
+              caption={task ? `§ ${task.section === "kit" ? "Kit" : task.section} · ${task.title}` : ""}
+              toast={toast}
+              status={status}
+            />
+          )}
+          {!showPage && (task?.section === "A.2" || task?.section === "A.3") && <BenchRules />}
+        </div>
+        <aside className={fk.panel} aria-label="Case panel">
+          {task ? (
+            <Panel key={task.id} task={task} s={s} send={send} say={say && say.at === s.i ? say : null} t={t} clock={clock?.task === s.i ? clock : null} setClock={setClock} watchDone={watchDone} onInspect={(id) => (setInspect(id), send({ type: "inspect", id }))} doStep={() => benchStep && tap(benchStep.spot)} />
+          ) : (
+            <Done s={s} mode={mode} saved={saved} save={save} restart={restart} />
+          )}
         </aside>
-      )}
-    </section>
-  );
-}
-
-// ---------- Pieces ----------
-
-function Intro({ onBegin, onSimple }: { onBegin: (sound: boolean) => void; onSimple: () => void }) {
-  const [withSound, setWithSound] = useState(false);
-  return (
-    <div className={styles.intro}>
-      <div className={styles.introCard}>
-        <p className={styles.caseNo}>Case LMN-2026 · Cerritos Science Museum</p>
-        <h2 className={styles.introTitle}>Find your limit.</h2>
-        <p className={styles.introText}>Last night someone broke into the gem gallery and mopped the floor. The mop water looks perfectly clean. Your job: find out how small a trace the luminol test can still see.</p>
-        <ul className={styles.team} aria-label="Your team">
-          {(["mara", "ray"] as const).map((who) => (
-            <li key={who}>
-              <Portrait who={who} size={64} />
-              <div>
-                <strong>{CAST[who].name}</strong>
-                <span className={styles.badge}>
-                  {CAST[who].role} · Badge {CAST[who].badge}
-                </span>
-                <p>{CAST[who].bio}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <label className={styles.soundOpt}>
-          <input type="checkbox" checked={withSound} onChange={(e) => setWithSound(e.target.checked)} /> Play lab sounds
-        </label>
-        <div className={styles.introCtas}>
-          <button type="button" className="btn btn-solid btn-lg" onClick={() => onBegin(withSound)} autoFocus>
-            Open the case <Icon name="arrow" size={16} />
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={onSimple}>
-            Use the simple view
-          </button>
-        </div>
-        <p className={styles.introHint}>Drag tools onto what they&apos;re used on, or tap. Drag the background to look around. Every step can also be done with the buttons beside the bench.</p>
       </div>
-    </div>
-  );
-}
+      <PageFoot caseNo="LMN-2026" page={page} total={60} />
 
-/** The guide's line, typed out. Remounted (by key) for each new line, so it always starts from the beginning. */
-function Dialogue({ speaker, text, reduced }: { speaker: Speaker; text: string; reduced: boolean }) {
-  const [shown, setShown] = useState(reduced ? text : "");
-  useEffect(() => {
-    if (reduced) return;
-    let i = 0;
-    const id = setInterval(() => {
-      i += 2;
-      setShown(text.slice(0, i));
-      if (i >= text.length) clearInterval(id);
-    }, 16);
-    return () => clearInterval(id);
-  }, [text, reduced]);
-  if (!text) return null;
-  const c = CAST[speaker];
-  return (
-    <div className={styles.dialogue}>
-      <Portrait who={speaker} size={56} />
-      <div>
-        <p className={styles.speaker}>
-          {c.name} <span>· {c.role}</span>
-        </p>
-        <p className={styles.line} aria-hidden="true">
-          {shown}
-        </p>
-        <p className="sr-only">{text}</p>
-      </div>
-    </div>
-  );
-}
-
-function Achievement({ text, onDone }: { text: string; onDone: () => void }) {
-  useEffect(() => {
-    const id = setTimeout(onDone, 2800);
-    return () => clearTimeout(id);
-  }, [onDone]);
-  return (
-    <div className={styles.achievement} role="status">
-      <span className={styles.medal} aria-hidden="true">
-        <Icon name="check" size={20} />
-      </span>
-      <span>
-        <small>Milestone</small>
-        <strong>{text}</strong>
-      </span>
-    </div>
-  );
-}
-
-/** The decisions for the current step, then a button for every scene action (the keyboard route). */
-function StepPane({ s, act, startWatch, watching }: { s: State; act: (a: Action) => boolean; startWatch: () => void; watching: boolean }) {
-  const t = currentTask(s);
-  if (!t) return null;
-  const buttons = actionsFor(s);
-  const lastRated = s.ratings.findLastIndex((r) => r !== null);
-  return (
-    <div className={styles.step}>
-      <h3 className={styles.paneTitle}>{t.objective}</h3>
-      {t.why && <p className={styles.why}>{t.why}</p>}
-
-      {t.decision === "predict" && (
-        <fieldset className={styles.choices}>
-          <legend>The last tube that will still glow</legend>
-          {DILUTION.map((d, i) => (
-            <button key={d} type="button" className={styles.choice} onClick={() => act({ type: "predict", tube: i + 1 })}>
-              <strong>Tube {i + 1}</strong>
-              <span>{d}</span>
-            </button>
-          ))}
-        </fieldset>
-      )}
-      {t.decision === "record" && (
-        <fieldset className={styles.choices}>
-          <legend>Did {t.id.endsWith("control") ? "CONTROL" : "POSITIVE"} glow?</legend>
-          <button type="button" className={styles.choice} onClick={() => act({ type: "record", beaker: t.id.endsWith("control") ? "control" : "positive", glowed: true })}>
-            <strong>Yes, it glowed</strong>
-          </button>
-          <button type="button" className={styles.choice} onClick={() => act({ type: "record", beaker: t.id.endsWith("control") ? "control" : "positive", glowed: false })}>
-            <strong>No glow</strong>
-          </button>
-        </fieldset>
-      )}
-      {t.decision === "rate" && (
-        <fieldset className={styles.choices}>
-          <legend>Rate the glow of tube {t.id.split("-")[1]}</legend>
-          {RATING_LABEL.map((label, r) => (
-            <button key={label} type="button" className={styles.choice} onClick={() => act({ type: "rate", tube: Number(t.id.split("-")[1]), rating: r as Rating })}>
-              <strong>{r}</strong>
-              <span>{label.slice(2)}</span>
-            </button>
-          ))}
-        </fieldset>
-      )}
-      {t.decision === "limit" && (
-        <>
-          <EvidenceLog s={s} compact />
-          <fieldset className={styles.choices}>
-            <legend>Our limit of detection: the last tube that glowed</legend>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" className={styles.choice} onClick={() => act({ type: "limit", tube: n })}>
-                <strong>Tube {n}</strong>
-                <span>{DILUTION[n - 1]}</span>
+      {inspect && <Inspector id={inspect} onClose={() => setInspect(null)} />}
+      {curieOpen && curie && (
+        <div className={ex.modal} role="dialog" aria-modal="true" aria-label="Curie.AI">
+          <div className={ex.modalCard}>
+            <div className={ex.modalHead}>
+              <p className={fk.eyebrow}>
+                <CurieMark size={16} /> Curie.AI · lab assistant
+              </p>
+              <button type="button" className={fk.secondary} onClick={() => setCurieOpen(false)} autoFocus>
+                Close
               </button>
-            ))}
-          </fieldset>
-        </>
-      )}
-      {t.decision === "finish" && (
-        <div className={styles.verdict}>
-          <p>
-            You predicted <strong>tube {s.prediction}</strong>. Your evidence says <strong>tube {s.limit}</strong>.
-          </p>
-          <p>{s.prediction === s.limit ? "Your prediction held up against the evidence." : s.prediction! < s.limit! ? "The test saw further than you predicted: it detects much fainter traces than most people expect." : "The test didn't reach as far as you predicted."}</p>
-          <button type="button" className="btn btn-solid" onClick={() => act({ type: "finish" })}>
-            Close the case file
-          </button>
+            </div>
+            {curie.available ? <CurieChat lessons={[{ slug: curie.lessonSlug, title: curie.lessonTitle }]} /> : <p className={fk.small}>{mode === "class" ? "Your teacher hasn't switched Curie.AI on for this lesson." : mode === "teacher" ? "Curie.AI is available to classes on a plan that includes it." : "Curie.AI is available to classes whose school has it."}</p>}
+          </div>
         </div>
       )}
+    </Kit>
+  );
+}
 
-      {t.id.startsWith("observe") && (
-        <button type="button" className="btn btn-solid btn-block" onClick={startWatch} disabled={watching}>
-          {watching ? "Watching…" : `Watch for ${OBSERVE_SECONDS} seconds`}
+/** The manual's two-beaker rule (p. 15, Fig. 4), kept under the bench while you work. */
+function BenchRules() {
+  return (
+    <div className={ex.rules} aria-label="Bench rules">
+      <p className={fk.eyebrow}>Bench rules · Fig. 4 · The two-beaker rule</p>
+      <div className={ex.rulesRow}>
+        <div className={ex.rule}>
+          <span className={ex.ruleBeaker}>C</span>
+          <p>
+            <b>Beaker 1 · control.</b> Copper goes in here only. One copper run, then down the sink. Never gets a sample.
+          </p>
+        </div>
+        <div className={ex.rule}>
+          <span className={ex.ruleBeaker}>T</span>
+          <p>
+            <b>Beaker 2 · test.</b> Fresh for every well. Sink, rinse ×3 between. Never gets copper.
+          </p>
+        </div>
+        <div className={ex.rule}>
+          <span className={ex.rulePip}>A · B</span>
+          <p>
+            <b>Pipette A</b> reagents only. <b>Pipette B</b> samples only.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- The case panel ----------
+
+function Panel(props: {
+  task: Task;
+  s: State;
+  send: (i: Input) => boolean;
+  say: Say | null;
+  t: number;
+  clock: { task: number; t: number; seen: number | null } | null;
+  setClock: (c: { task: number; t: number; seen: number | null }) => void;
+  watchDone: boolean;
+  onInspect: (id: string) => void;
+  doStep: () => void;
+}) {
+  const { task, s, send, say, t, clock, watchDone } = props;
+  const eyebrow = `${task.section === "brief" ? "Briefing" : task.section === "kit" ? "Equipment" : `Section ${task.section}`} · Manual p. ${task.page}`;
+  const warn = say?.kind === "warn" ? say : null;
+  const answer = say?.kind === "answer" && say.text ? say : null;
+  const voice = warn ? (
+    <Quote who={warn.speaker} cast={CAST} tone="warn">
+      {warn.text}
+    </Quote>
+  ) : task.speaker ? (
+    <Quote who={task.speaker} cast={CAST}>
+      &ldquo;{task.line}&rdquo;
+    </Quote>
+  ) : (
+    <p className={fk.p}>{task.line}</p>
+  );
+  return (
+    <>
+      <p className={fk.eyebrow}>{eyebrow}</p>
+      <h2 className={fk.h}>{task.title}</h2>
+      {answer && (
+        <Box title={`${CAST[answer.speaker].name.split(" ").pop()} on your last answer`} tone={answer.tone === "ok" ? "tint" : "amber"}>
+          <p className={fk.small}>{answer.text}</p>
+        </Box>
+      )}
+      {voice}
+      {warn && task.speaker && <p className={fk.small}>{task.line}</p>}
+      {"why" in task && task.why && (
+        <Box title="Why" tone="tint">
+          <p className={fk.small}>{task.why}</p>
+        </Box>
+      )}
+      {task.kind === "read" && (
+        <button type="button" className={fk.primary} onClick={() => send({ type: "next" })} autoFocus>
+          Continue →
         </button>
       )}
-
-      {!!buttons.length && (
-        <div className={styles.doIt}>
-          <p className={styles.doItLabel}>Do it with buttons</p>
-          {buttons.map((b) => (
-            <button key={b.label} type="button" className="btn btn-sm btn-block" onClick={() => act(b.action)}>
-              {b.label}
-            </button>
-          ))}
-        </div>
-      )}
-      {lastRated >= 0 && t.phase === "series" && (
-        <p className={styles.why}>
-          Last result: tube {lastRated + 1}, rated {s.ratings[lastRated]}.
-        </p>
-      )}
-    </div>
+      {task.kind === "bench" && <BenchPanel task={task} s={s} doStep={props.doStep} />}
+      {task.kind === "watch" && <WatchPanel task={task} t={t} seen={clock?.seen ?? null} done={watchDone} onSee={() => props.setClock({ task: s.i, t, seen: Math.round(t) })} onDone={() => send({ type: "watched", seenAt: clock?.seen ?? null })} />}
+      {task.kind === "decide" && <DecidePanel task={task} s={s} send={send} onInspect={props.onInspect} />}
+    </>
   );
 }
 
-function EvidenceLog({ s, compact = false }: { s: State; compact?: boolean }) {
-  const yn = (v: boolean | null) => (v === null ? "—" : v ? "YES" : "NO");
+function BenchPanel({ task, s, doStep }: { task: BenchTask; s: State; doStep: () => void }) {
+  const step = task.steps[s.sub];
   return (
-    <div className={styles.log}>
-      {!compact && <h3 className={styles.paneTitle}>Evidence log · Case LMN-2026</h3>}
-      {!compact && (
-        <dl className={styles.facts}>
-          <div>
-            <dt>Prediction (A.0)</dt>
-            <dd>{s.prediction ? `Tube ${s.prediction}` : "—"}</dd>
-          </div>
-          <div>
-            <dt>POSITIVE glowed?</dt>
-            <dd>{yn(s.controls.positive)}</dd>
-          </div>
-          <div>
-            <dt>CONTROL glowed?</dt>
-            <dd>{yn(s.controls.control)}</dd>
-          </div>
-          <div>
-            <dt>Room lights</dt>
-            <dd>{s.room === "dark" ? "Off" : "Dimmed"}</dd>
-          </div>
-        </dl>
-      )}
-      <table className={styles.logTable}>
-        <caption className="sr-only">Glow rating for each tube (3 bright, 2 dim, 1 barely, 0 none)</caption>
-        <thead>
-          <tr>
-            <th scope="col">Tube</th>
-            <th scope="col">Dilution</th>
-            <th scope="col">Glow</th>
-          </tr>
-        </thead>
-        <tbody>
-          {DILUTION.map((d, i) => (
-            <tr key={d}>
-              <th scope="row">{i + 1}</th>
-              <td>{d}</td>
-              <td>
-                {s.ratings[i] === null ? (
-                  "—"
-                ) : (
-                  <span className={styles.rating}>
-                    <span className={styles.ratingBar} style={{ width: `${(s.ratings[i]! / 3) * 100}%` }} aria-hidden="true" />
-                    {s.ratings[i]}
-                  </span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!compact && s.limit && (
-        <p className={styles.why}>
-          Limit of detection: <strong>tube {s.limit}</strong> ({DILUTION[s.limit - 1]}).
-        </p>
-      )}
-    </div>
-  );
-}
-
-function KitPane({ s, onInspect }: { s: State; onInspect: (i: ItemId) => void }) {
-  return (
-    <div>
-      <h3 className={styles.paneTitle}>What&apos;s on the bench</h3>
-      <ul className={styles.kit}>
-        {KIT_ITEMS.map((i) => (
-          <li key={i.id}>
-            <span>
-              <strong>{i.name}</strong>
-              <small>{i.inKit ? "In the kit" : "From the classroom"}</small>
-            </span>
-            {s.inspected.includes(i.id) && <Icon name="check" size={15} className={styles.seen} />}
-            <button type="button" className="btn btn-xs" onClick={() => onInspect(i.id)} disabled={!s.lidOpen && i.inKit}>
-              Inspect
-            </button>
+    <>
+      <ol className={fk.steps} aria-label="Steps">
+        {task.steps.map((st, i) => (
+          <li key={i} className={fk.step} data-state={i < s.sub ? "done" : i === s.sub ? "now" : "todo"}>
+            {st.label}
           </li>
         ))}
-      </ul>
+      </ol>
+      {step && (
+        <button type="button" className={fk.primary} onClick={doStep}>
+          {step.label} →
+        </button>
+      )}
+      <p className={fk.small}>Tap the glowing ring on the bench, or use the button.</p>
+    </>
+  );
+}
+
+function WatchPanel({ task, t, seen, done, onSee, onDone }: { task: WatchTask; t: number; seen: number | null; done: boolean; onSee: () => void; onDone: () => void }) {
+  const pct = Math.min(100, (t / task.seconds) * 100);
+  const speed = Math.round(task.seconds / (REAL_MS[task.what] / 1000));
+  return (
+    <>
+      <div className={ex.meter} role="timer" aria-label={`${Math.floor(t)} of ${task.seconds} seconds`}>
+        <span style={{ width: `${pct}%` }} />
+        <b>
+          {String(Math.floor(t)).padStart(2, "0")} / {task.seconds} s
+        </b>
+      </div>
+      <p className={fk.small}>The lab clock runs {speed}× faster than real time.</p>
+      {task.what === "adjust" ? (
+        <p className={fk.p}>{done ? "Eyes ready." : "Your eyes are adjusting to the dark. Count it out."}</p>
+      ) : (
+        <>
+          <button type="button" className={fk.primary} onClick={onSee} disabled={seen !== null || done}>
+            {seen !== null ? `First light at ${seen} s` : "I see light"}
+          </button>
+          <p className={fk.small}>Tap the moment you are sure you see a glow in the sleeve view. Faint glows are slow: keep looking to the end.</p>
+          {done && (
+            <button type="button" className={fk.secondary} onClick={onDone} autoFocus>
+              {seen === null ? "Time's up · I saw nothing" : "Time's up · write it down"} →
+            </button>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function DecidePanel({ task, s, send, onInspect }: { task: DecideTask; s: State; send: (i: Input) => boolean; onInspect: (id: string) => void }) {
+  const f = task.form;
+  switch (f.type) {
+    case "kitcheck": {
+      const done = KIT.filter((k) => s.inspected.includes(k.id)).length;
+      return (
+        <>
+          <div className={ex.checklist} role="group" aria-label="Tick it off">
+            {KIT.map((k, i) => (
+              <button key={k.id} type="button" className={ex.check} aria-pressed={s.inspected.includes(k.id)} onClick={() => onInspect(k.id)}>
+                <span className={ex.box} aria-hidden="true">
+                  {s.inspected.includes(k.id) ? "✓" : i + 1}
+                </span>
+                <span>
+                  {k.name} <small>{k.qty}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+          <p className={fk.small}>
+            <b className={fk.mono}>YOU BRING:</b> {YOU_BRING}.
+          </p>
+          <button type="button" className={fk.primary} disabled={done < KIT.length} onClick={() => send({ type: "kitcheck" })}>
+            {done < KIT.length ? `Ticked ${done} of ${KIT.length}` : "All here · continue →"}
+          </button>
+        </>
+      );
+    }
+    case "mcq":
+      return <Mcq f={f} send={send} />;
+    case "darkcheck":
+      return <DarkCheck send={send} />;
+    case "log":
+      return <LogForm target={f.target} s={s} send={send} />;
+    case "findings":
+      return (
+        <>
+          <table className={fk.table}>
+            <thead>
+              <tr>
+                <th className={fk.num}>Well</th>
+                <th>Saw light?</th>
+                <th className={fk.num}>Rating</th>
+                <th className={fk.num}>First light</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.logs.map((l, i) => (
+                <tr key={i}>
+                  <td className={fk.num}>{i + 1}</td>
+                  <td>{l.saw === "yes" ? "YES" : l.saw === "no" ? "NO" : "NOT SURE"}</td>
+                  <td className={fk.num}>{l.rating ?? "—"}</td>
+                  <td className={fk.num}>{l.firstLight !== null ? `${l.firstLight} s` : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <Box title="Two things to notice" tone="tint">
+            <p className={fk.small}>Did any well glow brighter or faster than your copper control ({s.control.rating ?? "?"}, first light {s.control.firstLight ?? "?"} s)? Was there a well where you weren&rsquo;t sure?</p>
+          </Box>
+          <button type="button" className={fk.primary} onClick={() => send({ type: "findings" })}>
+            Take it to the class →
+          </button>
+        </>
+      );
+    default:
+      return null;
+  }
+}
+
+function Mcq({ f, send }: { f: Extract<DecideTask["form"], { type: "mcq" }>; send: (i: Input) => boolean }) {
+  return (
+    <fieldset className={ex.fieldset}>
+      <legend className={fk.p}>
+        <b>{f.question}</b>
+      </legend>
+      <div className={fk.choices}>
+        {f.choices.map((c, i) => (
+          <button key={c.id} type="button" className={fk.choice} onClick={() => send({ type: "answer", key: f.key, choice: c.id })}>
+            <span className={fk.choiceKey}>{String.fromCharCode(65 + i)}</span>
+            {c.label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function DarkCheck({ send }: { send: (i: Input) => boolean }) {
+  const items = ["Blinds shut", "Every screen off, phones face down", "Door closed, corridor light blocked", "Hold up your hand: you can't count your fingers after a minute"];
+  const [on, setOn] = useState<boolean[]>(items.map(() => false));
+  return (
+    <>
+      <div className={ex.checklist} role="group" aria-label="Is the room actually dark?">
+        {items.map((x, i) => (
+          <button key={x} type="button" className={ex.check} aria-pressed={on[i]} onClick={() => setOn((o) => o.map((v, k) => (k === i ? !v : v)))}>
+            <span className={ex.box} aria-hidden="true">
+              {on[i] ? "✓" : ""}
+            </span>
+            <span>{x}</span>
+          </button>
+        ))}
+      </div>
+      <button type="button" className={fk.primary} disabled={!on.every(Boolean)} onClick={() => send({ type: "darkcheck" })}>
+        {on.every(Boolean) ? "The room is dark →" : `Checked ${on.filter(Boolean).length} of ${items.length}`}
+      </button>
+    </>
+  );
+}
+
+function LogForm({ target, s, send }: { target: "control" | number; s: State; send: (i: Input) => boolean }) {
+  const [saw, setSaw] = useState<Saw | null>(null);
+  const [sure, setSure] = useState<Sure | null>(null);
+  const [rating, setRating] = useState<number | null>(null);
+  const first = target === "control" ? s.control.firstLight : s.logs[target - 1].firstLight;
+  const ready = saw && sure && rating !== null;
+  return (
+    <>
+      <p className={fk.small}>
+        <b className={fk.mono}>Seconds to first light:</b> {first !== null ? `${first} s` : "you didn't tap"}
+      </p>
+      <Seg label="Saw light?" value={saw} set={setSaw} options={[["yes", "Yes"], ["no", "No"], ["unsure", "Not sure"]]} />
+      <Seg label="How sure?" value={sure} set={setSure} options={[["sure", "Sure"], ["fairly", "Fairly"], ["guessing", "Guessing"]]} />
+      <div>
+        <p className={fk.boxTitle}>Brightness · rate it against the strip (Fig. 11)</p>
+        <BrightnessStrip value={rating} onChange={setRating} label="Brightness, 0 to 5" />
+      </div>
+      <button type="button" className={fk.primary} disabled={!ready} onClick={() => send({ type: "log", saw: saw!, sure: sure!, rating: rating as Rating })}>
+        {ready ? `Log it: ${RATING[rating!]} →` : "Fill all three to log it"}
+      </button>
+    </>
+  );
+}
+
+function Seg<T extends string>({ label, value, set, options }: { label: string; value: T | null; set: (v: T) => void; options: [T, string][] }) {
+  return (
+    <div>
+      <p className={fk.boxTitle}>{label}</p>
+      <div className={fk.seg} role="radiogroup" aria-label={label}>
+        {options.map(([v, l]) => (
+          <button key={v} type="button" role="radio" aria-checked={value === v} className={fk.choice} onClick={() => set(v)}>
+            {l}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
 
-function CuriePane({ mode, curie }: { mode: LabMode; curie: CurieSetup }) {
-  return (
-    <div className={styles.curie}>
-      <div className={styles.curieHead}>
-        <CurieMark size={40} />
-        <div>
-          <h3 className={styles.paneTitle}>Curie.AI</h3>
-          <p className={styles.why}>An AI lab partner. It gives hints, not answers, and your teacher can read every chat.</p>
+// ---------- Paper-and-pencil pages that take the whole left side ----------
+
+function FormPage({ task, s, send }: { task: DecideTask; s: State; send: (i: Input) => boolean }) {
+  const f = task.form;
+  const [wells, setWells] = useState<number[]>([]);
+  const [same, setSame] = useState<State["predict"]["same"]>(null);
+  const [suspect, setSuspect] = useState<Suspect | null>(null);
+  const [pick, setPick] = useState<number[]>([]);
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [status, setStatus] = useState<State["status"]>(null);
+  const toggle = (list: number[], set: (v: number[]) => void, k: number, max = 6) => set(list.includes(k) ? list.filter((x) => x !== k) : list.length < max ? [...list, k] : list);
+
+  if (f.type === "predict")
+    return (
+      <div className={ex.formPage}>
+        <PredictPage wells={wells} toggle={(k) => toggle(wells, setWells, k, 3)} />
+        <div className={ex.formFoot}>
+          <Seg label="A.0.2 · Will every group get the same answer?" value={same} set={setSame} options={[["same", "Yes, all the same"], ["differ", "No, we'll differ"], ["unknown", "No idea"]]} />
+          <Seg label="A.0.3 · Gut call: who is lying?" value={suspect} set={setSuspect} options={SUSPECTS.map((p) => [p.id, p.name.split(" ")[0]] as [Suspect, string])} />
+          <button type="button" className={fk.primary} disabled={wells.length !== 3 || !same || !suspect} onClick={() => send({ type: "predict", wells, same, suspect: suspect! })}>
+            {wells.length !== 3 ? `Circle three wells (${wells.length}/3)` : !same || !suspect ? "Answer both questions" : "Lock my predictions →"}
+          </button>
         </div>
       </div>
-      {curie?.available ? (
-        <CurieChat lessons={[{ slug: curie.lessonSlug, title: curie.lessonTitle }]} />
+    );
+  if (f.type === "board")
+    return (
+      <div className={ex.formPage}>
+        <BoardPage s={s} pick={pick} toggle={(k) => toggle(pick, setPick, k)} />
+        <div className={ex.formFoot}>
+          <button type="button" className={fk.primary} disabled={!pick.length} onClick={() => send({ type: "labList", wells: pick })}>
+            {pick.length ? `Send wells ${[...pick].sort().join(", ")} to the lab →` : "Tap the wells going to the lab"}
+          </button>
+        </div>
+      </div>
+    );
+  if (f.type === "reveal")
+    return (
+      <div className={ex.formPage}>
+        <RevealPage s={s} />
+        <div className={ex.formFoot}>
+          <button type="button" className={fk.primary} onClick={() => send({ type: "reveal" })}>
+            Pin it on the board →
+          </button>
+        </div>
+      </div>
+    );
+  if (f.type === "grid")
+    return (
+      <div className={ex.formPage}>
+        <GridPage s={s} set={(p, row, value) => send({ type: "grid", suspect: p, row, value })} />
+        <div className={ex.formFoot}>
+          <p className={fk.boxTitle}>Everything points at…</p>
+          <div className={fk.seg}>
+            {SUSPECTS.map((p) => (
+              <button key={p.id} type="button" className={fk.choice} onClick={() => send({ type: "name", suspect: p.id })}>
+                {p.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  if (f.type === "locker")
+    return (
+      <div className={ex.formPage}>
+        <LockerPage code={code} press={(d) => setCode((c) => (c.length < 4 ? c + d : c))} back={() => setCode((c) => c.slice(0, -1))} />
+        <div className={ex.formFoot}>
+          <button type="button" className={fk.primary} disabled={code.length !== 4} onClick={() => send({ type: "locker", code }) || setCode("")}>
+            {code.length === 4 ? `Try ${code.slice(0, 2)}:${code.slice(2)} →` : "Enter four digits"}
+          </button>
+        </div>
+      </div>
+    );
+  if (f.type === "closure")
+    return (
+      <div className={ex.formPage}>
+        <article className={ex.closure}>
+          <p className={fk.eyebrow}>Case LMN-2026 · Closure</p>
+          <h2 className={fk.h}>Sign it off</h2>
+          <table className={fk.table}>
+            <tbody>
+              <tr>
+                <th>Best candidate named</th>
+                <td>{SUSPECTS.find((p) => p.id === s.named)?.name}</td>
+              </tr>
+              <tr>
+                <th>Strongest piece of evidence</th>
+                <td>Swab 3, staff door frame: the trace left by the staff door, not the front</td>
+              </tr>
+              <tr>
+                <th>One thing we still do not know</th>
+                <td>Whose blood it is. That takes the DNA test.</td>
+              </tr>
+              <tr>
+                <th>Wells reported positive</th>
+                <td>{s.labList.join(", ")}</td>
+              </tr>
+            </tbody>
+          </table>
+          <label className={ex.field}>
+            <span className={fk.boxTitle}>Analyst (first name or a made-up one)</span>
+            <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+          </label>
+          <Seg label="Scene status" value={status} set={setStatus} options={[["open", "Stays open"], ["closed", "Closed"], ["inconclusive", "Inconclusive"]]} />
+          <button type="button" className={fk.primary} disabled={!name.trim() || !status} onClick={() => send({ type: "closure", analyst: name, status: status! })}>
+            Sign the file →
+          </button>
+        </article>
+      </div>
+    );
+  return null;
+}
+
+function Done({ s, mode, saved, save, restart }: { s: State; mode: LabMode; saved: string | null; save: () => void; restart: () => void }) {
+  const right = s.predict.wells.filter((w) => w <= 3).length;
+  return (
+    <>
+      <p className={fk.eyebrow}>Closure · Level 2 cleared</p>
+      <h2 className={fk.h}>Case file closed.</h2>
+      <Quote who="ray" cast={CAST} tone="ok">
+        &ldquo;Told you. Slow and boring wins.&rdquo;
+      </Quote>
+      <Box title="Back on page 20" tone="tint">
+        <p className={fk.small}>
+          You circled wells {s.predict.wells.join(", ")}. {right} of them were real. Your gut said {SUSPECTS.find((p) => p.id === s.predict.suspect)?.name.split(" ")[0]}; the evidence said Theo.
+        </p>
+      </Box>
+      {!saved ? (
+        <button type="button" className={fk.primary} onClick={save} autoFocus>
+          {mode === "class" ? "Hand in my results" : mode === "teacher" ? "Save results" : "Finish"} →
+        </button>
       ) : (
-        <p className={styles.curieOff}>
-          {mode === "class"
-            ? "Your teacher hasn't turned Curie.AI on for your class. Ask Dr. Okonkwo and Ray instead: press “Show me” for a hint."
-            : mode === "teacher"
-              ? "Turn Curie.AI on for a class in that class's Settings tab, and switch this lab on for the class. Your students will see Curie here."
-              : "Curie.AI is available inside a class, when the teacher turns it on. In this lab, press “Show me” for a hint from the team."}
+        <p className={fk.small} role="status">
+          ✓ {saved}
         </p>
       )}
-    </div>
+      <button type="button" className={fk.secondary} onClick={() => window.print()}>
+        Print the certificate
+      </button>
+      <button type="button" className={fk.secondary} onClick={restart}>
+        Run the case again
+      </button>
+    </>
   );
 }
 
-function Report({ s, mode, saved, onSave, onRestart }: { s: State; mode: LabMode; saved: string | null; onSave: () => void; onRestart: () => void }) {
-  const controlsOk = s.controls.control === false && s.controls.positive === true;
+function Inspector({ id, onClose }: { id: string; onClose: () => void }) {
+  const k = KIT.find((x) => x.id === id)!;
+  const img = k.spot ? `/labs/luminol/item-${k.spot}.webp` : null;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   return (
-    <div className={styles.report}>
-      <div className={styles.reportCard}>
-        <p className={styles.caseNo}>Case LMN-2026 · Lab report</p>
-        <h2 className={styles.introTitle}>Case file closed.</h2>
-        <div className={styles.reportGrid}>
-          <div className={styles.reportStat}>
-            <small>Limit of detection</small>
-            <strong>Tube {s.limit}</strong>
-            <span>{s.limit ? DILUTION[s.limit - 1] : ""}</span>
-          </div>
-          <div className={styles.reportStat}>
-            <small>Your prediction</small>
-            <strong>Tube {s.prediction}</strong>
-            <span>{s.prediction === s.limit ? "Matched the evidence" : "Checked against the evidence"}</span>
-          </div>
-          <div className={styles.reportStat}>
-            <small>Controls</small>
-            <strong>{controlsOk ? "Passed" : "Check"}</strong>
-            <span>Water dark, tube 1 glowed</span>
-          </div>
+    <div className={ex.modal} role="dialog" aria-modal="true" aria-label={k.name} onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={`${ex.modalCard} ${ex.inspect}`}>
+        <div className={ex.inspectArt}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- pre-rendered close-up */}
+          {img && <img src={img} alt="" />}
         </div>
-        <EvidenceLog s={s} compact />
-        <div className={styles.dialogueStatic}>
-          <Portrait who="mara" size={52} />
-          <p>
-            <strong>{CAST.mara.name}:</strong> Tube 5 holds a millionth of what tube 1 holds, and in the dark it can still be seen. That&apos;s why a mopped floor isn&apos;t clean to chemistry. Next, in A.4, the whole class pools results: one group can be a fluke, thirty make a pattern.
-          </p>
-        </div>
-        <div className={styles.explain}>
-          <h3>Explain (write it in your evidence log)</h3>
-          <p>Was your prediction from A.0 correct? Use your data to explain why or why not.</p>
-        </div>
-        <div className={styles.introCtas}>
-          {!saved ? (
-            <button type="button" className="btn btn-solid btn-lg" onClick={onSave}>
-              {mode === "class" ? "Hand in my results" : mode === "teacher" ? "Save results" : "Finish"}
-            </button>
-          ) : (
-            <p className="alert alert-success" role="status">
-              <Icon name="check" size={16} /> {saved}
-            </p>
-          )}
-          <button type="button" className="btn" onClick={onRestart}>
-            Run it again
+        <div className={ex.inspectText}>
+          <p className={fk.eyebrow}>Equipment · Fig. 3</p>
+          <h2 className={fk.h}>{k.name}</h2>
+          <p className={ex.qty}>{k.qty}</p>
+          <p className={fk.p}>{k.about}</p>
+          <Fig>{k.spot ? SPOT_NAME[k.spot] : k.name} · checked</Fig>
+          <button type="button" className={fk.primary} onClick={onClose} autoFocus>
+            ✓ Checked · put it back
           </button>
-          {mode === "class" && (
-            <Link href="/class" className="btn btn-ghost">
-              Back to my class
-            </Link>
-          )}
         </div>
       </div>
     </div>
