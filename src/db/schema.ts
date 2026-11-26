@@ -1229,6 +1229,9 @@ export const skus = pgTable("skus", {
   kitId: uuid("kit_id").references(() => kits.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   unit: text("unit").notNull().default("kit"),
+  // Who one unit is for (DECISIONS D11): student | group | class_set, with the group or class size. Set in Studio.
+  serves: text("serves").notNull().default("student"),
+  servesSize: integer("serves_size"),
   hazardNotes: text("hazard_notes").notNull().default(""),
   sdsFileKey: text("sds_file_key"),
   active: boolean("active").notNull().default(true),

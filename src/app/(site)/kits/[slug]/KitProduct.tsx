@@ -2,6 +2,7 @@ import Link from "next/link";
 import { KitArt } from "@/components/kit/KitArt";
 import { Icon } from "@/components/ui/Icon";
 import { KITS } from "@/content/kits";
+import { servesLabel } from "@/lib/pricing";
 import { offerFor } from "@/lib/store";
 import { PriceCalc } from "./PriceCalc";
 import styles from "./product.module.css";
@@ -26,7 +27,7 @@ export async function KitProduct({ slug }: { slug: string }) {
           {kitOffer ? (
             <>
               <p className={styles.price}>
-                <b>${(kitOffer.unitCents / 100).toFixed(2)}</b> per kit · one kit per lab group
+                <b>${(kitOffer.unitCents / 100).toFixed(2)}</b> per kit · {servesLabel(kitOffer.sku.serves, kitOffer.sku.servesSize).toLowerCase()}
               </p>
               <div className={styles.ctas}>
                 <Link href={`/signin?as=teacher&next=${encodeURIComponent(next)}`} className="btn btn-solid btn-lg">
@@ -68,7 +69,9 @@ export async function KitProduct({ slug }: { slug: string }) {
           {refillOffer && (
             <>
               <h2 className="h3">Refills</h2>
-              <p>${(refillOffer.unitCents / 100).toFixed(2)} per lab group, per run. The beakers, pipettes and dark box are reused.</p>
+              <p>
+                ${(refillOffer.unitCents / 100).toFixed(2)} each, per run. {servesLabel(refillOffer.sku.serves, refillOffer.sku.servesSize, "refill")}. The beakers, pipettes and dark box are reused.
+              </p>
             </>
           )}
         </div>
@@ -78,7 +81,7 @@ export async function KitProduct({ slug }: { slug: string }) {
           <h2 id="calc-title" className="h2">
             What will my class need?
           </h2>
-          <PriceCalc kitCents={kitOffer.unitCents} refillCents={refillOffer?.unitCents ?? null} />
+          <PriceCalc kitCents={kitOffer.unitCents} refillCents={refillOffer?.unitCents ?? null} serves={kitOffer.sku.serves} size={kitOffer.sku.servesSize} />
           <p className="muted">Schools pay by card or purchase order. Students never pay.</p>
         </section>
       )}

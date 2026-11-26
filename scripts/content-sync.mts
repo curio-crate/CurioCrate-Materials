@@ -16,6 +16,9 @@ const pgTextArray = (a: string[]) => `{${a.map((x) => `"${x.replace(/["\\]/g, "\
 const SYNCS = [{ id: "luminol-field-manual-v13", kit: "luminol" }];
 
 export async function runContentSyncs(sql: postgres.Sql) {
+  // Products are named per D11 (one Luminol kit = one student): drop the old "(one lab group…)" wording, once.
+  await sql`update skus set name = 'Luminol Forensics Kit' where key = 'LMN-KIT' and name = 'Luminol Forensics Kit (one lab group)'`;
+  await sql`update skus set name = 'Luminol refill (one run)' where key = 'LMN-REFILL' and name = 'Luminol refill (one lab group, one run)'`;
   for (const sync of SYNCS) {
     const action = `content.sync:${sync.id}`;
     const [done] = await sql`select 1 from audit_log where action = ${action} limit 1`;

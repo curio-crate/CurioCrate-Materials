@@ -94,8 +94,8 @@ export async function ensureStoreSeeded(db: DB) {
     ])
     .onConflictDoNothing();
   const [lum] = await db.select({ id: kits.id }).from(kits).where(eq(kits.slug, "luminol"));
-  await db.insert(skus).values({ key: "LMN-KIT", kind: "kit", kitId: lum?.id ?? null, name: "Luminol Forensics Kit (one lab group)", unit: "kit", hazardNotes: "3% hydrogen peroxide, sodium carbonate, luminol, copper sulfate. Goggles and gloves." }).onConflictDoNothing();
-  await db.insert(skus).values({ key: "LMN-REFILL", kind: "refill", kitId: lum?.id ?? null, name: "Luminol refill (one lab group, one run)", unit: "refill", hazardNotes: "3% hydrogen peroxide, sodium carbonate, luminol, copper sulfate. Goggles and gloves." }).onConflictDoNothing();
+  await db.insert(skus).values({ key: "LMN-KIT", kind: "kit", kitId: lum?.id ?? null, name: "Luminol Forensics Kit", unit: "kit", hazardNotes: "3% hydrogen peroxide, sodium carbonate, luminol, copper sulfate. Goggles and gloves." }).onConflictDoNothing();
+  await db.insert(skus).values({ key: "LMN-REFILL", kind: "refill", kitId: lum?.id ?? null, name: "Luminol refill (one run)", unit: "refill", hazardNotes: "3% hydrogen peroxide, sodium carbonate, luminol, copper sulfate. Goggles and gloves." }).onConflictDoNothing();
   const [sku] = await db.select().from(skus).where(eq(skus.key, "LMN-KIT"));
   const [refill] = await db.select().from(skus).where(eq(skus.key, "LMN-REFILL"));
   const books = await db.select().from(priceBooks);

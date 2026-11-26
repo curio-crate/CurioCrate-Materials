@@ -123,3 +123,8 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
 - Studio: a black-and-white packing slip per approved order (items, safety sheets, box serials, packed-by line).
 - "Order kits for <school>" now opens `/order`: every kit with its price (and free kits left in a pilot), kits or
   refills, and the ones still coming. Each order page links back to it.
+- Order page: the total updates as you type (with − / + buttons), using the same math as the quote.
+- Per-product "one unit serves": one student, a lab group of N, or a class set of N (DECISIONS D11), set in
+  Studio → Products and prices, along with name, prices per price book and "for sale". Luminol is per student,
+  as decided for the pilot; the order page, kit page, price calculator and catalog all read the setting.
+  Migration 0021: `skus.serves`, `skus.serves_size`. Old "(one lab group)" product names fixed once on deploy.

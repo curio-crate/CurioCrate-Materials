@@ -3,6 +3,8 @@ import { KitCatalog, type CatalogKit } from "@/components/kit/KitCatalog";
 import { KitArt } from "@/components/kit/KitArt";
 import { Icon } from "@/components/ui/Icon";
 import { getViewer } from "@/lib/auth/viewer";
+import { servesLabel } from "@/lib/pricing";
+import { offerFor } from "@/lib/store";
 import { CONTENT } from "@/content/lessons";
 import { KITS } from "@/content/kits";
 import { Blueprint } from "./Blueprint";
@@ -22,7 +24,9 @@ const FLOW: { icon: "box" | "key" | "users" | "chart"; title: string; text: stri
 export default async function HomePage(props: PageProps<"/">) {
   const sp = await props.searchParams;
   const viewer = await getViewer();
-  const kits: CatalogKit[] = KITS.map((k) => ({
+  const offers = await Promise.all(KITS.map((k) => (k.status === "available" ? offerFor(null, k.slug).catch(() => null) : null)));
+  const kits: CatalogKit[] = KITS.map((k, i) => ({
+    serves: offers[i] ? servesLabel(offers[i]!.sku.serves, offers[i]!.sku.servesSize) : "One kit = one student",
     slug: k.slug,
     name: k.name,
     shortName: k.shortName,

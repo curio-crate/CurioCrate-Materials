@@ -25,6 +25,8 @@ export type CatalogKit = {
   ngss: string[];
   image: string | null;
   lessons: number;
+  /** "One kit = one student", from the product's setting in Studio. */
+  serves: string;
 };
 
 export function KitCatalog({ kits, signedIn, open: openSlug }: { kits: CatalogKit[]; signedIn: boolean; open?: string | null }) {
@@ -205,7 +207,7 @@ function KitDetail({ kit, signedIn, onClose }: { kit: CatalogKit; signedIn: bool
               <Link href="/demo" className="btn btn-lg">
                 Try the lab
               </Link>
-              <p className={styles.small}>One kit = one lab group. Pay by card or school purchase order.</p>
+              <p className={styles.small}>{kit.serves}. Pay by card or school purchase order.</p>
             </div>
           ) : (
             <p className={styles.small}>In development. Sign in and we&rsquo;ll tell you when it ships.</p>

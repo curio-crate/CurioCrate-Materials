@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { auditLog, entities, kitUnits, kits, organizations, priceBookPrices, priceBooks, programSchools, programs, quotes, skus, teachers } from "@/db/schema";
 import { stripeFor } from "./entity-stripe";
+import { dollars, priceOrder } from "./pricing";
 import { track } from "./events";
 import { sendEmail } from "./team/email";
 import { grantKitAccess } from "./entitlements";
@@ -14,23 +15,7 @@ import { grantKitAccess } from "./entitlements";
 export const QUOTE_VALID_DAYS = 30;
 export const SHIPPING_CENTS = 0; // [CONFIRM] pilot shipping is included
 
-/**
- * Prices a kit order. Free units come first (up to what the program has left for this school), the rest are paid at
- * the price book's unit price, and a program can cap paid units per school. Pure, so it's unit-tested.
- */
-export function priceOrder(input: { quantity: number; unitCents: number; freeLeft: number; paidCapLeft: number | null; taxBps?: number; shippingCents?: number }) {
-  const quantity = Math.max(0, Math.floor(input.quantity));
-  const freeUnits = Math.min(quantity, Math.max(0, input.freeLeft));
-  let paidUnits = quantity - freeUnits;
-  const capped = input.paidCapLeft !== null && paidUnits > input.paidCapLeft;
-  if (input.paidCapLeft !== null) paidUnits = Math.min(paidUnits, Math.max(0, input.paidCapLeft));
-  const subtotalCents = paidUnits * input.unitCents;
-  const taxCents = Math.round((subtotalCents * (input.taxBps ?? 0)) / 10_000);
-  const shippingCents = input.shippingCents ?? 0;
-  return { quantity: freeUnits + paidUnits, freeUnits, paidUnits, capped, unitCents: input.unitCents, subtotalCents, taxCents, shippingCents, totalCents: subtotalCents + taxCents + shippingCents };
-}
-
-export const dollars = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export { dollars, priceOrder };
 
 /** What a school can order for a kit right now: the seller, the price, its pilot allocation if it's in one. */
 export async function offerFor(orgId: string | null, kitSlug: string, now = new Date(), item: "kit" | "refill" = "kit") {
