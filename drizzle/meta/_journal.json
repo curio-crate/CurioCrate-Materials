@@ -92,6 +92,13 @@
       "when": 1794905480265,
       "tag": "0012_workspace_kits_curriculum_ops",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795710342522,
+      "tag": "0013_teacher_profiles",
+      "breakpoints": true
     }
   ]
 }

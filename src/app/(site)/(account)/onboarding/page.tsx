@@ -5,9 +5,11 @@ import { PageHead } from "@/components/ui/PageHead";
 import { safeNext } from "@/lib/auth/flow";
 import { requireTeacher } from "@/lib/auth/viewer";
 import { greetingName } from "@/lib/names";
+import { getProfile } from "@/lib/profiles";
 import { emailDomain, isPublicEmailDomain } from "@/lib/teachers";
 import styles from "../account.module.css";
 import { OnboardingForms } from "./OnboardingForms";
+import { WelcomeStep } from "./WelcomeStep";
 
 export const metadata: Metadata = { title: "Your school" };
 
@@ -17,16 +19,31 @@ export default async function OnboardingPage(props: PageProps<"/onboarding">) {
   const v = await requireTeacher(`/onboarding?next=${encodeURIComponent(next)}`);
   if (v.org) redirect(next);
   const domain = emailDomain(v.teacher.email);
+  const profile = await getProfile(v.teacher.id);
+  if (!profile)
+    return (
+      <div className="container">
+        <div className={styles.wide}>
+          <PageHead center size="h1" eyebrow={`Welcome, ${greetingName(v.teacher.name)} · Step 1 of 2`} title="I am a…" />
+          <WelcomeStep next={next} />
+          <p className={styles.later}>
+            <Link href="/" className="text-link">
+              Not now, back to the home page
+            </Link>
+          </p>
+        </div>
+      </div>
+    );
+  const where = profile.orgKind === "district" ? "district" : profile.orgKind === "afterschool" ? "program" : profile.orgKind === "other" ? "organization" : "school";
   return (
     <div className="container">
       <div className={styles.wide}>
         <PageHead
           center
           size="h1"
-          eyebrow={`Welcome, ${greetingName(v.teacher.name)}`}
-          title="Which school"
-          accent="do you teach at?"
-          lead="Your kits belong to your school, so colleagues share them."
+          eyebrow={`Welcome, ${greetingName(v.teacher.name)} · Step 2 of 2`}
+          title={`Which ${where}?`}
+          lead={`Your kits belong to your ${where}, so colleagues share them.`}
         />
         <OnboardingForms next={next} domain={isPublicEmailDomain(domain) ? null : domain} />
         <p className={styles.later}>
