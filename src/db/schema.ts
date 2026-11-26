@@ -1186,3 +1186,114 @@ export const teacherProfiles = pgTable("teacher_profiles", {
   createdAt: createdAt(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// =====================================================================================
+// Store and pilot (brief v2, Phase 1). All NEW tables beside the existing ones (DECISIONS D9). Money is integer cents.
+// Every quote records its seller entity when it is created; that never changes.
+// =====================================================================================
+
+/** Who sells and who signs: Connect Key Foundation (pilot) and the company (after separation). */
+export const entities = pgTable("entities", {
+  id: id(),
+  key: text("key").notNull(), // ckf | company
+  legalName: text("legal_name").notNull(),
+  displayName: text("display_name").notNull(),
+  address: text("address").notNull().default(""),
+  ein: text("ein").notNull().default(""),
+  taxStatus: text("tax_status").notNull(), // nonprofit | for_profit
+  supportEmail: text("support_email").notNull().default(""),
+  stripeKeyEnv: text("stripe_key_env").notNull().default(""), // name of the env var holding this entity's Stripe key
+  stripeWebhookEnv: text("stripe_webhook_env").notNull().default(""),
+  termsVersion: text("terms_version").notNull().default(""),
+  privacyVersion: text("privacy_version").notNull().default(""),
+  signerName: text("signer_name").notNull().default(""),
+  signerTitle: text("signer_title").notNull().default(""),
+  w9FileKey: text("w9_file_key"),
+  isDefault: boolean("is_default").notNull().default(false),
+  active: boolean("active").notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("entities_key_idx").on(t.key)]);
+
+export const priceBooks = pgTable("price_books", {
+  id: id(),
+  key: text("key").notNull(), // list | pilot-2027 | founding
+  name: text("name").notNull(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("price_books_key_idx").on(t.key)]);
+
+/** Something we sell: a kit, a refill or a subscription. */
+export const skus = pgTable("skus", {
+  id: id(),
+  key: text("key").notNull(), // LMN-KIT, LMN-REFILL
+  kind: text("kind").notNull(), // kit | refill | subscription
+  kitId: uuid("kit_id").references(() => kits.id, { onDelete: "set null" }),
+  name: text("name").notNull(),
+  unit: text("unit").notNull().default("kit"),
+  hazardNotes: text("hazard_notes").notNull().default(""),
+  sdsFileKey: text("sds_file_key"),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("skus_key_idx").on(t.key)]);
+
+export const priceBookPrices = pgTable("price_book_prices", {
+  priceBookId: uuid("price_book_id").notNull().references(() => priceBooks.id, { onDelete: "cascade" }),
+  skuId: uuid("sku_id").notNull().references(() => skus.id, { onDelete: "cascade" }),
+  unitCents: integer("unit_cents").notNull(),
+}, (t) => [uniqueIndex("price_book_prices_idx").on(t.priceBookId, t.skuId)]);
+
+/** A pilot or promotion: who sells, which prices, what each school gets free, and when ordering is open. */
+export const programs = pgTable("programs", {
+  id: id(),
+  key: text("key").notNull(),
+  name: text("name").notNull(),
+  entityId: uuid("entity_id").notNull().references(() => entities.id),
+  priceBookId: uuid("price_book_id").notNull().references(() => priceBooks.id),
+  skuId: uuid("sku_id").notNull().references(() => skus.id),
+  freePerSchool: integer("free_per_school").notNull().default(0),
+  maxPaidPerSchool: integer("max_paid_per_school").notNull().default(0),
+  planGrant: text("plan_grant"), // e.g. school
+  planUntil: timestamp("plan_until", { withTimezone: true }),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  orderOpensAt: timestamp("order_opens_at", { withTimezone: true }).notNull(),
+  orderClosesAt: timestamp("order_closes_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("programs_key_idx").on(t.key)]);
+
+/** A school in a program, with its invite code and its free allocation (and how much of it is used). */
+export const programSchools = pgTable("program_schools", {
+  programId: uuid("program_id").notNull().references(() => programs.id, { onDelete: "cascade" }),
+  orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  inviteCode: text("invite_code").notNull(),
+  freeUnits: integer("free_units").notNull(),
+  freeUsed: integer("free_used").notNull().default(0),
+  paidOrdered: integer("paid_ordered").notNull().default(0),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("program_schools_idx").on(t.programId, t.orgId), uniqueIndex("program_schools_invite_idx").on(t.inviteCode)]);
+
+/** A quote a school can raise a PO against. Lines are fixed once created; status moves forward only. */
+export const quotes = pgTable("quotes", {
+  id: id(),
+  number: text("number").notNull(),
+  entityId: uuid("entity_id").notNull().references(() => entities.id),
+  orgId: uuid("org_id").references(() => organizations.id, { onDelete: "set null" }),
+  programId: uuid("program_id").references(() => programs.id, { onDelete: "set null" }),
+  teacherId: uuid("teacher_id").references(() => teachers.id, { onDelete: "set null" }),
+  skuId: uuid("sku_id").notNull().references(() => skus.id),
+  quantity: integer("quantity").notNull(),
+  freeUnits: integer("free_units").notNull().default(0),
+  unitCents: integer("unit_cents").notNull(),
+  subtotalCents: integer("subtotal_cents").notNull(),
+  shippingCents: integer("shipping_cents").notNull().default(0),
+  taxCents: integer("tax_cents").notNull().default(0),
+  totalCents: integer("total_cents").notNull(),
+  payment: text("payment").notNull(), // po | card
+  status: text("status").notNull().default("sent"), // sent | po_received | approved | cancelled
+  validUntil: timestamp("valid_until", { withTimezone: true }).notNull(),
+  poNumber: text("po_number"),
+  poFileKey: text("po_file_key"),
+  approvedByAdminId: uuid("approved_by_admin_id"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("quotes_number_idx").on(t.number), index("quotes_org_idx").on(t.orgId)]);

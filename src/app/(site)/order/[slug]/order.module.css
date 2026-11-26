@@ -60,3 +60,66 @@
   margin: 0;
   font-size: 17px;
 }
+.pilot {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--sx-accent-soft);
+  color: var(--sx-heading);
+}
+.pilot span {
+  color: var(--sx-text);
+  font-size: 15px;
+}
+.total {
+  margin: 0;
+  font-size: 17px;
+  color: var(--sx-text);
+}
+.total b {
+  font-size: 22px;
+  color: var(--sx-heading);
+}
+.track {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: s;
+}
+.track li {
+  padding-top: 10px;
+  border-top: 4px solid var(--sx-border);
+  font-size: 13.5px;
+  color: var(--sx-muted);
+}
+.track li[data-done] {
+  border-color: var(--sx-success);
+  color: var(--sx-heading);
+  font-weight: 600;
+}
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+.facts dt {
+  color: var(--sx-muted);
+}
+.facts dd {
+  margin: 0;
+  color: var(--sx-heading);
+}
+.po {
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--sx-border);
+}
+.step {
+  margin: 0;
+}

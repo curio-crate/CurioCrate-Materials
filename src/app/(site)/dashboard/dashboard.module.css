@@ -666,3 +666,21 @@ li[data-on] .kitDot {
   background: var(--sx-success);
   color: #fff;
 }
+
+.accessActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.quotes {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--sx-border);
+  list-style: none;
+  font-size: 14px;
+  color: var(--sx-text);
+}

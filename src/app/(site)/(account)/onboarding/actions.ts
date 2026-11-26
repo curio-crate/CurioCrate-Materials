@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { FormState } from "@/components/ui/FormMessage";
 import { safeNext } from "@/lib/auth/flow";
@@ -22,6 +23,7 @@ export async function createSchoolAction(_: FormState, form: FormData): Promise<
     claimDomain: form.get("claimDomain") === "on",
   });
   await acceptTeacherTerms(v.teacher.id);
+  revalidatePath("/", "layout"); // the header (in the layout) now knows the teacher has a school
   redirect(safeNext(String(form.get("next") ?? "")));
 }
 
@@ -32,6 +34,7 @@ export async function joinSchoolAction(_: FormState, form: FormData): Promise<Fo
   const r = await joinSchoolWithCode(v.teacher.id, String(form.get("code") ?? ""));
   if (!r.ok) return { error: r.error };
   await acceptTeacherTerms(v.teacher.id);
+  revalidatePath("/", "layout"); // the header (in the layout) now knows the teacher has a school
   redirect(safeNext(String(form.get("next") ?? "")));
 }
 

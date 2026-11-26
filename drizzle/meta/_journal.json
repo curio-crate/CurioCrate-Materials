@@ -99,6 +99,13 @@
       "when": 1795710342522,
       "tag": "0013_teacher_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795715422250,
+      "tag": "0014_store_and_pilot",
+      "breakpoints": true
     }
   ]
 }

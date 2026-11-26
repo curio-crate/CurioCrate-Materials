@@ -18,3 +18,18 @@
 1. Update the lesson text already in the live database to the new Luminol lessons? (It edits existing lesson rows,
    not student data. A backup is taken first.)
 2. Pilot facts in the brief's §0 (district email domain, CKF legal details, signer).
+
+## 2026-11-26 · Phase 1 (part 1), on branch `phase-1`, waiting for migration approval
+**Built**
+- Sellers (`entities`: CKF active and default, the company as a placeholder), `price_books`, `skus`, `programs`
+  ("ABC Unified Luminol Pilot 2027": 33 free per school, up to 67 more at $4.50, orders Jan 4 – Mar 31),
+  `program_schools` (invite code, free used, paid ordered) and `quotes`. Migration 0014: seven new tables only.
+- Teachers: "Order kits for <school>" on home → quantity (capped to what the pilot allows, free kits first) →
+  quote from the right seller with a PDF (seller's legal name, EIN, signer, net 30, 30-day validity) → PO number
+  and file upload → status track. Quotes show on the teacher home.
+- Studio: "Quotes and POs" (approve; the kit is attached to the whole school, no codes) and "Pilot" (add schools,
+  see free/paid counts and invite codes).
+- Fix: the header knew about a new school only after a reload.
+
+**Next in Phase 1**: card checkout on the seller's own Stripe account, invoices from Stripe, pilot invite links
+and auto-join by district email domain, pilot welcome page, kit units and code batches, legal pages per entity.

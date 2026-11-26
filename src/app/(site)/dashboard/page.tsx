@@ -13,6 +13,7 @@ import { MAX_CLASSES_PER_TEACHER } from "@/lib/class-limits";
 import { assignedCounts, classesFor, finishedThisWeek } from "@/lib/classes";
 import { PLANS } from "@/lib/plans";
 import { manageableSubscriptions } from "@/lib/subscriptions";
+import { dollars, quotesForOrg } from "@/lib/store";
 import {
   contentHref,
   isShipped,
@@ -48,7 +49,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     db(),
   ]);
   const ids = myClasses.map((r) => r.c.id);
-  const subs = await manageableSubscriptions(v);
+  const [subs, myQuotes] = await Promise.all([manageableSubscriptions(v), quotesForOrg(v.org.id)]);
   const [[{ n: colleagues }], counts, finished, kitItems] = await Promise.all([
     d.select({ n: count() }).from(teachers).where(eq(teachers.orgId, v.org.id)),
     assignedCounts(ids),
@@ -157,6 +158,8 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
         planName={access.grants.subscription ? (PLANS.find((p) => p.id === subs[0]?.plan)?.name ?? "Paid") + " plan" : "Free plan"}
         planEnds={access.grants.subscriptionEndsAt}
         kits={kits.map((k) => ({ slug: k.slug, name: k.shortName, on: owns(k.id), available: k.status === "available" }))}
+        school={v.org.name}
+        quotes={myQuotes.slice(0, 3).map((q) => ({ id: q.id, number: q.number, total: dollars(q.totalCents), qty: q.quantity, status: q.status }))}
       />
       <div className={styles.sections}>
         {!setupDone && (
@@ -322,7 +325,9 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
 }
 
 /** What this teacher has: their plan, and which kits are activated. Always at the top of home. */
-function AccessStrip({ planName, planEnds, kits }: { planName: string; planEnds: Date | null; kits: { slug: string; name: string; on: boolean; available: boolean }[] }) {
+const QUOTE_STATUS: Record<string, string> = { sent: "Quote ready", po_received: "PO sent", approved: "Approved", cancelled: "Cancelled" };
+
+function AccessStrip({ planName, planEnds, kits, school, quotes }: { planName: string; planEnds: Date | null; kits: { slug: string; name: string; on: boolean; available: boolean }[]; school: string; quotes: { id: string; number: string; total: string; qty: number; status: string }[] }) {
   return (
     <section className={styles.access} aria-label="Your plan and kits">
       <div className={styles.accessPlan}>
@@ -348,9 +353,26 @@ function AccessStrip({ planName, planEnds, kits }: { planName: string; planEnds:
             </li>
           ))}
         </ul>
-        <Link href="/redeem" className="btn btn-sm">
-          Activate a kit
-        </Link>
+        <span className={styles.accessActions}>
+          <Link href="/order/luminol" className="btn btn-sm btn-solid">
+            Order kits for {school}
+          </Link>
+          <Link href="/redeem" className="btn btn-sm">
+            Activate a kit
+          </Link>
+        </span>
+        {quotes.length > 0 && (
+          <ul className={styles.quotes}>
+            {quotes.map((q) => (
+              <li key={q.id}>
+                <Link href={`/quotes/${q.id}`} className="text-link">
+                  {q.number}
+                </Link>{" "}
+                · {q.qty} kits · {q.total} · <b>{QUOTE_STATUS[q.status] ?? q.status}</b>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   );
