@@ -11,6 +11,8 @@ import { teachers } from "@/db/schema";
 import { requireSchool } from "@/lib/auth/viewer";
 import { MAX_CLASSES_PER_TEACHER } from "@/lib/class-limits";
 import { assignedCounts, classesFor, finishedThisWeek } from "@/lib/classes";
+import { PLANS } from "@/lib/plans";
+import { manageableSubscriptions } from "@/lib/subscriptions";
 import {
   contentHref,
   isShipped,
@@ -46,6 +48,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     db(),
   ]);
   const ids = myClasses.map((r) => r.c.id);
+  const subs = await manageableSubscriptions(v);
   const [[{ n: colleagues }], counts, finished, kitItems] = await Promise.all([
     d.select({ n: count() }).from(teachers).where(eq(teachers.orgId, v.org.id)),
     assignedCounts(ids),
@@ -150,6 +153,11 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
       )}
       <SchoolMembers v={v} />
 
+      <AccessStrip
+        planName={access.grants.subscription ? (PLANS.find((p) => p.id === subs[0]?.plan)?.name ?? "Paid") + " plan" : "Free plan"}
+        planEnds={access.grants.subscriptionEndsAt}
+        kits={kits.map((k) => ({ slug: k.slug, name: k.shortName, on: owns(k.id), available: k.status === "available" }))}
+      />
       <div className={styles.sections}>
         {!setupDone && (
           <Checklist title="Get your first class running" steps={steps} />
@@ -246,7 +254,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
           <section aria-labelledby="kits-title">
             <div className={styles.sectionHead}>
               <h2 id="kits-title" className="h3">
-                Your kits
+                Lessons by kit
               </h2>
               <Link href="/redeem" className="text-link">
                 <Icon name="key" size={14} /> Activate a kit
@@ -310,5 +318,40 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
         </section>
       </div>
     </div>
+  );
+}
+
+/** What this teacher has: their plan, and which kits are activated. Always at the top of home. */
+function AccessStrip({ planName, planEnds, kits }: { planName: string; planEnds: Date | null; kits: { slug: string; name: string; on: boolean; available: boolean }[] }) {
+  return (
+    <section className={styles.access} aria-label="Your plan and kits">
+      <div className={styles.accessPlan}>
+        <span className={styles.accessLabel}>Your plan</span>
+        <b>{planName}</b>
+        <span className={styles.accessSub}>{planEnds ? `Until ${planEnds.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}` : "Kit lessons are always free"}</span>
+        <Link href="/plans" className="text-link">
+          {planEnds ? "Manage" : "See plans"}
+        </Link>
+      </div>
+      <div className={styles.accessKits}>
+        <span className={styles.accessLabel}>Your kits</span>
+        <ul>
+          {kits.map((k) => (
+            <li key={k.slug} data-on={k.on || undefined}>
+              <span className={styles.kitDot} aria-hidden="true">
+                {k.on ? <Icon name="check" size={14} /> : <Icon name="lock" size={13} />}
+              </span>
+              <span>
+                <b>{k.name}</b>
+                <small>{k.on ? "Activated" : k.available ? "Not activated" : "Coming soon"}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <Link href="/redeem" className="btn btn-sm">
+          Activate a kit
+        </Link>
+      </div>
+    </section>
   );
 }
