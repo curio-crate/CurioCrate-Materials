@@ -6,6 +6,7 @@ import { safeNext } from "@/lib/auth/flow";
 import { requireTeacher } from "@/lib/auth/viewer";
 import { greetingName } from "@/lib/names";
 import { getProfile } from "@/lib/profiles";
+import { pilotSchoolsForEmail } from "@/lib/pilot";
 import { emailDomain, isPublicEmailDomain } from "@/lib/teachers";
 import styles from "../account.module.css";
 import { OnboardingForms } from "./OnboardingForms";
@@ -34,6 +35,7 @@ export default async function OnboardingPage(props: PageProps<"/onboarding">) {
         </div>
       </div>
     );
+  const pilotSchools = await pilotSchoolsForEmail(v.teacher.email);
   const where = profile.orgKind === "district" ? "district" : profile.orgKind === "afterschool" ? "program" : profile.orgKind === "other" ? "organization" : "school";
   return (
     <div className="container">
@@ -45,6 +47,19 @@ export default async function OnboardingPage(props: PageProps<"/onboarding">) {
           title={`Which ${where}?`}
           lead={`Your kits belong to your ${where}, so colleagues share them.`}
         />
+        {pilotSchools.length > 0 && (
+          <div className={styles.pilotPick}>
+            <p className="eyebrow">{pilotSchools[0].program}</p>
+            <p>Your district is in the pilot. Tap your school:</p>
+            <div className={styles.pilotList}>
+              {pilotSchools.map((p) => (
+                <Link key={p.code} href={`/pilot/${p.code}`} className="btn btn-lg">
+                  {p.name}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
         <OnboardingForms next={next} domain={isPublicEmailDomain(domain) ? null : domain} />
         <p className={styles.later}>
           <Link href="/" className="text-link">

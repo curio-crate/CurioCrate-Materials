@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/auth/viewer";
 import { listPrograms, schoolsNotIn } from "@/lib/pilot";
 import styles from "../admin.module.css";
 import { Notice } from "../Notice";
-import { addSchoolAction } from "./actions";
+import { addSchoolAction, setDomainAction } from "./actions";
 
 export const metadata = { title: "Pilot" };
 
@@ -31,7 +31,7 @@ export default async function PilotPage(props: PageProps<"/admin/pilot">) {
                   <th scope="col">School</th>
                   <th scope="col">Free used</th>
                   <th scope="col">Paid ordered</th>
-                  <th scope="col">Invite code</th>
+                  <th scope="col">Invite link</th>
                 </tr>
               </thead>
               <tbody>
@@ -45,7 +45,7 @@ export default async function PilotPage(props: PageProps<"/admin/pilot">) {
                       {ps.paidOrdered} / {p.maxPaidPerSchool}
                     </td>
                     <td>
-                      <code>{ps.inviteCode}</code>
+                      <code>{`${process.env.APP_URL ?? "https://materials.curiocrate.org"}/pilot/${ps.inviteCode}`}</code>
                     </td>
                   </tr>
                 ))}
@@ -59,6 +59,15 @@ export default async function PilotPage(props: PageProps<"/admin/pilot">) {
               </tbody>
             </table>
           </div>
+          <form action={setDomainAction} style={{ display: "flex", gap: 8, margin: "12px 0", flexWrap: "wrap", alignItems: "center" }}>
+            <input type="hidden" name="program" value={p.id} />
+            <label htmlFor={`dom-${p.id}`}>District email domain</label>
+            <input id={`dom-${p.id}`} name="domain" defaultValue={p.emailDomain ?? ""} placeholder="abcusd.us" className="input" style={{ maxWidth: 220 }} />
+            <SubmitButton className="btn" pendingText="Saving…">
+              Save
+            </SubmitButton>
+            <span className="muted">Teachers signing in from this domain pick their pilot school in one tap.</span>
+          </form>
           {options[i].length > 0 && (
             <form action={addSchoolAction} style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
               <input type="hidden" name="program" value={p.id} />

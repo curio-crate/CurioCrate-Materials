@@ -33,3 +33,13 @@
 
 **Next in Phase 1**: card checkout on the seller's own Stripe account, invoices from Stripe, pilot invite links
 and auto-join by district email domain, pilot welcome page, kit units and code batches, legal pages per entity.
+
+## 2026-11-26 · Phase 1 (part 2)
+- Pilot schools own the Luminol kit and get the School plan (until the program's plan date) the moment staff add
+  them in Studio: no codes for pilot teachers.
+- Invite links (`/pilot/<code>`): one tap joins the school, active straight away. Teachers at another school are
+  refused, not moved.
+- District email domain per program (Studio → Pilot): teachers from that domain pick their pilot school in one tap
+  during setup.
+- Pilot welcome on the teacher home: free kits left, unit ready, "Create your first class" or "Order more kits".
+- Migration 0015: `programs.email_domain` (column on a table this brief created).

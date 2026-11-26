@@ -61,8 +61,9 @@ describe("the pilot store", () => {
     expect(await attachPo(q.id, t.orgId!, "PO-2027-114", null)).toMatchObject({ status: "po_received", poNumber: "PO-2027-114" });
 
     const colleague = await addColleague(t.orgId!, { approve: true });
+    // pilot schools own the kit from enrolment, so colleagues already have it
     const kitBefore = await activeGrants({ kind: "teacher", teacherId: colleague.id, orgId: t.orgId });
-    expect(kitBefore.kitIds.size).toBe(0);
+    expect(kitBefore.kitIds.size).toBe(1);
     expect(await approveQuote(admin, q.id)).toMatchObject({ status: "approved" });
     const kitAfter = await activeGrants({ kind: "teacher", teacherId: colleague.id, orgId: t.orgId });
     expect(kitAfter.kitIds.size).toBe(1);

@@ -1252,6 +1252,8 @@ export const programs = pgTable("programs", {
   freePerSchool: integer("free_per_school").notNull().default(0),
   maxPaidPerSchool: integer("max_paid_per_school").notNull().default(0),
   planGrant: text("plan_grant"), // e.g. school
+  // Teachers signing in with this email domain see the program's schools to join (e.g. abcusd.us). [CONFIRM]
+  emailDomain: text("email_domain"),
   planUntil: timestamp("plan_until", { withTimezone: true }),
   startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
   endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),

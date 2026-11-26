@@ -684,3 +684,19 @@ li[data-on] .kitDot {
   font-size: 14px;
   color: var(--sx-text);
 }
+
+.pilot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 16px;
+  padding: 20px 22px;
+  border-radius: var(--sx-r-lg);
+  background: linear-gradient(120deg, var(--sx-accent-soft), var(--sx-surface));
+  border: 1px solid var(--sx-accent);
+}
+.pilot h2 {
+  margin: 4px 0 0;
+}

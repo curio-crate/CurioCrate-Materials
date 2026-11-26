@@ -14,6 +14,7 @@ import { assignedCounts, classesFor, finishedThisWeek } from "@/lib/classes";
 import { PLANS } from "@/lib/plans";
 import { manageableSubscriptions } from "@/lib/subscriptions";
 import { dollars, quotesForOrg } from "@/lib/store";
+import { pilotForOrg } from "@/lib/pilot";
 import {
   contentHref,
   isShipped,
@@ -49,7 +50,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     db(),
   ]);
   const ids = myClasses.map((r) => r.c.id);
-  const [subs, myQuotes] = await Promise.all([manageableSubscriptions(v), quotesForOrg(v.org.id)]);
+  const [subs, myQuotes, pilot] = await Promise.all([manageableSubscriptions(v), quotesForOrg(v.org.id), pilotForOrg(v.org.id)]);
   const [[{ n: colleagues }], counts, finished, kitItems] = await Promise.all([
     d.select({ n: count() }).from(teachers).where(eq(teachers.orgId, v.org.id)),
     assignedCounts(ids),
@@ -154,6 +155,25 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
       )}
       <SchoolMembers v={v} />
 
+      {pilot && (
+        <section className={styles.pilot} aria-label="Your pilot">
+          <div>
+            <p className="eyebrow">{pilot.program.name}</p>
+            <h2 className="h3">
+              {pilot.school.freeUnits - pilot.school.freeUsed} free Luminol kits for {v.org.name}. The Luminol unit is ready.
+            </h2>
+          </div>
+          {myClasses.length === 0 ? (
+            <Link href="/classes#new" className="btn btn-solid btn-lg">
+              Create your first class
+            </Link>
+          ) : (
+            <Link href="/order/luminol" className="btn btn-lg">
+              Order more kits
+            </Link>
+          )}
+        </section>
+      )}
       <AccessStrip
         planName={access.grants.subscription ? (PLANS.find((p) => p.id === subs[0]?.plan)?.name ?? "Paid") + " plan" : "Free plan"}
         planEnds={access.grants.subscriptionEndsAt}

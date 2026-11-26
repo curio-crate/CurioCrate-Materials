@@ -219,3 +219,21 @@
   font-weight: 600;
   color: var(--sx-heading);
 }
+
+.pilotPick {
+  display: grid;
+  gap: 8px;
+  max-width: 560px;
+  margin: 0 auto 24px;
+  padding: 18px;
+  border-radius: var(--sx-r-lg);
+  background: var(--sx-accent-soft);
+  text-align: center;
+}
+.pilotPick p {
+  margin: 0;
+}
+.pilotList {
+  display: grid;
+  gap: 8px;
+}
