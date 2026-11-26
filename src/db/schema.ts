@@ -1168,3 +1168,21 @@ export const contentReviews = pgTable(
   },
   (t) => [index("content_reviews_content_idx").on(t.contentId, t.createdAt)],
 );
+
+/**
+ * Who a signed-in adult is, from the sign-up personalization page: their role and what kind of organization they're
+ * with. A NEW table beside `teachers` (DECISIONS D9: existing tables are never altered). No student data.
+ */
+export const teacherProfiles = pgTable("teacher_profiles", {
+  teacherId: uuid("teacher_id")
+    .primaryKey()
+    .references(() => teachers.id, { onDelete: "cascade" }),
+  // teacher | principal | district | afterschool | other
+  role: text("role").notNull(),
+  // school | district | afterschool | other
+  orgKind: text("org_kind").notNull(),
+  // free text, only when orgKind is afterschool or other (a school or district comes from the onboarding step)
+  orgName: text("org_name"),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

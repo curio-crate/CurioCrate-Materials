@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { FormState } from "@/components/ui/FormMessage";
 import { safeNext } from "@/lib/auth/flow";
 import { getViewer } from "@/lib/auth/viewer";
+import { isRole, saveProfile } from "@/lib/profiles";
 import { acceptTeacherTerms, createSchoolForTeacher, joinSchoolWithCode } from "@/lib/teachers";
 
 const TERMS_ERROR = { error: "Please agree to the Terms of Use and Privacy Policy." };
@@ -32,4 +33,16 @@ export async function joinSchoolAction(_: FormState, form: FormData): Promise<Fo
   if (!r.ok) return { error: r.error };
   await acceptTeacherTerms(v.teacher.id);
   redirect(safeNext(String(form.get("next") ?? "")));
+}
+
+/** Step 1 of sign-up: who you are. Then the page moves on to your school, district or program. */
+export async function saveProfileAction(_: FormState, form: FormData): Promise<FormState> {
+  const v = await getViewer();
+  if (!v) redirect("/signin");
+  const role = String(form.get("role") ?? "");
+  if (!isRole(role)) return { error: "Choose what describes you best." };
+  const orgName = String(form.get("orgName") ?? "");
+  if ((role === "afterschool" || role === "other") && orgName.trim().length < 2) return { error: "Type the name of your program or organization." };
+  await saveProfile(v.teacher.id, role, orgName);
+  redirect(`/onboarding?next=${encodeURIComponent(safeNext(String(form.get("next") ?? "")))}`);
 }
