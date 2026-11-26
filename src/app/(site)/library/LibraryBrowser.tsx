@@ -90,7 +90,7 @@ export function LibraryBrowser({ items, kits, initialQuery, initialKit }: { item
             <input ref={box} id="lib-q" className={`input ${styles.searchInput}`} type="search" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" aria-describedby="lib-q-hint" />
           </div>
           <span className="hint" id="lib-q-hint">
-            For example: dilution, circuits, MS-PS1-2. Press / to jump here.
+            For example: luminol, circuits, MS-PS1-2. Press / to jump here.
           </span>
         </div>
         <div className="sx-filters-row">

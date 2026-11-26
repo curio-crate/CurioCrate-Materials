@@ -52,7 +52,7 @@ export function OnboardingForms({ next, domain }: { next: string; domain: string
           <label className="label" htmlFor="school-name">
             School name
           </label>
-          <input id="school-name" name="name" className="input" required autoComplete="organization" placeholder="Cerritos Middle School" />
+          <input id="school-name" name="name" className="input" required autoComplete="organization" placeholder="e.g. Lincoln Middle School" />
         </div>
         <div className={styles.fieldRow}>
           <div className="field">

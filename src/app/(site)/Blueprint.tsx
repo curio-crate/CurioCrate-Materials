@@ -33,8 +33,8 @@ function Thing({ n }: { n: number }) {
       <div className={styles.thing}>
         <ul className={styles.miniList}>
           {[
-            { t: "Predict: how faint can a glow get?", m: "Lesson · 35 min", on: true, icon: "instructions" },
-            { t: "Find your limit", m: "Online lab · 20 min", on: true, icon: "lab" },
+            { t: "Predict: which swabs glow?", m: "Lesson · 35 min", on: true, icon: "instructions" },
+            { t: "Screen the six wells", m: "Online lab · 20 min", on: true, icon: "lab" },
             { t: "Why luminol glows", m: "Video · 6 min", on: false, icon: "video" },
           ].map((r) => (
             <li key={r.t} data-cap="lum">
@@ -72,7 +72,7 @@ function Thing({ n }: { n: number }) {
           <tr>
             <th scope="col">Student</th>
             <th scope="col">Predict</th>
-            <th scope="col">Find your limit</th>
+            <th scope="col">Six-well screen</th>
           </tr>
         </thead>
         <tbody>
