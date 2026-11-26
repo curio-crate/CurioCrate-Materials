@@ -1375,3 +1375,14 @@ export const rateLimits = pgTable("rate_limits", {
   windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
   hits: integer("hits").notNull().default(0),
 });
+
+/** Studio staff two-step sign-in (TOTP authenticator app). The secret is encrypted; a used code can't be reused. */
+export const adminMfa = pgTable("admin_mfa", {
+  adminId: uuid("admin_id")
+    .primaryKey()
+    .references(() => adminUsers.id, { onDelete: "cascade" }),
+  secretEnc: text("secret_enc").notNull(),
+  enabledAt: timestamp("enabled_at", { withTimezone: true }),
+  lastStep: integer("last_step").notNull().default(0),
+  createdAt: createdAt(),
+});

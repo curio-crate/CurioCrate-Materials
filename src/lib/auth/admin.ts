@@ -1,11 +1,12 @@
 import "server-only";
+import { newSecret, openSecret, otpauthUri, sealSecret, verifyCode } from "./totp";
 import { and, count, eq, gt, ne, or } from "drizzle-orm";
 import { randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { db } from "@/db";
-import { adminSessions, adminUsers, auditLog } from "@/db/schema";
+import { adminMfa, adminSessions, adminUsers, auditLog } from "@/db/schema";
 import { randomToken, sha256, signToken, verifyToken } from "../crypto";
 import { joinDefaultChannels } from "../team/channels";
 import { adminIds, notify, notifyAdminsOfRisk } from "../team/notify";
@@ -82,7 +83,7 @@ export async function ensureBootstrapAdmin() {
 // Best-effort per-IP limiter on top of the per-account lockout stored in the database.
 const ipFails = new Map<string, { n: number; until: number }>();
 
-export async function adminLogin(username: string, password: string, clientKey: string) {
+export async function adminLogin(username: string, password: string, clientKey: string, code?: string) {
   const ip = ipFails.get(clientKey);
   if (ip && ip.until > Date.now()) return { ok: false as const, error: "Too many attempts. Try again in 15 minutes." };
   const boot = await ensureBootstrapAdmin();
@@ -112,6 +113,18 @@ export async function adminLogin(username: string, password: string, clientKey: 
       else if (fails === 3) await notifyAdminsOfRisk(`Wrong passwords for ${user.name}`, `3 wrong passwords in a row for ${user.username}. If it wasn't them, someone may be guessing.`);
     } else await notifyAdminsOfRisk(`Disabled account tried to sign in: ${user.name}`, `${user.username} entered the right password, but the account is disabled.`);
     return { ok: false as const, error: good ? "This Studio account is disabled." : "Wrong username or password." };
+  }
+  // Two-step sign-in, once the person has set it up: the 6-digit code from their authenticator app, used once.
+  const [mfa] = await d.select().from(adminMfa).where(eq(adminMfa.adminId, user.id));
+  if (mfa?.enabledAt) {
+    if (!code?.trim()) return { ok: false as const, needCode: true as const, error: "Enter the 6-digit code from your authenticator app." };
+    const step = verifyCode(openSecret(mfa.secretEnc), code);
+    if (step === null || step <= mfa.lastStep) {
+      failIp();
+      await d.insert(auditLog).values({ actorEmail: user.username, action: "admin.mfa_failed", targetType: "admin", targetId: user.id, details: {} });
+      return { ok: false as const, needCode: true as const, error: "That code didn't work. Use the newest one." };
+    }
+    await d.update(adminMfa).set({ lastStep: step }).where(eq(adminMfa.adminId, user.id));
   }
   ipFails.delete(clientKey);
   const sid = randomToken();
@@ -240,4 +253,44 @@ export async function usesDevPassword(adminId: string) {
   const d = await db();
   const [u] = await d.select({ h: adminUsers.passwordHash }).from(adminUsers).where(eq(adminUsers.id, adminId));
   return u?.h === DEV_HASH;
+}
+
+
+// ---------- Two-step sign-in setup ----------
+
+export async function mfaStatus(adminId: string) {
+  const d = await db();
+  const [row] = await d.select().from(adminMfa).where(eq(adminMfa.adminId, adminId));
+  return { enabled: !!row?.enabledAt };
+}
+
+/** Starts (or restarts) setup: a new secret, not active until a code from the app confirms it. */
+export async function startMfaSetup(adminId: string, username: string) {
+  const secret = newSecret();
+  const d = await db();
+  const [row] = await d.select().from(adminMfa).where(eq(adminMfa.adminId, adminId));
+  if (row?.enabledAt) return null;
+  await d.insert(adminMfa).values({ adminId, secretEnc: sealSecret(secret) }).onConflictDoUpdate({ target: adminMfa.adminId, set: { secretEnc: sealSecret(secret), enabledAt: null, lastStep: 0 } });
+  return { secret, uri: otpauthUri(secret, username) };
+}
+
+export async function confirmMfa(adminId: string, code: string) {
+  const d = await db();
+  const [row] = await d.select().from(adminMfa).where(eq(adminMfa.adminId, adminId));
+  if (!row || row.enabledAt) return false;
+  const step = verifyCode(openSecret(row.secretEnc), code);
+  if (step === null) return false;
+  await d.update(adminMfa).set({ enabledAt: new Date(), lastStep: step }).where(eq(adminMfa.adminId, adminId));
+  await d.insert(auditLog).values({ actorAdminId: adminId, action: "admin.mfa_enabled", targetType: "admin", targetId: adminId, details: {} });
+  return true;
+}
+
+/** Turning it off needs the current password. */
+export async function disableMfa(adminId: string, password: string) {
+  const d = await db();
+  const [u] = await d.select().from(adminUsers).where(eq(adminUsers.id, adminId));
+  if (!u || !(await verifyPassword(password, u.passwordHash))) return false;
+  await d.delete(adminMfa).where(eq(adminMfa.adminId, adminId));
+  await d.insert(auditLog).values({ actorAdminId: adminId, action: "admin.mfa_disabled", targetType: "admin", targetId: adminId, details: {} });
+  return true;
 }

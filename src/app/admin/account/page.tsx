@@ -1,6 +1,7 @@
 import { getCompanyAdmin, MIN_PASSWORD, usesDevPassword } from "@/lib/auth/admin";
 import { ROLE_BLURB, ROLE_LABEL } from "@/lib/auth/roles";
 import { requireAdmin } from "@/lib/auth/viewer";
+import { MfaSection } from "./MfaSection";
 import { Notice } from "../Notice";
 import { StudioHead } from "../StudioHead";
 import { changeOwnPasswordAction } from "../team/actions";
@@ -71,6 +72,7 @@ export default async function MyAccount(props: PageProps<"/admin/account">) {
           <button className="btn btn-solid">Change password</button>
         </div>
       </form>
+      <MfaSection adminId={actor.adminId} username={actor.email} setup={(await props.searchParams).mfa === "setup"} />
     </>
   );
 }

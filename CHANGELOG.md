@@ -105,3 +105,6 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
   were promised as if always on).
 - Microsoft sign-in (school and work accounts) behind `MICROSOFT_SIGNIN=1` plus `MICROSOFT_CLIENT_ID` and
   `MICROSOFT_CLIENT_SECRET` (register the redirect `https://materials.curiocrate.org/api/auth/microsoft/callback`).
+- Studio two-step sign-in (authenticator app codes, RFC 6238): set up on Studio → My account; after that the
+  6-digit code is required at sign-in, and a used code can't be reused. The secret is stored encrypted. Turning
+  it off needs the password. Migration 0020: new table `admin_mfa`.

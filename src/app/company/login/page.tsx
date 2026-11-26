@@ -49,6 +49,12 @@ export default async function CompanyLogin(props: PageProps<"/company/login">) {
               </label>
               <input id="password" name="password" type="password" className="input" required autoComplete="current-password" />
             </div>
+            <div className="field">
+              <label className="label" htmlFor="code">
+                Authenticator code <span className="muted">(if you set one up)</span>
+              </label>
+              <input id="code" name="code" className="input" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} />
+            </div>
             <button type="submit" className="btn btn-solid btn-lg">
               Sign in to Studio
             </button>
