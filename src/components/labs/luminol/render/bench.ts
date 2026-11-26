@@ -642,30 +642,80 @@ function coat() {
   return g;
 }
 
-/** The blackout sleeve: a soft black fabric tube with a rolled rim and a viewing opening on top. */
-function sleeve() {
+/**
+ * The blackout box: black card that folds up into an open-sided box. Flat, it lies on the bench; assembled, it stands
+ * around a beaker with its front open towards you, so you look straight in at the beaker in the dark.
+ */
+function darkBox(assembled: boolean) {
   const g = new THREE.Group();
-  const cloth = new THREE.MeshPhysicalMaterial({ color: "#060707", roughness: 0.9, sheen: 0.6, sheenColor: new THREE.Color("#1a2224"), sheenRoughness: 0.7, envMapIntensity: 0.3 });
-  const prof = [v2(0.04, 0), v2(0.043, 0.01), v2(0.041, 0.05), v2(0.045, 0.09), v2(0.04, 0.115), v2(0.03, 0.125)];
-  const body = mesh(new THREE.LatheGeometry(prof, 64), cloth);
-  body.material = cloth.clone();
-  (body.material as THREE.MeshPhysicalMaterial).side = THREE.DoubleSide;
-  g.add(body);
-  const rim = mesh(new THREE.TorusGeometry(0.031, 0.006, 16, 64), cloth);
-  rim.rotation.x = Math.PI / 2;
-  rim.position.y = 0.125;
-  g.add(rim);
-  // folds
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2 + 0.2;
-    const fold = mesh(new THREE.CapsuleGeometry(0.004, 0.07, 4, 8), cloth);
-    fold.position.set(Math.cos(a) * 0.041, 0.055, Math.sin(a) * 0.041);
-    fold.rotation.z = Math.cos(a) * 0.08;
-    g.add(fold);
+  const card = new THREE.MeshPhysicalMaterial({ color: "#0b0d0e", roughness: 0.85, sheen: 0.3, sheenColor: new THREE.Color("#2a3133"), envMapIntensity: 0.4 });
+  const inside = new THREE.MeshStandardMaterial({ color: "#020303", roughness: 1, envMapIntensity: 0 });
+  const printTex = label(1200, 300, "#0b0d0e", [{ text: "DARK BOX · LMN-2026", size: 120, weight: 800, color: "#e9f2ee", font: "mono", align: "center" }], { pad: 40 });
+  const T = 0.003;
+  if (!assembled) {
+    // flat pack: the unfolded net, fold lines printed in white
+    const net = canvas(1024, 1024, (c) => {
+      c.fillStyle = "#0b0d0e";
+      c.fillRect(0, 0, 1024, 1024);
+      c.strokeStyle = "rgba(233,242,238,0.7)";
+      c.lineWidth = 6;
+      c.setLineDash([22, 16]);
+      for (const x of [300, 724]) {
+        c.beginPath();
+        c.moveTo(x, 0);
+        c.lineTo(x, 1024);
+        c.stroke();
+      }
+      for (const y of [300, 724]) {
+        c.beginPath();
+        c.moveTo(0, y);
+        c.lineTo(1024, y);
+        c.stroke();
+      }
+      c.setLineDash([]);
+      text(c, [{ text: "DARK BOX", size: 96, weight: 800, color: "#e9f2ee", font: "mono", align: "center", gap: 10 }, { text: "FOLD · STAND · LOOK IN", size: 44, weight: 700, color: "#9fd2cc", font: "mono", align: "center" }], 300, 430, 424);
+    });
+    const flat = mesh(new THREE.BoxGeometry(0.2, T, 0.2), [card, card, new THREE.MeshStandardMaterial({ map: net, roughness: 0.85 }), card, card, card] as unknown as THREE.Material);
+    flat.position.y = T / 2;
+    flat.rotation.y = 0.25;
+    g.add(flat);
+    return g;
   }
-  const tagTex = label(800, 200, "#0d0f10", [{ text: "BLACKOUT SLEEVE", size: 92, weight: 800, color: "#e9f2ee", font: "mono", align: "center" }], { pad: 30 });
-  const tag = mesh(new THREE.PlaneGeometry(0.05, 0.0125), new THREE.MeshStandardMaterial({ map: tagTex, roughness: 0.8 }), false);
-  tag.position.set(0, 0.085, 0.0455);
+  const Wd = 0.16,
+    Ht = 0.14,
+    Dp = 0.15;
+  const wall = (w: number, h: number, d: number, x: number, y: number, z: number) => {
+    const m = mesh(new THREE.BoxGeometry(w, h, d), [card, card, card, card, inside, card] as unknown as THREE.Material);
+    m.position.set(x, y, z);
+    g.add(m);
+    return m;
+  };
+  wall(Wd, Ht, T, 0, Ht / 2, -Dp / 2); // back
+  wall(T, Ht, Dp, -Wd / 2, Ht / 2, 0); // left
+  wall(T, Ht, Dp, Wd / 2, Ht / 2, 0); // right
+  wall(Wd + T, T, Dp, 0, Ht, 0); // roof
+  const floor = mesh(new THREE.BoxGeometry(Wd, T, Dp), inside, false);
+  floor.position.y = T / 2;
+  g.add(floor);
+  // lining, so no bench light bounces inside
+  for (const [w, h, x, y, z, ry] of [
+    [Wd - 0.004, Ht - 0.004, 0, Ht / 2, -Dp / 2 + T, 0],
+    [Dp, Ht - 0.004, -Wd / 2 + T, Ht / 2, 0, Math.PI / 2],
+    [Dp, Ht - 0.004, Wd / 2 - T, Ht / 2, 0, -Math.PI / 2],
+  ] as const) {
+    const l = new THREE.Mesh(new THREE.PlaneGeometry(w, h), inside);
+    l.position.set(x, y, z);
+    l.rotation.y = ry;
+    g.add(l);
+  }
+  // a little front flap folded down, and the print on the roof
+  const flap = mesh(new THREE.BoxGeometry(Wd, 0.02, T), card);
+  flap.position.set(0, Ht - 0.012, Dp / 2);
+  flap.rotation.x = 0.5;
+  g.add(flap);
+  const tag = mesh(new THREE.PlaneGeometry(0.11, 0.0275), new THREE.MeshStandardMaterial({ map: printTex, roughness: 0.8 }), false);
+  tag.rotation.x = -Math.PI / 2;
+  tag.position.set(0, Ht + T / 2 + 0.0005, 0.01);
   g.add(tag);
   return g;
 }
@@ -883,13 +933,14 @@ export type Bench = {
   anchors: Record<string, THREE.Vector3>;
   studio: (obj: THREE.Object3D) => { obj: THREE.Object3D; cam: THREE.PerspectiveCamera };
   items: Record<string, () => THREE.Object3D>;
+  makeKit: (open: boolean) => THREE.Object3D;
 };
 
 // Where everything sits (x across the bench, z towards the viewer). Fig. 3 order: beakers, reagents, copper, plate, pipettes, gloves.
 const POS = {
   kit: [-0.53, -0.27],
-  beakerC: [-0.22, 0.05],
-  beakerT: [-0.09, 0.05],
+  beakerC: [-0.26, 0.06],
+  beakerT: [-0.08, 0.06],
   lum: [0.04, -0.08],
   carb: [0.1, -0.08],
   h2o2: [0.16, -0.08],
@@ -900,7 +951,7 @@ const POS = {
   gloves: [-0.44, 0.19],
   goggles: [-0.65, 0.14],
   coat: [-0.72, -0.07],
-  sleeveRest: [-0.35, -0.08],
+  sleeveRest: [-0.38, -0.12],
   sink: [0.47, -0.15],
   manual: [0.5, 0.2],
   pencil: [0.36, 0.07],
@@ -1052,9 +1103,9 @@ export function buildBench(canvasEl: HTMLCanvasElement): Bench {
     liquidT: { obj: liquidT },
     glowC: { obj: glowC },
     glowT: { obj: glowT },
-    sleeveRest: { obj: at(sleeve(), POS.sleeveRest[0], 0, POS.sleeveRest[1]), catcher: 0.6 },
-    sleeveC: { obj: at(sleeve(), POS.beakerC[0], 0, POS.beakerC[1]), catcher: 0.6 },
-    sleeveT: { obj: at(sleeve(), POS.beakerT[0], 0, POS.beakerT[1]), catcher: 0.6 },
+    sleeveRest: { obj: at(darkBox(false), POS.sleeveRest[0], 0, POS.sleeveRest[1]), catcher: 0.5 },
+    sleeveC: { obj: at(darkBox(true), POS.beakerC[0], 0, POS.beakerC[1] - 0.03), catcher: 0.6 },
+    sleeveT: { obj: at(darkBox(true), POS.beakerT[0], 0, POS.beakerT[1] - 0.03), catcher: 0.6 },
     pipA: { obj: at(pipette("A"), POS.pipA[0], 0, POS.pipA[1], 0.15), catcher: 0.4 },
     pipB: { obj: at(pipette("B"), POS.pipB[0], 0, POS.pipB[1], 0.15), catcher: 0.4 },
     copper: { obj: at(copperBottle(true), POS.copper[0], 0, POS.copper[1]), catcher: 0.4 },
@@ -1096,9 +1147,11 @@ export function buildBench(canvasEl: HTMLCanvasElement): Bench {
     gloves: P(POS.gloves[0], 0.01, POS.gloves[1]),
     goggles: P(POS.goggles[0], 0.03, POS.goggles[1]),
     coat: P(POS.coat[0], 0.03, POS.coat[1]),
-    sleeve: P(POS.sleeveRest[0], 0.07, POS.sleeveRest[1]),
+    sleeve: P(POS.sleeveRest[0], 0.01, POS.sleeveRest[1]),
     sleeveC: P(POS.beakerC[0], 0.07, POS.beakerC[1]),
     sleeveT: P(POS.beakerT[0], 0.07, POS.beakerT[1]),
+    glowC: P(POS.beakerC[0], 0.035, POS.beakerC[1]),
+    glowT: P(POS.beakerT[0], 0.035, POS.beakerT[1]),
     sink: P(POS.sink[0], 0.02, POS.sink[1]),
     spout: P(POS.sink[0], 0.2, POS.sink[1] - 0.02),
     switch: P(0.64, 0.27, -0.458),
@@ -1133,11 +1186,12 @@ export function buildBench(canvasEl: HTMLCanvasElement): Bench {
     pipA: () => pipette("A"),
     pipB: () => pipette("B"),
     gloves: () => gloves(),
-    sleeve: () => sleeve(),
+    sleeve: () => darkBox(true),
+    sleeveFlat: () => darkBox(false),
     pencil: () => pencil(),
     goggles: () => goggles(),
     coat: () => coat(),
   };
 
-  return { renderer, scene, camera, plate, wall, sprites, catcher, liquidMat, glowMat, lights: { key, fill, rim, amb }, anchors, studio, items };
+  return { renderer, scene, camera, plate, wall, sprites, catcher, liquidMat, glowMat, lights: { key, fill, rim, amb }, anchors, studio, items, makeKit: kitBox };
 }

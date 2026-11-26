@@ -17,6 +17,7 @@ import { BrightnessStrip, Box, Fig, fk, Kit, PageFoot, Quote, RunningHead, Secti
 import { CurieMark } from "./cast";
 import {
   apply,
+  DEMO_TASKS,
   currentTask,
   glowAt,
   initialState,
@@ -27,7 +28,6 @@ import {
   SPOT_NAME,
   SUSPECTS,
   TASKS,
-  WELL_SPOTS,
   wellOf,
   YOU_BRING,
   type BenchTask,
@@ -52,6 +52,9 @@ export type CurieSetup = { available: boolean; lessonSlug: string; lessonTitle: 
 
 type Say = { speaker: "mara" | "ray"; text: string; tone: "info" | "warn" | "ok"; at: number; kind: "warn" | "answer" };
 
+/** The kit's page in the landing catalog, opened on this kit. */
+const KIT_HREF = "/?kit=luminol#kits";
+
 const CAST: Cast = {
   mara: { name: "Dr. Mara Okonkwo", role: "Unit Director", person: "mara" },
   ray: { name: "Ray Delgado", role: "Evidence Technician", person: "ray" },
@@ -75,7 +78,8 @@ function level(v: State["C"]) {
 }
 
 export function LuminolExperience({ mode, onSave, curie }: { mode: LabMode; onSave: (r: LabResult) => Promise<void>; curie: CurieSetup }) {
-  const [s, setS] = useState<State>(initialState);
+  const demo = mode === "demo";
+  const [s, setS] = useState<State>(() => initialState(demo));
   const [event, setEvent] = useState<StageEvent | null>(null);
   const [say, setSay] = useState<Say | null>(null);
   const [toast, setToast] = useState<{ text: string; n: number } | null>(null);
@@ -105,8 +109,9 @@ export function LuminolExperience({ mode, onSave, curie }: { mode: LabMode; onSa
       if (input.type === "tap" && t?.kind === "bench") {
         n.current += 1;
         const into = t.id === "mixC" || t.id === "darkC" || t.id === "copper" || t.id === "cleanC" ? "C" : "T";
-        setEvent({ spot: input.spot, task: t.id, n: n.current, into });
-        busyUntil.current = performance.now() + (reduced ? 0 : animMs(input.spot, t.id));
+        const full = input.spot === "plate" && !t.steps.some((x) => x.spot === "beakerT");
+        setEvent({ spot: input.spot, task: t.id, n: n.current, into, full });
+        busyUntil.current = performance.now() + (reduced ? 0 : animMs(input.spot, t.id, full));
         setToast({ text: r.feedback?.text ?? "", n: n.current });
         cue(input.spot === "switch" ? "switch" : input.spot === "sleeve" ? "slide" : input.spot === "lid" ? "lid" : input.spot === "copper" || input.spot === "plate" ? "drop" : input.spot === "sink" || input.spot === "lum" || input.spot === "carb" || input.spot === "h2o2" ? "pour" : "click");
         if (r.ok && r.feedback?.tone === "ok") setSay(null);
@@ -153,10 +158,10 @@ export function LuminolExperience({ mode, onSave, curie }: { mode: LabMode; onSa
   const t = clock && clock.task === s.i ? clock.t : 0;
   const watchDone = !!watchTask && t >= watchTask.seconds;
   useEffect(() => {
-    if (!watchTask || !watchDone || watchTask.what !== "adjust") return;
+    if (!watchTask || !watchDone || !(watchTask.what === "adjust" || s.demo)) return;
     const id = setTimeout(() => send({ type: "watched", seenAt: null }), 400);
     return () => clearTimeout(id);
-  }, [watchTask, watchDone, send]);
+  }, [watchTask, watchDone, send, s.demo]);
 
   // Bring the lab into view when the section changes on small screens.
   const section = task?.section ?? "A.5";
@@ -187,22 +192,12 @@ export function LuminolExperience({ mode, onSave, curie }: { mode: LabMode; onSa
 
   const benchStep = task?.kind === "bench" ? task.steps[s.sub] : null;
   const target = benchStep ? { spot: benchStep.spot, label: benchStep.label, well: benchStep.spot === "plate" ? (wellOf(task) ?? undefined) : undefined } : null;
-  const porthole = (() => {
-    if (!task) return null;
-    const isC = task.id === "watchC" || task.id === "logC";
-    const w = wellOf(task);
-    const isT = !!w && (task.id.endsWith("-watch") || task.id.endsWith("-log"));
-    if (!isC && !isT) return null;
-    const total = isC ? 20 : 60;
-    const secs = task.kind === "watch" ? t : total;
-    return { level: isC ? scene.glowC : scene.glowT, seconds: secs, total, label: isC ? "Beaker 1 · copper control" : `Well ${w} · ${WELL_SPOTS[w! - 1].place}` };
-  })();
   const status = [s.worn.goggles && "Goggles ✓", s.worn.coat && "Coat ✓", s.worn.gloves && "Gloves ✓", s.dark && "Lights off"].filter(Boolean) as string[];
   const pins = task?.kind === "decide" && task.form.type === "kitcheck" ? KIT.map((k, i) => ({ spot: k.spot!, n: i + 1, done: s.inspected.includes(k.id), label: k.name })) : undefined;
   const others: Spot[] | undefined = task?.kind === "bench" ? ["goggles", "coat", "gloves", "beakerC", "beakerT", "lum", "carb", "h2o2", "copper", "pipA", "pipB", "plate", "sink", "switch"] : undefined;
 
   const restart = () => {
-    setS(initialState());
+    setS(initialState(demo));
     setSay(null);
     setSaved(null);
     setEvent(null);
@@ -225,8 +220,8 @@ export function LuminolExperience({ mode, onSave, curie }: { mode: LabMode; onSa
     <Kit label="Luminol Field Manual online lab, case LMN-2026" className={ex.kit}>
       <div ref={top} />
       <RunningHead
-        manual="Luminol Field Manual"
-        section={task ? `${task.section === "brief" ? "Briefing" : task.section === "kit" ? "Equipment" : task.section} · ${task.title}` : "Closure · Signed off"}
+        manual={demo ? "Luminol lab · demo" : "Luminol Field Manual"}
+        section={demo ? (task ? `Step ${s.i + 1} of ${DEMO_TASKS.length}` : "Done") : task ? `${task.section === "brief" ? "Briefing" : task.section === "kit" ? "Equipment" : task.section} · ${task.title}` : "Closure · Signed off"}
         tools={
           <>
             {curie && (
@@ -234,49 +229,53 @@ export function LuminolExperience({ mode, onSave, curie }: { mode: LabMode; onSa
                 <CurieMark size={16} /> Curie.AI
               </button>
             )}
+            <a href={KIT_HREF} className={fk.toolBtn}>
+              See the kit
+            </a>
             <button type="button" className={fk.toolBtn} aria-pressed={sound} onClick={toggleSound}>
               Sound {sound ? "on" : "off"}
             </button>
           </>
         }
       />
-      <SectionBar sections={SECTIONS} current={task ? sectionIdx : SECTIONS.length} />
+      {demo ? <StepBar done={s.done ? DEMO_TASKS.length : s.i} total={DEMO_TASKS.length} /> : <SectionBar sections={SECTIONS} current={task ? sectionIdx : SECTIONS.length} />}
       <div className={fk.body}>
         <div className={`${ex.left} ${showPage ? "" : ex.leftStage}`}>
           {showPage === "story" && task?.kind === "read" && <StoryPage key={task.id} card={task.card} />}
           {showPage === "form" && task?.kind === "decide" && <FormPage key={task.id} task={task} s={s} send={send} />}
-          {showPage === "cert" && (
+          {showPage === "cert" && !demo && (
             <div className={ex.certWrap}>
               <Certificate s={s} />
             </div>
           )}
+          {showPage === "cert" && demo && <StoryPage card="demoEnd" />}
           {!showPage && (
             <Stage
               view={(task as BenchTask | WatchTask | DecideTask).view ?? "bench"}
               scene={scene}
               target={target}
               event={event}
-              porthole={porthole}
               pins={pins}
               others={others}
               onTap={tap}
               reduced={reduced}
-              caption={task ? `§ ${task.section === "kit" ? "Kit" : task.section} · ${task.title}` : ""}
+              caption={task ? (demo ? task.title : `${task.section === "kit" ? "Kit" : task.section} · ${task.title}`) : ""}
               toast={toast}
               status={status}
+              kitHref={KIT_HREF}
             />
           )}
-          {!showPage && (task?.section === "A.2" || task?.section === "A.3") && <BenchRules />}
+          {!showPage && !demo && (task?.section === "A.2" || task?.section === "A.3") && <BenchRules />}
         </div>
         <aside className={fk.panel} aria-label="Case panel">
           {task ? (
             <Panel key={task.id} task={task} s={s} send={send} say={say && say.at === s.i ? say : null} t={t} clock={clock?.task === s.i ? clock : null} setClock={setClock} watchDone={watchDone} onInspect={(id) => (setInspect(id), send({ type: "inspect", id }))} doStep={() => benchStep && tap(benchStep.spot)} />
           ) : (
-            <Done s={s} mode={mode} saved={saved} save={save} restart={restart} />
+            demo ? <DemoDone restart={restart} /> : <Done s={s} mode={mode} saved={saved} save={save} restart={restart} />
           )}
         </aside>
       </div>
-      <PageFoot caseNo="LMN-2026" page={page} total={60} />
+      {!demo && <PageFoot caseNo="LMN-2026" page={page} total={60} />}
 
       {inspect && <Inspector id={inspect} onClose={() => setInspect(null)} />}
       {curieOpen && curie && (
@@ -295,6 +294,37 @@ export function LuminolExperience({ mode, onSave, curie }: { mode: LabMode; onSa
         </div>
       )}
     </Kit>
+  );
+}
+
+function StepBar({ done, total }: { done: number; total: number }) {
+  return (
+    <div className={ex.stepBar} role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label="Progress">
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} data-done={i < done || undefined} data-now={i === done || undefined} />
+      ))}
+    </div>
+  );
+}
+
+function DemoDone({ restart }: { restart: () => void }) {
+  return (
+    <>
+      <p className={fk.eyebrow}>Demo done</p>
+      <h2 className={fk.h}>That glow is evidence.</h2>
+      <Quote who="ray" cast={CAST} size={84}>
+        Five more swabs. Three suspects. Your class cracks it.
+      </Quote>
+      <a href={KIT_HREF} className={fk.primary}>
+        See the Luminol kit →
+      </a>
+      <a href="/signin?as=teacher" className={fk.secondary}>
+        Get started free
+      </a>
+      <button type="button" className={fk.secondary} onClick={restart}>
+        Try again
+      </button>
+    </>
   );
 }
 
@@ -342,7 +372,7 @@ function Panel(props: {
   doStep: () => void;
 }) {
   const { task, s, send, say, t, clock, watchDone } = props;
-  const eyebrow = `${task.section === "brief" ? "Briefing" : task.section === "kit" ? "Equipment" : `Section ${task.section}`} · Manual p. ${task.page}`;
+  const eyebrow = s.demo ? `Step ${s.i + 1} of ${DEMO_TASKS.length}` : `${task.section === "brief" ? "Briefing" : task.section === "kit" ? "Equipment" : `Section ${task.section}`} · p. ${task.page}`;
   const warn = say?.kind === "warn" ? say : null;
   const answer = say?.kind === "answer" && say.text ? say : null;
   const voice = warn ? (
@@ -350,8 +380,8 @@ function Panel(props: {
       {warn.text}
     </Quote>
   ) : task.speaker ? (
-    <Quote who={task.speaker} cast={CAST}>
-      &ldquo;{task.line}&rdquo;
+    <Quote who={task.speaker} cast={CAST} size={84}>
+      {task.line}
     </Quote>
   ) : (
     <p className={fk.p}>{task.line}</p>
@@ -378,7 +408,7 @@ function Panel(props: {
         </button>
       )}
       {task.kind === "bench" && <BenchPanel task={task} s={s} doStep={props.doStep} />}
-      {task.kind === "watch" && <WatchPanel task={task} t={t} seen={clock?.seen ?? null} done={watchDone} onSee={() => props.setClock({ task: s.i, t, seen: Math.round(t) })} onDone={() => send({ type: "watched", seenAt: clock?.seen ?? null })} />}
+      {task.kind === "watch" && <WatchPanel demo={s.demo} task={task} t={t} seen={clock?.seen ?? null} done={watchDone} onSee={() => props.setClock({ task: s.i, t, seen: Math.round(t) })} onDone={() => send({ type: "watched", seenAt: clock?.seen ?? null })} />}
       {task.kind === "decide" && <DecidePanel task={task} s={s} send={send} onInspect={props.onInspect} />}
     </>
   );
@@ -400,12 +430,12 @@ function BenchPanel({ task, s, doStep }: { task: BenchTask; s: State; doStep: ()
           {step.label} →
         </button>
       )}
-      <p className={fk.small}>Tap the glowing ring on the bench, or use the button.</p>
+      <p className={fk.small}>Or tap the orange ring.</p>
     </>
   );
 }
 
-function WatchPanel({ task, t, seen, done, onSee, onDone }: { task: WatchTask; t: number; seen: number | null; done: boolean; onSee: () => void; onDone: () => void }) {
+function WatchPanel({ task, t, seen, done, onSee, onDone, demo }: { task: WatchTask; t: number; seen: number | null; done: boolean; onSee: () => void; onDone: () => void; demo: boolean }) {
   const pct = Math.min(100, (t / task.seconds) * 100);
   const speed = Math.round(task.seconds / (REAL_MS[task.what] / 1000));
   return (
@@ -416,15 +446,15 @@ function WatchPanel({ task, t, seen, done, onSee, onDone }: { task: WatchTask; t
           {String(Math.floor(t)).padStart(2, "0")} / {task.seconds} s
         </b>
       </div>
-      <p className={fk.small}>The lab clock runs {speed}× faster than real time.</p>
-      {task.what === "adjust" ? (
-        <p className={fk.p}>{done ? "Eyes ready." : "Your eyes are adjusting to the dark. Count it out."}</p>
+      <p className={fk.small}>Sped up {speed}×.</p>
+      {task.what === "adjust" || demo ? (
+        <p className={fk.p}>{done ? "Done." : demo ? "Look for blue light." : "Eyes adjusting…"}</p>
       ) : (
         <>
           <button type="button" className={fk.primary} onClick={onSee} disabled={seen !== null || done}>
             {seen !== null ? `First light at ${seen} s` : "I see light"}
           </button>
-          <p className={fk.small}>Tap the moment you are sure you see a glow in the sleeve view. Faint glows are slow: keep looking to the end.</p>
+
           {done && (
             <button type="button" className={fk.secondary} onClick={onDone} autoFocus>
               {seen === null ? "Time's up · I saw nothing" : "Time's up · write it down"} →

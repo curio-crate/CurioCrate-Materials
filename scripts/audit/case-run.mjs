@@ -5,10 +5,13 @@ import { chromium } from "@playwright/test";
 import fs from "node:fs";
 
 const [url, out, width = "1440"] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const theme = process.argv.find((a) => a.startsWith("--theme="))?.slice(8);
 const viaBench = process.argv.includes("--tap");
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome" });
-const p = await browser.newPage({ viewport: { width: +width, height: +width < 500 ? 844 : +width < 1100 ? 1024 : 900 } });
+const ctx = await browser.newContext({ viewport: { width: +width, height: +width < 500 ? 844 : +width < 1100 ? 1024 : 900 }, colorScheme: theme === "dark" ? "dark" : "light" });
+if (theme) await ctx.addCookies([{ name: "cc_theme", value: theme, url }]);
+const p = await ctx.newPage();
 const errors = [];
 p.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 300)));
 p.on("pageerror", (e) => errors.push("pageerror: " + String(e).slice(0, 300)));
@@ -36,7 +39,7 @@ for (let i = 0; i < 400; i++) {
     await snap(title || "page");
     lastTitle.v = title;
   }
-  if (/case file closed/i.test(title)) break;
+  if (/case file closed|glow is evidence/i.test(title)) break;
   const primary = panel.locator("button").filter({ hasText: "→" }).first();
 
   // Story pages
@@ -111,6 +114,8 @@ for (let i = 0; i < 400; i++) {
   // Watching: tap "I see light" when the sleeve view shows a glow, then finish
   const see = btn(panel, /^I see light/);
   if (await panel.getByRole("timer").count()) {
+    const secs = Number((await panel.getByRole("timer").getAttribute("aria-label").catch(() => "0"))?.split(" ")[0] ?? 0);
+    if (secs >= 16 && !fs.readdirSync(out).some((f) => f.includes(`glow-${title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`))) await snap(`glow-${title}`);
     if ((await see.count()) && (await see.isEnabled())) {
       const glow = await lab.locator('[role=img][aria-label^="Looking into the sleeve"] span').first().evaluate((e) => Number(getComputedStyle(e).opacity)).catch(() => 0);
       if (glow > 0.12) {
@@ -152,7 +157,13 @@ for (let i = 0; i < 400; i++) {
   }
   await p.waitForTimeout(400);
 }
-const done = /case file closed/i.test(await panel.locator("h2").first().innerText().catch(() => ""));
+const finalTitle = await panel.locator("h2").first().innerText().catch(() => "");
+if (/glow is evidence/i.test(finalTitle)) {
+  console.log("demo finished, screens:", shot, "\nconsole errors:", errors.length ? errors : "none");
+  await browser.close();
+  process.exit(errors.length ? 1 : 0);
+}
+const done = /case file closed/i.test(finalTitle);
 console.log("finished:", done, "screens:", shot);
 if (done) {
   await click(panel.getByRole("button", { name: /^(Finish|Save results|Hand in my results)/ }));

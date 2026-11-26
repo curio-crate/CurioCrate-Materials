@@ -22,66 +22,66 @@
   },
   "beakerC": {
    "file": "sprite-beakerC.webp",
-   "x": 868,
-   "y": 664,
-   "w": 314,
-   "h": 204
+   "x": 805,
+   "y": 672,
+   "w": 303,
+   "h": 208
   },
   "beakerT": {
    "file": "sprite-beakerT.webp",
-   "x": 1063,
-   "y": 664,
-   "w": 356,
-   "h": 206
+   "x": 1081,
+   "y": 673,
+   "w": 358,
+   "h": 209
   },
   "liquidC": {
    "file": "sprite-liquidC.webp",
-   "x": 993,
-   "y": 690,
-   "w": 88,
-   "h": 129
+   "x": 925,
+   "y": 700,
+   "w": 91,
+   "h": 130
   },
   "liquidT": {
    "file": "sprite-liquidT.webp",
-   "x": 1206,
-   "y": 690,
-   "w": 82,
-   "h": 129
+   "x": 1222,
+   "y": 700,
+   "w": 83,
+   "h": 130
   },
   "glowC": {
    "file": "sprite-glowC.webp",
-   "x": 993,
-   "y": 690,
-   "w": 88,
-   "h": 129
+   "x": 925,
+   "y": 700,
+   "w": 91,
+   "h": 130
   },
   "glowT": {
    "file": "sprite-glowT.webp",
-   "x": 1206,
-   "y": 690,
-   "w": 82,
-   "h": 129
+   "x": 1222,
+   "y": 700,
+   "w": 83,
+   "h": 130
   },
   "sleeveRest": {
    "file": "sprite-sleeveRest.webp",
-   "x": 659,
-   "y": 484,
-   "w": 377,
-   "h": 259
+   "x": 678,
+   "y": 546,
+   "w": 354,
+   "h": 216
   },
   "sleeveC": {
    "file": "sprite-sleeveC.webp",
-   "x": 803,
-   "y": 592,
-   "w": 471,
-   "h": 307
+   "x": 649,
+   "y": 524,
+   "w": 660,
+   "h": 417
   },
   "sleeveT": {
    "file": "sprite-sleeveT.webp",
-   "x": 991,
-   "y": 592,
-   "w": 549,
-   "h": 308
+   "x": 917,
+   "y": 524,
+   "w": 784,
+   "h": 418
   },
   "pipA": {
    "file": "sprite-pipA.webp",
@@ -145,6 +145,7 @@
   "pipB": "item-pipB.webp",
   "gloves": "item-gloves.webp",
   "sleeve": "item-sleeve.webp",
+  "sleeveFlat": "item-sleeveFlat.webp",
   "pencil": "item-pencil.webp",
   "goggles": "item-goggles.webp",
   "coat": "item-coat.webp"
@@ -159,36 +160,36 @@
    473
   ],
   "beakerC": [
-   1037,
-   745
+   970,
+   755
   ],
   "beakerT": [
-   1248,
-   745
+   1264,
+   755
   ],
   "beakerC_top": [
-   1033,
-   699
+   965,
+   709
   ],
   "beakerT_top": [
-   1247,
-   699
+   1263,
+   709
   ],
   "liqC_bottom": [
-   1038,
-   819
+   971,
+   829
   ],
   "liqC_top": [
-   1031,
-   739
+   962,
+   749
   ],
   "liqT_bottom": [
-   1248,
-   819
+   1264,
+   829
   ],
   "liqT_top": [
-   1247,
-   739
+   1263,
+   749
   ],
   "lum": [
    1445,
@@ -231,16 +232,24 @@
    648
   ],
   "sleeve": [
-   856,
-   590
+   833,
+   631
   ],
   "sleeveC": [
-   1034,
-   706
+   966,
+   716
   ],
   "sleeveT": [
-   1247,
-   706
+   1263,
+   716
+  ],
+  "glowC": [
+   971,
+   761
+  ],
+  "glowT": [
+   1264,
+   761
   ],
   "sink": [
    2049,

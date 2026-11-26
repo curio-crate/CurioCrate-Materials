@@ -35,7 +35,7 @@ export type Scene = {
   glowT: number;
   drawn: number[];
 };
-export type StageEvent = { spot: Spot; task: string; n: number; into: "C" | "T" };
+export type StageEvent = { spot: Spot; task: string; n: number; into: "C" | "T"; /** the well goes straight into the beaker */ full?: boolean };
 export type Target = { spot: Spot; label: string; well?: number } | null;
 
 /** Framings of the bench: centre (world px) and zoom. */
@@ -92,7 +92,8 @@ function spotAt(spot: Spot, sc: Scene, well?: number): { x: number; y: number; r
 }
 
 /** How long the animation for an action runs (the lab ignores taps meanwhile). */
-export function animMs(spot: Spot, task: string) {
+export function animMs(spot: Spot, task: string, full = false) {
+  if (spot === "plate" && full) return 2000;
   if (spot === "lum" || spot === "carb" || spot === "h2o2") return 1700;
   if (spot === "sink") return task === "mixC" || task.endsWith("-mix") ? 1900 : 1700;
   if ((spot === "beakerC" || spot === "beakerT") && !task.endsWith("-add")) return 1500;
@@ -111,7 +112,6 @@ export function Stage(props: {
   scene: Scene;
   target: Target;
   event: StageEvent | null;
-  porthole: { level: number; seconds: number; total: number; label: string } | null;
   /** Numbered pins on every item (the kit check), matching the numbers in the panel's list. */
   pins?: { spot: Spot; n: number; done: boolean; label: string }[];
   /** Everything else on the bench that can be tapped (a wrong tap gets Ray's warning, not silence). */
@@ -121,8 +121,10 @@ export function Stage(props: {
   caption: string;
   toast: { text: string; n: number } | null;
   status: string[];
+  /** Always-visible link to the kit (top-right corner). */
+  kitHref?: string;
 }) {
-  const { view, scene, target, event, porthole, onTap, reduced, caption, toast, status } = props;
+  const { view, scene, target, event, onTap, reduced, caption, toast, status } = props;
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [moving, setMoving] = useState(false);
@@ -222,6 +224,8 @@ export function Stage(props: {
           {img(sc.lidOpen ? "kitOpen" : "kitClosed")}
           {!sc.worn.coat && img("coat")}
           {!sc.sleeve && img("sleeveRest")}
+          {sc.sleeve === "C" && img("sleeveC", { transformOrigin: "50% 100%" })}
+          {sc.sleeve === "T" && img("sleeveT", { transformOrigin: "50% 100%" })}
           {(["C", "T"] as const).map((b) => (
             <div key={b} ref={(e) => void (els.current[`group${b}`] = e)} className={st.group}>
               {img(LIQ[b].k, fill(b === "C" ? sc.fillC : sc.fillT, LIQ[b].k), st.liquid)}
@@ -236,20 +240,19 @@ export function Stage(props: {
           {sc.drawn.map((w) => (
             <span key={w} className={st.wellEmpty} style={{ left: A[`well${w}`][0] - 24, top: A[`well${w}`][1] - 14 }} />
           ))}
-          {sc.sleeve === "C" && img("sleeveC", undefined, st.drop)}
-          {sc.sleeve === "T" && img("sleeveT", undefined, st.drop)}
-          {/* light leaking from the mouth of the sleeve when something glows inside */}
-          {(["C", "T"] as const).map((b) => {
-            const lvl = b === "C" ? sc.glowC : sc.glowT;
-            const [x, y] = A[`sleeve${b}`];
-            return <span key={b} className={st.leak} style={{ left: x - 160, top: y - 210, opacity: sc.sleeve === b ? Math.min(1, lvl / 4) : 0 }} />;
-          })}
           <div ref={fx} className={st.fx} />
           <div className={st.night} style={{ opacity: darkness }} />
+          {/* The glow: the liquid itself lights up (above the dark), with a soft bloom round it. */}
           {(["C", "T"] as const).map((b) => {
             const lvl = b === "C" ? sc.glowC : sc.glowT;
-            const [x, y] = A[`sleeve${b}`];
-            return <span key={`l${b}`} className={st.leakTop} style={{ left: x - 110, top: y - 150, opacity: sc.dark && sc.sleeve === b ? Math.min(1, lvl / 3.5) : 0 }} />;
+            const [x, y] = A[`glow${b}`];
+            const o = Math.min(1, lvl / 4.2);
+            return (
+              <span key={`g${b}`} aria-hidden="true">
+                <span className={st.bloom} style={{ left: x - 170, top: y - 170, opacity: o }} />
+                {img(`glow${b}`, { opacity: o, mixBlendMode: "screen", filter: "blur(1.5px) brightness(1.2)" }, st.glow)}
+              </span>
+            );
           })}
         </div>
         {/* dust in the lamp light */}
@@ -299,20 +302,12 @@ export function Stage(props: {
         })}
       </div>
 
-      {porthole && (
-        <div className={st.porthole} role="img" aria-label={`Looking into the sleeve: ${porthole.label}`}>
-          <div className={st.portView}>
-            <span className={st.portGlow} style={{ opacity: Math.min(1, porthole.level / 4.6), transform: `scale(${0.55 + porthole.level * 0.1})` }} />
-            <span className={st.portCore} style={{ opacity: Math.min(1, porthole.level / 3) }} />
-          </div>
-          <p className={st.portLabel}>Sleeve view · {porthole.label}</p>
-          <p className={st.portClock}>
-            {String(Math.floor(porthole.seconds)).padStart(2, "0")} <small>/ {porthole.total} s</small>
-          </p>
-        </div>
-      )}
-
       <p className={st.caption}>{caption}</p>
+      {props.kitHref && (
+        <a href={props.kitHref} className={st.kitLink}>
+          See the kit →
+        </a>
+      )}
       {status.length > 0 && (
         <ul className={st.status} aria-label="You">
           {status.map((x) => (
@@ -482,6 +477,23 @@ function play(e: StageEvent, els: Record<string, HTMLElement | null>, fx: HTMLDi
       if (!e.task.endsWith("-add")) return ms;
       const well = Number(e.task.match(/^w(\d)/)?.[1] ?? 1);
       const [wx, wy] = A[`well${well}`];
+      if (e.full) {
+        const top = beakerTop("T");
+        animate(
+          els.pipB,
+          [
+            { x: 0, y: 0, r: 0, at: 0 },
+            { ...tipAt("pipB", wx, wy - 120), at: 0.25 },
+            { ...tipAt("pipB", wx, wy - 10), at: 0.4 },
+            { ...tipAt("pipB", top.x, top.y - 160), at: 0.7 },
+            { ...tipAt("pipB", top.x, top.y - 110), at: 0.82 },
+            { x: 0, y: 0, r: 0, at: 1 },
+          ],
+          2000,
+        );
+        drops(fx, top.x, top.y - 110, 4, 1600, "rgba(235,236,220,0.95)");
+        return 2000;
+      }
       animate(
         els.pipB,
         [
@@ -544,9 +556,9 @@ function play(e: StageEvent, els: Record<string, HTMLElement | null>, fx: HTMLDi
         animate(
           els[id],
           [
-            { x: 0, y: -260, o: 0, at: 0 },
-            { x: 0, y: 8, o: 1, at: 0.8 },
-            { x: 0, y: 0, o: 1, at: 1 },
+            { x: 0, y: 0, s: 0.2, o: 0, at: 0 },
+            { x: 0, y: 0, s: 1.04, o: 1, at: 0.75 },
+            { x: 0, y: 0, s: 1, o: 1, at: 1 },
           ],
           ms,
         ),

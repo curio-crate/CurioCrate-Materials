@@ -93,24 +93,24 @@ describe("Case LMN-2026", () => {
     let s = until("suitup");
     let r = apply(s, { type: "tap", spot: "gloves" });
     expect(r.ok).toBe(false);
-    expect(r.feedback?.text).toMatch(/Goggles before gloves/);
+    expect(r.feedback?.text).toMatch(/Goggles first/);
 
     s = until("w1-mix");
     r = apply(s, { type: "tap", spot: "copper" });
     expect(r.ok).toBe(false);
-    expect(r.feedback?.text).toMatch(/every well after that glows/);
+    expect(r.feedback?.text).toMatch(/No copper in Beaker T/);
 
     s = until("w1-add");
     r = apply(s, { type: "tap", spot: "pipA" });
     expect(r.ok).toBe(false);
-    expect(r.feedback?.text).toMatch(/reagents only/);
+    expect(r.feedback?.text).toMatch(/bottles only/);
   });
 
   it("keeps the order: water, luminol, carbonate, peroxide", () => {
     const s = until("mixC");
     const r = apply(s, { type: "tap", spot: "h2o2" });
     expect(r.ok).toBe(false);
-    expect(r.feedback?.text).toMatch(/Same order every time/);
+    expect(r.feedback?.text).toMatch(/Next: Water/);
   });
 
   it("only opens Locker 3 for a time out whose digits add to 5", () => {
@@ -127,5 +127,16 @@ describe("Case LMN-2026", () => {
 
   it("has a page reference from the manual on every task", () => {
     for (const t of TASKS) expect(t.page).toBeGreaterThan(0);
+  });
+});
+
+describe("the public demo", () => {
+  it("is six short steps and ends with a glow", () => {
+    let s = initialState(true);
+    let guard = 0;
+    while (!s.done && guard++ < 50) s = doTask(s);
+    expect(s.done).toBe(true);
+    expect(s.T.well).toBe(1);
+    expect(glowOf(s.T, true, false).level).toBeGreaterThan(0);
   });
 });

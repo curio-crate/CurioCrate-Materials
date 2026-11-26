@@ -132,227 +132,135 @@ function SuspectCard({ id }: { id: Suspect }) {
   );
 }
 
-/** Story pages, by card id. */
+/** Story pages, by card id. Pictures first, a few words each. */
 export function StoryPage({ card }: { card: string }) {
   switch (card) {
     case "assignment":
       return (
-        <Page eyebrow="Assignment · 07:50 · Forensic Chemistry Unit" title="You start today">
-          <div className={pg.split}>
-            <div className={pg.stack}>
-              <p className={fk.p}>You are the newest analyst in the Forensic Chemistry Unit. It is 7:50 in the morning and there is already a case on your bench.</p>
-              <p className={fk.p}>Somebody broke into the museum last night. They took something, cleaned up after themselves, and left. There is no blood anywhere in that room.</p>
-              <p className={`${fk.p} ${pg.strong}`}>Your job is to prove there is.</p>
-            </div>
-            <Box title="What you get out of today" tone="tint">
-              <dl className={pg.dl}>
-                <dt>A list</dt>
-                <dd>Which of six swabs still carry something biological. You test them.</dd>
-                <dt>A name</dt>
-                <dd>Three people had access that night. Only one of them fits what you find.</dd>
-                <dt>Clearance</dt>
-                <dd>Finish the case and you sign off as Level 2.</dd>
-              </dl>
-            </Box>
-          </div>
+        <Page eyebrow="07:50 · Forensic Chemistry Unit" title="You start today">
+          <p className={`${fk.p} ${pg.strong}`}>A museum was robbed. The floor was mopped. Prove someone bled there.</p>
           <div className={pg.hero} aria-hidden="true">
             <span className={pg.heroHand} />
             <span className={pg.heroText}>Scene was cleaned</span>
+          </div>
+          <div className={pg.split3}>
+            <Box title="You get" tone="tint">
+              <p className={fk.small}>A list of swabs</p>
+            </Box>
+            <Box title="You name" tone="tint">
+              <p className={fk.small}>One suspect</p>
+            </Box>
+            <Box title="You earn" tone="tint">
+              <p className={fk.small}>Level 2</p>
+            </Box>
           </div>
         </Page>
       );
     case "unit":
       return (
-        <Page eyebrow="Your unit" title="Who you work for">
+        <Page eyebrow="Your unit" title="Your team">
           <div className={pg.people}>
-            <Person who="mara" name="Dr. Mara Okonkwo" role="Unit Director · Badge 4471" bio="Runs the lab. Teaches the chemistry. Has given evidence in court 61 times and twice told a prosecutor their case was not strong enough to bring." quote="So you tell me. Then tell me how sure you are. I would rather hear 'I don't know' than something you cannot back up." />
-            <Person who="ray" name="Ray Delgado" role="Evidence Technician · Badge 2208" bio="Nineteen years at the bench. He handles the hands on part. Every warning he gives you is something he has watched somebody do." quote="Read the whole thing before you touch a vial. Everyone who has wrecked a run in this lab skipped that." />
+            <Person who="mara" name="Dr. Mara Okonkwo" role="Unit Director" quote="Tell me how sure you are." />
+            <Person who="ray" name="Ray Delgado" role="Evidence Technician" quote="I'll tell you what to do." />
           </div>
-          <Box title="The three rules">
-            <ol className={pg.rules}>
-              <li>
-                <b>Write it down when it happens.</b> Not at the end. Your memory quietly edits itself to match what you expected.
-              </li>
-              <li>
-                <b>Never claim more certainty than you have.</b> &ldquo;Not sure&rdquo; is a real answer.
-              </li>
-              <li>
-                <b>Do it the same way every time.</b> Change the method halfway and nothing you measured can be compared.
-              </li>
-            </ol>
-          </Box>
         </Page>
       );
     case "scene":
       return (
-        <Page eyebrow="The scene · Dispatch 06:14" title="Gallery 3">
+        <Page eyebrow="Dispatch 06:14" title="Gallery 3">
           <SceneMap />
-          <Fig n={1}>Gallery 3 at 06:14. Case smashed, meteorite gone, floor washed.</Fig>
-          <div className={pg.split}>
-            <Box title="Things we actually know">
-              <ul className={pg.list}>
-                <li>The case was broken from the outside</li>
-                <li>One meteorite fragment is gone</li>
-                <li>Glass sprayed in two places, 2.5 m apart</li>
-                <li>The floor was washed. No blood is visible anywhere</li>
-                <li>No forced entry: whoever did this had a key</li>
-              </ul>
-            </Box>
-            <Box title="Things we are guessing" tone="amber">
-              <ul className={pg.list}>
-                <li>That the thief got cut</li>
-                <li>That anything of theirs is on the floor</li>
-                <li>That any of it survived the mop</li>
-                <li>That one person did this alone</li>
-              </ul>
-            </Box>
-          </div>
+          <Fig n={1}>Case smashed. Meteorite gone. Floor mopped.</Fig>
         </Page>
       );
     case "suspects":
       return (
-        <Page eyebrow="Persons of interest · 08:15 · Interview room B" title="Three people had keys">
+        <Page eyebrow="Persons of interest" title="Three people had keys">
           <div className={pg.suspects}>
             {SUSPECTS.map((p) => (
               <SuspectCard key={p.id} id={p.id} />
             ))}
           </div>
-          <Box title="What would actually settle it" tone="tint">
-            <p className={fk.small}>If you can work out when the bleeding happened, you can rule out anybody who was not in the building at that time. Do not pick one yet. Stories are free.</p>
-          </Box>
         </Page>
       );
     case "timeline":
       return (
-        <Page eyebrow="Persons of interest" title="That night">
+        <Page eyebrow="That night" title="Who was where">
           <Timeline />
-          <Fig n={2}>The camera cleared Gallery 3 at 11:00pm. By morning it was smashed.</Fig>
-          <p className={fk.small}>After 11:00pm the camera has a dead angle, so nobody knows what time the case broke. Could be 11:05pm. Could be 3am.</p>
         </Page>
       );
     case "question":
       return (
-        <Page eyebrow="Your job" title="One question">
-          <Box tone="tint">
-            <p className={`${fk.p} ${pg.strong}`}>Which of the six swabs from the scene still carry something biological?</p>
-          </Box>
-          <div className={pg.split}>
-            <div className={pg.machine} aria-hidden="true">
-              <span className={pg.machineScreen} />
-              <span className={pg.price}>$4,800 · 6 weeks</span>
-            </div>
-            <p className={fk.p}>DNA testing costs thousands and takes weeks. Nothing goes upstairs to the sequencer on a hunch. Send the wrong ones and the unit pays for nothing. Miss the right one and the case closes with somebody&rsquo;s trace still on the floor. Six wells, one swab from each spot. Find the ones that light up.</p>
-          </div>
-          <table className={fk.table}>
-            <thead>
-              <tr>
-                <th>§</th>
-                <th>What you do</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                ["A.0", "Guess the answer before you see anything"],
-                ["A.1", "Learn why luminol glows"],
-                ["A.2", "Find out what yes looks like"],
-                ["A.3", "Screen all six wells"],
-                ["A.4", "Pool the whole class and argue about it"],
-                ["A.5", "Work out who fits the evidence"],
-              ].map(([a, b]) => (
-                <tr key={a}>
-                  <td className={fk.mono}>{a}</td>
-                  <td>{b}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <Page eyebrow="Your job" title="Which swabs glow?">
+          <SwabTable />
         </Page>
       );
     case "swabs":
       return (
         <Page eyebrow="A.0 · The swabs" title="Six swabs">
           <SceneMap />
-          <Fig n={13}>The scene from above. Six swab points. Three still carry something biological. Three do not.</Fig>
-          <SwabTable />
+          <Fig n={13}>Three of these carry blood. Which three?</Fig>
         </Page>
       );
     case "chemistry":
       return (
-        <Page eyebrow="A.1 · The chemistry" title="Why it glows">
+        <Page eyebrow="A.1" title="Four things make light">
           <div className={pg.four}>
             {[
-              ["Luminol", "The molecule that makes light. It loses electrons.", "#2f7f86"],
-              ["Alkaline", "Sodium carbonate raises the pH to 10-12.", "#6b5bd6"],
-              ["Oxidiser", "Hydrogen peroxide takes the electrons.", "#c2410c"],
-              ["Catalyst", "Makes it fast enough to see. Never used up.", "#1d6fae"],
-            ].map(([t, d, c], i) => (
+              ["Luminol", "#2f7f86"],
+              ["Carbonate", "#6b5bd6"],
+              ["Peroxide", "#c2410c"],
+              ["Catalyst", "#1d6fae"],
+            ].map(([t, c], i) => (
               <div key={t} className={pg.piece} style={{ borderTopColor: c }}>
                 <span className={pg.pieceN}>{i + 1}</span>
                 <b>{t}</b>
-                <small>{d}</small>
               </div>
             ))}
           </div>
-          <Fig n={9}>All four pieces, or no light. Without a catalyst the reaction is unbelievably slow: nothing you could ever see.</Fig>
           <div className={pg.levels} aria-hidden="true">
-            <span>GROUND</span>
+            <span>1 + 2 + 3</span>
             <i className={pg.up} />
-            <span>EXCITED</span>
-            <i className={pg.down} />
-            <span className={pg.light}>LIGHT · blue-green</span>
+            <span>nothing</span>
+            <span style={{ marginLeft: 18 }}>+ 4</span>
+            <i className={pg.up} />
+            <span className={pg.light}>LIGHT</span>
           </div>
-          <p className={fk.small}>Once luminol gets oxidised its electrons sit higher than they want to be. They drop back down, and the leftover energy leaves as light. No heat, no battery. A glow stick does the same thing.</p>
         </Page>
       );
     case "catalyst":
       return (
-        <Page eyebrow="A.1 · Idea 5" title="Two kinds of catalyst">
+        <Page eyebrow="A.1" title="Two catalysts">
           <div className={pg.split}>
-            <Box title="Copper · you add it">
-              <p className={fk.small}>It always works, so it shows you what yes looks like. That is your control. Beaker 1 only.</p>
+            <Box title="Copper">
+              <p className={fk.small}>You add it. Always glows. Beaker C only.</p>
             </Box>
-            <Box title="Peroxidase · living things make it" tone="tint">
-              <p className={fk.small}>If a swab glows with no copper in the beaker, it brought its own catalyst. That is what you are hunting.</p>
+            <Box title="Blood" tone="tint">
+              <p className={fk.small}>The swab brings it. That&rsquo;s what you hunt.</p>
             </Box>
           </div>
-          <Box title="This bit is the whole lab" tone="amber">
-            <p className={fk.small}>A catalyst is not used up, so a tiny number of molecules can still make light. Less catalyst means fewer reactions per second, so less light: a faint glow still counts, and the room has to be dark.</p>
-          </Box>
         </Page>
       );
     case "lawyer":
       return (
-        <Page eyebrow="09:42 · Briefing room · Live: defence counsel" title="The lawyer">
+        <Page eyebrow="09:42 · Live" title="The lawyer">
           <div className={pg.lawyer}>
             <div className={pg.screen}>
               <Portrait who="lawyer" size={150} framed={false} />
-              <span className={pg.live}>● LIVE · DEFENCE COUNSEL</span>
+              <span className={pg.live}>● LIVE</span>
             </div>
-            <blockquote className={pg.bubble}>&ldquo;The floor was washed. Anything that glows could be cleaning fluid, or the lab&rsquo;s own mess. And the lab cannot prove otherwise.&rdquo;</blockquote>
+            <blockquote className={pg.bubble}>&ldquo;Any glow could be cleaning fluid.&rdquo;</blockquote>
           </div>
-          <p className={fk.p}>One of your suspects has hired a lawyer. If the court agrees with them, every swab from Gallery 3 is gone, and so is anything you find today.</p>
         </Page>
       );
     case "prove":
       return (
-        <Page eyebrow="A.3 · The screen" title="So prove it">
-          <p className={fk.p}>You are looking for every well where you can honestly say you saw light. Same steps, every well, wells 1 to 6 in order. No copper anywhere near Beaker 2.</p>
-          <Box title="What rides on this" tone="tint">
-            <dl className={pg.dl}>
-              <dt>A false yes</dt>
-              <dd>A clean spot looks guilty. Money wasted.</dd>
-              <dt>A false no</dt>
-              <dd>Real evidence gets thrown out, and the case loses the swab that mattered.</dd>
-            </dl>
-          </Box>
-          <Box title="“Not sure” counts" tone="amber">
-            <p className={fk.small}>You and your partner disagree about a faint glow? Write NOT SURE. Calling a guess positive is exactly what that lawyer says you will do.</p>
-          </Box>
+        <Page eyebrow="A.3" title="Prove them wrong">
+          <p className={`${fk.p} ${pg.strong}`}>Test all six wells. Same steps every time.</p>
         </Page>
       );
     case "cracked":
       return (
-        <Page eyebrow="A.5 · Evidence Locker 3 · Open" title="You cracked it">
+        <Page eyebrow="Locker 3 · Open" title="You cracked it">
           <div className={pg.cracked}>
             <Stamp>Case cracked</Stamp>
             <div className={pg.badge}>
@@ -361,28 +269,40 @@ export function StoryPage({ card }: { card: string }) {
               <span>CLEARANCE</span>
             </div>
           </div>
-          <p className={fk.p}>The locker clicks open. Okonkwo signs the DNA request without reading it twice. She never does that.</p>
-          <p className={`${fk.p} ${pg.strong}`}>Swab 3 → DNA lab. Request approved.</p>
         </Page>
       );
     case "limits":
       return (
-        <Page eyebrow="A.5 · Close" title="What luminol can't do">
-          <p className={fk.p}>Luminol cannot name a person. All it told you is that something with peroxidase in it was in those three places. Luminol also reacts to bleach, to horseradish, to some metals. On its own it is not proof of anything.</p>
-          <Box title="Which is most of what a real lab does" tone="tint">
-            <p className={fk.small}>You did not close this case. You made it possible to close. What your screen did was make the next step worth paying for: Swab 3 goes to DNA now, because you showed there is something biological on it worth testing.</p>
-          </Box>
-          <Box title="Ray Delgado">
-            <p className={fk.small}>&ldquo;Nineteen years and I still can&rsquo;t promise you a glow means blood. Nobody can. I can tell you what we ran, what we checked, and how sure I am. That is the honest answer, not the weak one.&rdquo;</p>
-          </Box>
+        <Page eyebrow="A.5" title="One more thing">
+          <p className={`${fk.p} ${pg.strong}`}>Luminol finds blood. Only DNA can name a person.</p>
         </Page>
+      );
+    case "demoEnd":
+      return (
+        <article className={pg.demoEnd}>
+          <div className={pg.demoGlow} aria-hidden="true" />
+          <p className={pg.demoKicker}>Swab 1 glowed</p>
+          <h2 className={pg.demoTitle}>Something was there.</h2>
+          <ul className={pg.demoFacts}>
+            <li>
+              <b>6</b> swabs
+            </li>
+            <li>
+              <b>3</b> suspects
+            </li>
+            <li>
+              <b>1</b> case
+            </li>
+          </ul>
+          <p className={pg.demoNote}>The full case comes in the Luminol kit.</p>
+        </article>
       );
     default:
       return null;
   }
 }
 
-function Person({ who, name, role, bio, quote }: { who: "mara" | "ray"; name: string; role: string; bio: string; quote: string }) {
+function Person({ who, name, role, quote }: { who: "mara" | "ray"; name: string; role: string; quote: string }) {
   return (
     <div className={pg.person}>
       <div className={pg.mug}>
@@ -391,7 +311,6 @@ function Person({ who, name, role, bio, quote }: { who: "mara" | "ray"; name: st
       <div className={pg.stack}>
         <p className={pg.suspectName}>{name}</p>
         <p className={pg.suspectRole}>{role}</p>
-        <p className={fk.small}>{bio}</p>
         <p className={pg.pull}>&ldquo;{quote}&rdquo;</p>
       </div>
     </div>

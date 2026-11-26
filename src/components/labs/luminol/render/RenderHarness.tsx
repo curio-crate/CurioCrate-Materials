@@ -8,7 +8,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { buildBench, H, W, type Bench, type SpriteId } from "./bench";
 
-type Job = { kind: "wall" | "bench" | "full" } | { kind: "sprite"; id: SpriteId } | { kind: "item"; id: string; size: number };
+type Job = { kind: "wall" | "bench" | "full" | "flatlay" } | { kind: "sprite"; id: SpriteId } | { kind: "item"; id: string; size: number };
 
 declare global {
   interface Window {
@@ -39,6 +39,52 @@ export function RenderHarness() {
           b.catcher.visible = true;
           (b.catcher.material as THREE.ShadowMaterial).opacity = sp.catcher;
         }
+      } else if (job.kind === "flatlay") {
+        // The opened kit from above, everything laid out in a neat grid: the catalog's hero picture.
+        visibleOnly(b, []);
+        const lay = new THREE.Group();
+        const put = (id: string, x: number, z: number, ry = 0) => {
+          const o = b.items[id]();
+          o.position.set(x, 0, z);
+          o.rotation.y = ry;
+          lay.add(o);
+        };
+        const kit = b.makeKit(true);
+        kit.position.set(0, 0, -0.27);
+        lay.add(kit);
+        put("beakerC", -0.2, 0.0);
+        put("beakerT", -0.12, 0.0);
+        put("lum", -0.03, -0.01);
+        put("carb", 0.03, -0.01);
+        put("h2o2", 0.09, -0.01);
+        put("copper", 0.15, -0.01);
+        put("plate", 0.0, 0.11);
+        put("pipA", 0.16, 0.09, 0.2);
+        put("pipB", 0.16, 0.13, 0.2);
+        put("gloves", -0.2, 0.13, 0.3);
+        put("sleeveFlat", 0.31, 0.03, 0.15);
+        put("pencil", 0.12, 0.19, 0.1);
+        b.scene.add(lay);
+        b.catcher.visible = true;
+        (b.catcher.material as THREE.ShadowMaterial).opacity = 0.3;
+        const cam = new THREE.PerspectiveCamera(30, 16 / 10, 0.05, 10);
+        cam.position.set(0.03, 1.05, 0.42);
+        cam.lookAt(0.03, 0, -0.04);
+        const key = b.lights.key;
+        const kp = key.position.clone();
+        const kt = key.target.position.clone();
+        const ki = key.intensity;
+        key.position.set(-0.3, 0.9, 0.3);
+        key.target.position.set(0, 0, 0);
+        key.intensity = 9;
+        b.renderer.setSize(1920, 1200, false);
+        b.renderer.render(b.scene, cam);
+        const url = b.renderer.domElement.toDataURL("image/png");
+        b.scene.remove(lay);
+        key.position.copy(kp);
+        key.target.position.copy(kt);
+        key.intensity = ki;
+        return url;
       } else if (job.kind === "item") {
         const make = b.items[job.id];
         const obj = make();

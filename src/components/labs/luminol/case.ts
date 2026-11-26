@@ -56,7 +56,7 @@ export const SPOT_NAME: Record<Spot, string> = {
   pipA: "Pipette A",
   pipB: "Pipette B",
   plate: "6-well plate",
-  sleeve: "Blackout sleeve",
+  sleeve: "Dark box",
   sink: "Sink",
   switch: "Room lights",
   pencil: "Coloured pencil",
@@ -78,7 +78,7 @@ export const KIT: { id: string; spot: Spot | null; name: string; qty: string; ab
   { id: "pipA", spot: "pipA", name: "Pipette A", qty: "reagents only", about: "Measures the reagents. It never touches a sample, so the vials stay clean." },
   { id: "pipB", spot: "pipB", name: "Pipette B", qty: "samples only", about: "Moves a whole well into Beaker 2. Rinsed three times between wells." },
   { id: "gloves", spot: "gloves", name: "Gloves", qty: "one pair each", about: "On after your goggles, and on until clean up ends." },
-  { id: "sleeve", spot: "sleeve", name: "Blackout sleeve", qty: "1", about: "Blocks the room light so a faint glow can be seen." },
+  { id: "sleeve", spot: "sleeve", name: "Dark box", qty: "folds flat", about: "Fold it into a box, stand it round the beaker, look in. It blocks the room light." },
   { id: "pencil", spot: "pencil", name: "Coloured pencil", qty: "1", about: "For your evidence log, and for your Level 2 badge at the end." },
 ];
 export const YOU_BRING = "Safety goggles, tap water, a sink";
@@ -154,6 +154,8 @@ export type Vessel = { water: boolean; lum: boolean; carb: boolean; h2o2: boolea
 export type WellLog = { saw: Saw | null; sure: Sure | null; rating: Rating | null; firstLight: number | null };
 
 export type State = {
+  /** The short public demo instead of the whole case. */
+  demo: boolean;
   i: number;
   /** Progress inside the current bench task: how many of its taps are done. */
   sub: number;
@@ -190,7 +192,8 @@ export type State = {
 const vessel = (): Vessel => ({ water: false, lum: false, carb: false, h2o2: false, copper: 0, well: null });
 const log = (): WellLog => ({ saw: null, sure: null, rating: null, firstLight: null });
 
-export const initialState = (): State => ({
+export const initialState = (demo = false): State => ({
+  demo,
   i: 0,
   sub: 0,
   lidOpen: false,
@@ -291,11 +294,8 @@ function wellTasks(n: number): Task[] {
       title: `Well ${n} · fresh Beaker 2`,
       speaker: "ray",
       line: first
-        ? "Fresh Beaker 2. 100 mL water, then 3 + 3 + 1 mL with Pipette A, rinsing between. No copper anywhere near it."
-        : n === 4
-          ? "Wells 4 to 6 are where arguments start. Good. Argue. Same recipe: fresh Beaker 2."
-          : "Same steps, every well. Fresh Beaker 2.",
-      why: first ? "Why fresh? Old mix can carry the last well into the next one." : undefined,
+        ? "Fresh Beaker T. Water, then the three bottles."
+        : "Same again. Fresh Beaker T.",
       view: "beakerT",
       steps: [
         { spot: "sink", label: "Water to 100 mL", did: "Beaker 2 filled to the 100 mL mark" },
@@ -311,14 +311,14 @@ function wellTasks(n: number): Task[] {
       page: 37,
       title: `Well ${n} · dark, 60 s`,
       speaker: first ? "ray" : null,
-      line: first ? "Sleeve over Beaker 2, lights off. Before you add anything." : "Sleeve on, lights off.",
+      line: "Box around Beaker T. Lights off.",
       view: "sleeveT",
       steps: [
-        { spot: "sleeve", label: "Sleeve over Beaker 2", did: "Beaker 2 is under the sleeve" },
+        { spot: "sleeve", label: "Box around Beaker T", did: "Beaker T is in the box" },
         { spot: "switch", label: "Lights off", did: "Room lights off" },
       ],
     },
-    { kind: "watch", id: `w${n}-adjust`, section: "A.3", page: 37, title: "Eyes adjusting", speaker: null, line: "Sixty seconds in the dark before anything goes in.", view: "sleeveT", what: "adjust", seconds: DARK_SECONDS },
+    { kind: "watch", id: `w${n}-adjust`, section: "A.3", page: 37, title: "Eyes adjusting", speaker: null, line: "Wait 60 s in the dark.", view: "sleeveT", what: "adjust", seconds: DARK_SECONDS },
     {
       kind: "bench",
       id: `w${n}-add`,
@@ -326,8 +326,7 @@ function wellTasks(n: number): Task[] {
       page: 37,
       title: `Well ${n} · the whole well`,
       speaker: first ? "ray" : null,
-      line: first ? "Pipette B. The whole well, every drop. Two slow circles." : `Well ${n}: ${spot.place.toLowerCase()}. Pipette B, the whole well.`,
-      why: first ? "Why two pipettes? Pipette A never touches a sample, so the vials stay clean." : undefined,
+      line: `Well ${n}: ${spot.place.toLowerCase()}.`,
       view: "plate",
       steps: [
         { spot: "pipB", label: "Pick up Pipette B", did: "Pipette B in hand" },
@@ -342,7 +341,7 @@ function wellTasks(n: number): Task[] {
       page: 37,
       title: `Well ${n} · watch 60 s`,
       speaker: first ? "ray" : null,
-      line: first ? "No looking away. No lights. Faint glows are slow." : "Watch the clock, not just the brightness.",
+      line: "Watch. Tap when you see light.",
       view: "sleeveT",
       what: "well",
       seconds: WATCH_SECONDS,
@@ -354,12 +353,7 @@ function wellTasks(n: number): Task[] {
       page: 38 + Math.floor((n - 1) / 2),
       title: `Evidence log · well ${n}`,
       speaker: n === 3 ? "ray" : n === 2 ? "mara" : null,
-      line:
-        n === 3
-          ? "Halfway. If you and your partner disagree about a faint glow, write NOT SURE. Calling a guess positive is exactly what that lawyer says you will do."
-          : n === 2
-            ? "Fill each box before you start the next well. Do not go back and tidy an old one."
-            : `Well ${n}, ${spot.place.toLowerCase()}. Write down what you actually saw.`,
+      line: "What did you see?",
       view: "sleeveT",
       form: { type: "log", target: n },
     },
@@ -370,10 +364,10 @@ function wellTasks(n: number): Task[] {
       page: 37,
       title: `Well ${n} · sink, rinse ×3`,
       speaker: first ? "ray" : null,
-      line: first ? "Lights on. Beaker 2 down the sink, cold tap running. Then Beaker 2 and Pipette B, three rinses each. It takes eight seconds." : "Sink, rinse three times. Beaker 2 and Pipette B, both.",
+      line: "Lights on. Rinse.",
       view: "sink",
       steps: [
-        { spot: "switch", label: "Lights on", did: "Lights on, sleeve off" },
+        { spot: "switch", label: "Lights on", did: "Lights on, box off" },
         { spot: "beakerT", label: "Beaker 2 to the sink", did: "Down the sink, tap running" },
         { spot: "sink", label: "Rinse ×3", did: "Beaker 2 and Pipette B rinsed three times" },
       ],
@@ -398,11 +392,11 @@ function buildTasks(): Task[] {
       page: 13,
       title: "Open the case",
       speaker: "ray",
-      line: "Read the whole thing before you touch a vial. Everyone who has wrecked a run in this lab skipped that. Me included, back in the day.",
+      line: "Open the kit.",
       view: "kit",
       steps: [{ spot: "lid", label: "Open the lid", did: "The case is open" }],
     },
-    { kind: "decide", id: "tick", section: "kit", page: 14, title: "Tick it off", speaker: "ray", line: "Missing something? Say so now, not halfway through a run. Tap each thing and read its label.", view: "bench", form: { type: "kitcheck" } },
+    { kind: "decide", id: "tick", section: "kit", page: 14, title: "Tick it off", speaker: "ray", line: "Tap each thing to check it.", view: "bench", form: { type: "kitcheck" } },
     {
       kind: "bench",
       id: "suitup",
@@ -410,7 +404,7 @@ function buildTasks(): Task[] {
       page: 17,
       title: "Suit up",
       speaker: "ray",
-      line: "Goggles before gloves. Otherwise you end up fixing your goggles with chemical on your fingers.",
+      line: "Goggles first. Then coat, then gloves.",
       view: "dressing",
       steps: [
         { spot: "goggles", label: "Goggles on", did: "Goggles on first" },
@@ -420,7 +414,7 @@ function buildTasks(): Task[] {
     },
     // A.0, pp. 18-20
     read("swabs", "A.0", 18, "Six swabs", "swabs", "ray", "Six spots. Some of these are going to have nothing on them. Question is which."),
-    { kind: "decide", id: "predict", section: "A.0", page: 20, title: "Predictions locked", speaker: null, line: "A guess made after seeing the answer is not a guess.", view: null, form: { type: "predict" } },
+    { kind: "decide", id: "predict", section: "A.0", page: 20, title: "Predictions locked", speaker: null, line: "Guess first.", view: null, form: { type: "predict" } },
     // A.1, pp. 21-27
     read("why", "A.1", 21, "Why it glows", "chemistry", null, "Luminol does this in a test tube, in a crime scene, and in a glow stick on your wrist. Same chemistry every time."),
     read("catalyst", "A.1", 22, "Two kinds of catalyst", "catalyst", "mara", "Copper tells you the chemistry works. The swabs tell you what was in that room. Keep the two apart."),
@@ -431,7 +425,7 @@ function buildTasks(): Task[] {
       page: 25,
       title: "Cover the last page",
       speaker: "ray",
-      line: "If you can't say it out loud, you don't have it yet. That's not me being harsh, it's just how it works.",
+      line: "Quick check.",
       view: null,
       form: {
         type: "mcq",
@@ -476,7 +470,7 @@ function buildTasks(): Task[] {
       page: 28,
       title: "Mix the control",
       speaker: "ray",
-      line: "Once, in Beaker 1 (C). Pipette A only, rinsed between. All four in this order.",
+      line: "Beaker C. Water, then the three bottles.",
       view: "beakerC",
       steps: [
         { spot: "sink", label: "Water to 100 mL", did: "Water into Beaker 1, up to the 100 mL mark. Clear." },
@@ -492,7 +486,7 @@ function buildTasks(): Task[] {
       page: 29,
       title: "Stop here",
       speaker: "mara",
-      line: "You just mixed all three chemicals together. Nothing is glowing. Write yours first, I will know.",
+      line: "Nothing glows yet. Why?",
       view: "beakerC",
       form: {
         type: "mcq",
@@ -505,13 +499,13 @@ function buildTasks(): Task[] {
         ],
         best: ["catalyst"],
         feedback: {
-          catalyst: "\"Because you have three of the four things it needs. Luminol, alkaline, oxidiser. The fourth is the catalyst. No catalyst, no light. The test is working.\"",
-          broken: "\"You have three of the four things it needs. The fourth is the catalyst. No catalyst, no light. The test is working.\"",
-          light: "The lights matter later. But even in the dark it would not glow: the fourth piece, the catalyst, is missing.",
+          catalyst: "Right. No catalyst, no light.",
+          broken: "It's fine. It just needs a catalyst.",
+          light: "Even in the dark: no catalyst, no light.",
         },
       },
     },
-    { kind: "decide", id: "darkcheck", section: "A.2", page: 31, title: "Is the room actually dark?", speaker: "ray", line: "Most \"the kit didn't work\" complaints are a room that was not dark.", view: "switch", form: { type: "darkcheck" } },
+    { kind: "decide", id: "darkcheck", section: "A.2", page: 31, title: "Is the room actually dark?", speaker: "ray", line: "Is it really dark?", view: "switch", form: { type: "darkcheck" } },
     {
       kind: "bench",
       id: "darkC",
@@ -519,14 +513,14 @@ function buildTasks(): Task[] {
       page: 31,
       title: "Dark first, catalyst second",
       speaker: "ray",
-      line: "Sleeve on Beaker 1, lights off. Do it the other way round and the brightest part is over before your eyes are ready.",
+      line: "Box around Beaker C. Lights off.",
       view: "sleeveC",
       steps: [
-        { spot: "sleeve", label: "Sleeve over Beaker 1", did: "Beaker 1 is under the sleeve" },
+        { spot: "sleeve", label: "Box around Beaker C", did: "Beaker C is in the box" },
         { spot: "switch", label: "Lights off", did: "Room lights off" },
       ],
     },
-    { kind: "watch", id: "adjustC", section: "A.2", page: 31, title: "Off, wait 60 s", speaker: "ray", line: "Sixty seconds feels like forever in the dark. Count it out loud. Your eyes keep getting more sensitive the whole time.", view: "sleeveC", what: "adjust", seconds: DARK_SECONDS },
+    { kind: "watch", id: "adjustC", section: "A.2", page: 31, title: "Off, wait 60 s", speaker: "ray", line: "Wait 60 s. Let your eyes adjust.", view: "sleeveC", what: "adjust", seconds: DARK_SECONDS },
     {
       kind: "bench",
       id: "copper",
@@ -534,12 +528,12 @@ function buildTasks(): Task[] {
       page: 32,
       title: "Copper, 5 drops",
       speaker: "ray",
-      line: "From the dropper, into Beaker 1. One slow circle.",
+      line: "5 drops of copper.",
       view: "sleeveC",
       steps: [{ spot: "copper", label: "Copper, 5 drops", did: "5 drops of copper in Beaker 1" }],
     },
-    { kind: "watch", id: "watchC", section: "A.2", page: 32, title: "Look and rate", speaker: "mara", line: "Your copper control will glow. Watch it so you know what a real positive looks like.", view: "sleeveC", what: "control", seconds: 20 },
-    { kind: "decide", id: "logC", section: "A.2", page: 33, title: "Control results", speaker: "mara", line: "Rate it against the strip, never against your memory. Write it down before it fades.", view: "sleeveC", form: { type: "log", target: "control" } },
+    { kind: "watch", id: "watchC", section: "A.2", page: 32, title: "Look and rate", speaker: "mara", line: "Watch. This is what yes looks like.", view: "sleeveC", what: "control", seconds: 20 },
+    { kind: "decide", id: "logC", section: "A.2", page: 33, title: "Control results", speaker: "mara", line: "How bright?", view: "sleeveC", form: { type: "log", target: "control" } },
     {
       kind: "bench",
       id: "cleanC",
@@ -547,11 +541,11 @@ function buildTasks(): Task[] {
       page: 32,
       title: "Cap it, sink it",
       speaker: "ray",
-      line: "Cap the copper, it is done for today. Then Beaker 1 down the sink and three rinses. Copper never sees Beaker 2.",
+      line: "Cap the copper. Rinse Beaker C.",
       view: "sink",
       steps: [
         { spot: "copper", label: "Cap the copper", did: "Copper capped, back in the box" },
-        { spot: "switch", label: "Lights on", did: "Lights on, sleeve off" },
+        { spot: "switch", label: "Lights on", did: "Lights on, box off" },
         { spot: "beakerC", label: "Beaker 1 to the sink", did: "Beaker 1 down the sink, tap running" },
         { spot: "sink", label: "Rinse ×3", did: "Beaker 1 and Pipette A rinsed three times" },
       ],
@@ -560,9 +554,9 @@ function buildTasks(): Task[] {
     read("lawyer", "A.3", 35, "The lawyer", "lawyer", null, "The floor was washed. Anything that glows could be cleaning fluid, or the lab's own mess. And the lab cannot prove otherwise."),
     read("prove", "A.3", 36, "So prove it", "prove", "mara", "It is a fair question. A good lawyer should ask it. So screen all six wells, keep your kit clean, and bring me your answer."),
     ...[1, 2, 3, 4, 5, 6].flatMap(wellTasks),
-    { kind: "decide", id: "findings", section: "A.3", page: 41, title: "Your group's findings", speaker: "ray", line: "Hang on to this list. Every well you get wrong sends the case the wrong way.", view: "plate", form: { type: "findings" } },
+    { kind: "decide", id: "findings", section: "A.3", page: 41, title: "Your group's findings", speaker: "ray", line: "Your six results.", view: "plate", form: { type: "findings" } },
     // A.4, pp. 42-46
-    { kind: "decide", id: "board", section: "A.4", page: 43, title: "One board", speaker: "mara", line: "When lists disagree, I don't want to hear who's right. I want to hear what each group did.", view: null, form: { type: "board" } },
+    { kind: "decide", id: "board", section: "A.4", page: 43, title: "One board", speaker: "mara", line: "Pick the wells most groups saw.", view: null, form: { type: "board" } },
     {
       kind: "decide",
       id: "why-differ",
@@ -596,7 +590,7 @@ function buildTasks(): Task[] {
       page: 45,
       title: "One list for court",
       speaker: "mara",
-      line: "Careful with the word \"nothing\". You did not find nothing. You stopped being able to see.",
+      line: "One list for court.",
       view: null,
       form: {
         type: "mcq",
@@ -618,9 +612,9 @@ function buildTasks(): Task[] {
       },
     },
     // A.5, pp. 47-56
-    { kind: "decide", id: "reveal", section: "A.5", page: 47, title: "What lit up", speaker: null, line: "Copy your class list. Then read what the unit's own screen found.", view: null, form: { type: "reveal" } },
-    { kind: "decide", id: "grid", section: "A.5", page: 49, title: "Work it out", speaker: "mara", line: "Don't start with the person you like least. Start with the times.", view: null, form: { type: "grid" } },
-    { kind: "decide", id: "locker", section: "A.5", page: 50, title: "Evidence Locker 3", speaker: null, line: "The DNA request goes in Locker 3. It only opens for the right file.", view: null, form: { type: "locker" } },
+    { kind: "decide", id: "reveal", section: "A.5", page: 47, title: "What lit up", speaker: null, line: "Here's what the lab found.", view: null, form: { type: "reveal" } },
+    { kind: "decide", id: "grid", section: "A.5", page: 49, title: "Work it out", speaker: "mara", line: "Start with the times.", view: null, form: { type: "grid" } },
+    { kind: "decide", id: "locker", section: "A.5", page: 50, title: "Evidence Locker 3", speaker: null, line: "Open Locker 3.", view: null, form: { type: "locker" } },
     read("cracked", "A.5", 51, "Case cracked", "cracked", "ray", "Told you. Slow and boring wins."),
     read("limits", "A.5", 52, "What luminol can't do", "limits", "mara", "Good work. Now the part nobody enjoys. Luminol cannot name a person."),
     {
@@ -630,7 +624,7 @@ function buildTasks(): Task[] {
       page: 53,
       title: "Clean up",
       speaker: "ray",
-      line: "Three minutes. Gloves stay on until the last step. Cold tap running the whole time.",
+      line: "Clean up.",
       view: "sink",
       steps: [
         { spot: "sink", label: "Leftovers down the sink", did: "Leftover reagent down the sink, tap on" },
@@ -643,7 +637,33 @@ function buildTasks(): Task[] {
 }
 
 export const TASKS: Task[] = buildTasks();
-export const currentTask = (s: State): Task | null => (s.done ? null : TASKS[s.i] ?? null);
+
+/**
+ * The public demo: one swab, one glow, about a minute. No forms, no case to solve. Ray says one short thing per step.
+ * It ends by pointing at the real kit, which has the whole case.
+ */
+export const DEMO_TASKS: Task[] = [
+  { kind: "bench", id: "d-suit", section: "kit", page: 17, title: "Suit up", speaker: "ray", line: "Goggles first. Then gloves.", view: "dressing", steps: [
+    { spot: "goggles", label: "Goggles on", did: "Goggles on" },
+    { spot: "gloves", label: "Gloves on", did: "Gloves on" },
+  ] },
+  { kind: "bench", id: "w1-mix", section: "A.3", page: 37, title: "Fill Beaker T", speaker: "ray", line: "Water, then the three bottles.", view: "beakerT", steps: [
+    { spot: "sink", label: "Water", did: "100 mL water" },
+    { spot: "lum", label: "Luminol", did: "Luminol in" },
+    { spot: "carb", label: "Carbonate", did: "Carbonate in" },
+    { spot: "h2o2", label: "Peroxide", did: "Peroxide in" },
+  ] },
+  { kind: "bench", id: "w1-dark", section: "A.3", page: 37, title: "Make it dark", speaker: "ray", line: "Box around the beaker. Lights off.", view: "sleeveT", steps: [
+    { spot: "sleeve", label: "Build the box", did: "Dark box up" },
+    { spot: "switch", label: "Lights off", did: "Lights off" },
+  ] },
+  { kind: "bench", id: "w1-add", section: "A.3", page: 37, title: "Add the swab", speaker: "ray", line: "Swab 1. From the smashed display case.", view: "plate", steps: [{ spot: "plate", label: "Add swab 1", did: "Swab 1 is in" }] },
+  { kind: "watch", id: "w1-watch", section: "A.3", page: 37, title: "Watch", speaker: "ray", line: "Watch the beaker.", view: "sleeveT", what: "well", seconds: 30 },
+  { kind: "read", id: "d-end", section: "A.5", page: 51, title: "It glows.", card: "demoEnd", speaker: "ray", line: "They mopped. It's still there." },
+];
+
+const listOf = (s: State) => (s.demo ? DEMO_TASKS : TASKS);
+export const currentTask = (s: State): Task | null => (s.done ? null : listOf(s)[s.i] ?? null);
 
 export const SECTIONS: { id: Section; title: string }[] = [
   { id: "brief", title: "Briefing" },
@@ -657,7 +677,8 @@ export const SECTIONS: { id: Section; title: string }[] = [
 ];
 
 export function progress(s: State) {
-  return { done: s.done ? TASKS.length : s.i, total: TASKS.length, pct: Math.round(((s.done ? TASKS.length : s.i) / TASKS.length) * 100) };
+  const n = listOf(s).length;
+  return { done: s.done ? n : s.i, total: n, pct: Math.round(((s.done ? n : s.i) / n) * 100) };
 }
 
 /** The current well in A.3 (1-6), or null outside it. */
@@ -694,17 +715,17 @@ const advance = (s: State) => {
   s.sub = 0;
   s.seenAt = null;
   s.watched = false;
-  if (s.i >= TASKS.length) s.done = true;
+  if (s.i >= listOf(s).length) s.done = true;
 };
 
 /** Mistakes the bench refuses, in the words of the person who'd stop you. The manual's own warnings (pp. 15-17). */
 function refuse(t: BenchTask, s: State, spot: Spot): string | null {
   const w = wellOf(t);
-  if (spot === "copper" && (w || t.id.startsWith("w"))) return "One drop of copper in Beaker 2 and every well after that glows. Including the ones with nothing on them, and you won't know which.";
-  if (spot === "gloves" && t.id === "suitup" && !s.worn.goggles) return "Goggles before gloves. Otherwise you end up fixing your goggles with chemical on your fingers.";
-  if (spot === "pipA" && t.id.endsWith("-add")) return "Pipette A is reagents only. A sample on Pipette A rides into the vials and into every well after.";
-  if (spot === "plate" && (t.id === "mixC" || t.id === "copper")) return "No sample ever touches Beaker 1. It is the control: copper only.";
-  if (spot === "beakerC" && w) return "Beaker 1 is the control. Samples go in Beaker 2 only.";
+  if (spot === "copper" && (w || t.id.startsWith("w"))) return "No copper in Beaker T. Every well would glow.";
+  if (spot === "gloves" && t.id === "suitup" && !s.worn.goggles) return "Goggles first. Then coat, then gloves.";
+  if (spot === "pipA" && t.id.endsWith("-add")) return "Pipette A is for the bottles only.";
+  if (spot === "plate" && (t.id === "mixC" || t.id === "copper")) return "No samples in Beaker C.";
+  if (spot === "beakerC" && w) return "Samples go in Beaker T.";
   return null;
 }
 
@@ -727,8 +748,8 @@ export function apply(state: State, input: Input): Result {
       const bad = refuse(t, s, input.spot);
       if (bad) return no(bad);
       if (!step || input.spot !== step.spot) {
-        const want = step ? SPOT_NAME[step.spot] : "";
-        return no(t.steps.some((x) => x.spot === input.spot) ? `Same order every time. ${want} first.` : `Not that one yet. Next is: ${want}.`);
+        const want = step ? step.label : "";
+        return no(`Next: ${want}.`);
       }
       doTap(s, t, step.spot);
       s.sub += 1;
@@ -892,7 +913,10 @@ function doTap(s: State, t: BenchTask, spot: Spot) {
     case "pipB":
       break;
     case "plate":
-      if (w) s.pipB = w;
+      if (w) {
+        s.pipB = w;
+        if (!t.steps.some((x) => x.spot === "beakerT")) s.T.well = w;
+      }
       break;
     case "beakerT":
       if (t.id.endsWith("-add") && w) s.T.well = w;

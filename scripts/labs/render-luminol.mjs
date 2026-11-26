@@ -12,6 +12,7 @@ const preview = previewAt > 0 ? process.argv[previewAt + 1] : null;
 const out = path.join(process.cwd(), "public/labs/luminol");
 const dataFile = path.join(process.cwd(), "src/components/labs/luminol/stage-data.json");
 fs.mkdirSync(out, { recursive: true });
+fs.mkdirSync(path.join(process.cwd(), "public/kits"), { recursive: true });
 
 const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -57,6 +58,9 @@ for (const id of items) {
   await sharp(png).trim({ threshold: 0 }).webp({ quality: 86, alphaQuality: 95, effort: 6 }).toFile(path.join(out, file));
   data.items[id] = file;
 }
+
+// The catalog picture: the opened kit from above, transparent background.
+await sharp(await grab({ kind: "flatlay" })).trim({ threshold: 0 }).webp({ quality: 86, alphaQuality: 95, effort: 6 }).toFile(path.join(process.cwd(), "public/kits/luminol-flatlay.webp"));
 
 fs.writeFileSync(dataFile, JSON.stringify(data, null, 1) + "\n");
 const total = fs.readdirSync(out).reduce((n, f) => n + fs.statSync(path.join(out, f)).size, 0);

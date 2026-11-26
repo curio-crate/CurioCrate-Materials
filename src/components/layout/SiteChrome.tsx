@@ -18,7 +18,7 @@ export async function SiteChrome({ children }: { children: ReactNode }) {
   const [teacher, learner, classStudent, jar] = await Promise.all([getViewer(), currentLearner(), currentStudent(), cookies()]);
   const theme = siteTheme(jar.get(THEME_COOKIE)?.value);
   const viewer: HeaderViewer = teacher
-    ? { kind: "teacher", name: teacher.teacher.name, isDistrictAdmin: teacher.isDistrictAdmin }
+    ? { kind: "teacher", name: teacher.teacher.name, isDistrictAdmin: teacher.isDistrictAdmin, hasSchool: !!teacher.org }
     : learner
       ? { kind: "learner", name: learner.nickname, inClass: !!classStudent }
       : classStudent

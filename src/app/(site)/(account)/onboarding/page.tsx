@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHead } from "@/components/ui/PageHead";
 import { safeNext } from "@/lib/auth/flow";
@@ -25,9 +26,14 @@ export default async function OnboardingPage(props: PageProps<"/onboarding">) {
           eyebrow={`Welcome, ${greetingName(v.teacher.name)}`}
           title="Which school"
           accent="do you teach at?"
-          lead="Kit access belongs to your school, so every teacher there shares it. Join your school or set it up."
+          lead="Your kits belong to your school, so colleagues share them."
         />
         <OnboardingForms next={next} domain={isPublicEmailDomain(domain) ? null : domain} />
+        <p className={styles.later}>
+          <Link href="/" className="text-link">
+            Not now, back to the home page
+          </Link>
+        </p>
       </div>
     </div>
   );
