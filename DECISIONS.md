@@ -68,3 +68,21 @@ Stripe test mode. Seller name, legal entity, Stripe account and tax settings liv
 `src/config/brand.ts` (`seller`), read from environment variables where they are secrets, so CKF's Stripe account
 can be connected and California sales tax turned on before launch, and the seller can later switch to the new
 company without code changes.
+
+## D13. Migration 0013 `teacher_profiles` approved; how backups are taken (founder approval, 2026-11-26)
+The founders approved the sign-up personalization table (role and organization type per adult account; additive,
+no student data). Backup method, chosen by engineering ("do it however, and tell us"): **every deploy that has a
+pending migration first takes a full backup automatically** (`scripts/db-backup.mts`, run by `npm run db:migrate`
+in the Vercel build). It exports every table in the public schema, all rows, plus the migration journal, gzipped, to
+the private file bucket under `backups/db/<time>-before-<migration>.json.gz`. If the backup can't be written, the
+build stops and nothing migrates. Neon's point-in-time restore remains the second safety net. A `pg_dump` from a
+laptop wasn't possible: Vercel stores the database password as a sensitive value that can't be downloaded.
+Restoring: download the file from the bucket, and load each table's rows back (a restore script comes with Phase 1).
+
+## D14. Demo lab for everyone, full lab for owners (founder decision, 2026-11-26)
+`/demo` and any lab a teacher doesn't own yet run the short demo (one swab, about a minute) and end on the whole
+package. A teacher whose kit is activated or redeemed, or who has a plan, gets the full case, and so do their
+classes. Ordering kits needs an account; until the store ships (brief Phase 1) "Order" emails the sales inbox.
+
+## D15. Next.js 16.4.3 to 16.4.6 (2026-11-26)
+16.4.3 had a published security advisory and refused to build. 16.4.6 is a patch release on the same line.

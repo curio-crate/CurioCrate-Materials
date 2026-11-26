@@ -7,6 +7,7 @@ import postgres from "postgres";
 import * as schema from "../src/db/schema";
 import { ensureSeeded } from "../src/db/seed";
 import type { DB } from "../src/db";
+import { backupBeforeMigrating } from "./db-backup.mjs";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -15,6 +16,8 @@ if (!url) {
 }
 const client = postgres(url, { max: 1, prepare: false });
 const db = drizzle(client, { schema });
+// A full backup first whenever a migration is about to run; if it fails, this throws and nothing migrates.
+await backupBeforeMigrating(client);
 await migrate(db, { migrationsFolder: "./drizzle" });
 console.log("db:migrate: migrations applied");
 await ensureSeeded(db as unknown as DB);
