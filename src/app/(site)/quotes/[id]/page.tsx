@@ -3,17 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { requireSchool } from "@/lib/auth/viewer";
+import { cardAvailable } from "@/lib/entity-stripe";
 import { dollars, getQuote } from "@/lib/store";
 import styles from "../../order/[slug]/order.module.css";
 import { uploadPoAction } from "./actions";
 
 export const metadata: Metadata = { title: "Your quote" };
 
-const STEPS = [
-  { id: "sent", label: "Quote ready" },
-  { id: "po_received", label: "PO sent" },
-  { id: "approved", label: "Approved · shipping" },
-] as const;
+const STEPS = ["Quote ready", "PO or payment", "Approved", "Shipped", "Delivered"] as const;
 
 export default async function QuotePage(props: PageProps<"/quotes/[id]">) {
   const [{ id }, sp] = await Promise.all([props.params, props.searchParams]);
@@ -21,16 +18,17 @@ export default async function QuotePage(props: PageProps<"/quotes/[id]">) {
   const row = await getQuote(id, v.org.id);
   if (!row) notFound();
   const { q, entity, sku } = row;
-  const at = STEPS.findIndex((s) => s.id === q.status);
+  const at = q.deliveredAt ? 4 : q.shippedAt ? 3 : q.status === "approved" ? 2 : q.status === "po_received" || q.paidAt ? 1 : 0;
+  const card = cardAvailable(entity) && !q.paidAt && q.status !== "approved" && q.status !== "cancelled" && q.totalCents > 0;
   return (
     <div className="container">
       <div className={styles.card}>
         <p className="eyebrow">Quote {q.number}</p>
-        <h1 className="h2">{q.status === "approved" ? "Approved. Your kits are on the way." : q.status === "po_received" ? "PO received" : "Your quote is ready"}</h1>
+        <h1 className="h2">{q.deliveredAt ? "Delivered" : q.shippedAt ? "Shipped" : q.status === "approved" ? "Approved. Packing your kits." : q.status === "po_received" ? "PO received" : "Your quote is ready"}</h1>
         <ol className={styles.track} aria-label="Order status">
-          {STEPS.map((s, i) => (
-            <li key={s.id} data-done={i <= at || undefined}>
-              {s.label}
+          {STEPS.map((label, i) => (
+            <li key={label} data-done={i <= at || undefined}>
+              {label}
             </li>
           ))}
         </ol>
@@ -49,6 +47,14 @@ export default async function QuotePage(props: PageProps<"/quotes/[id]">) {
           <dd>{entity.legalName}</dd>
           <dt>Valid until</dt>
           <dd>{q.validUntil.toLocaleDateString("en-US", { dateStyle: "long" })}</dd>
+          {q.tracking && (
+            <>
+              <dt>Tracking</dt>
+              <dd>
+                {q.carrier} {q.tracking}
+              </dd>
+            </>
+          )}
           {q.poNumber && (
             <>
               <dt>PO number</dt>
@@ -59,7 +65,19 @@ export default async function QuotePage(props: PageProps<"/quotes/[id]">) {
         <a href={`/api/quotes/${q.id}/pdf`} className="btn btn-lg" target="_blank" rel="noopener">
           <Icon name="download" size={16} /> Download quote (PDF)
         </a>
-        {q.status !== "approved" && q.status !== "cancelled" && (
+        {q.invoiceUrl && !q.paidAt && (
+          <a href={q.invoiceUrl} className="btn btn-solid btn-lg" target="_blank" rel="noopener">
+            Pay the invoice
+          </a>
+        )}
+        {card && (
+          <form action={`/api/quotes/${q.id}/checkout`} method="post">
+            <button type="submit" className="btn btn-solid btn-lg" style={{ width: "100%" }}>
+              Pay {dollars(q.totalCents)} by card
+            </button>
+          </form>
+        )}
+        {q.status !== "approved" && q.status !== "cancelled" && !q.paidAt && (
           <form action={uploadPoAction} className={styles.po}>
             <input type="hidden" name="id" value={q.id} />
             <p className={styles.step}>

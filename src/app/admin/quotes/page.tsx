@@ -7,11 +7,13 @@ import { signedFileUrl } from "@/lib/storage";
 import { dollars } from "@/lib/store";
 import styles from "../admin.module.css";
 import { Notice } from "../Notice";
-import { approveQuoteAction } from "./actions";
+import { approveQuoteAction, deliverAction, packAction, shipAction } from "./actions";
 
 export const metadata = { title: "Quotes and POs" };
 
 const LABEL: Record<string, string> = { sent: "Quote sent", po_received: "PO received", approved: "Approved", cancelled: "Cancelled" };
+type Q = typeof quotes.$inferSelect;
+const stage = (q: Q) => (q.status !== "approved" ? LABEL[q.status] ?? q.status : q.deliveredAt ? "Delivered" : q.shippedAt ? "Shipped" : q.packedAt ? "Packed" : "Approved: pack it");
 
 export default async function QuotesPage(props: PageProps<"/admin/quotes">) {
   await requireAdmin("codes");
@@ -29,7 +31,19 @@ export default async function QuotesPage(props: PageProps<"/admin/quotes">) {
     <>
       <Notice sp={sp} />
       <h1 className={`h2 ${styles.title}`}>Quotes and POs</h1>
-      <p className="muted">Approve a PO to ship: the kit is attached to the whole school straight away (no codes to type).</p>
+      <p className="muted">Approve a PO: the kit is attached to the whole school and an invoice goes out from the seller&rsquo;s Stripe. Then pack (scan serials), ship (tracking emails the teacher) and mark delivered.</p>
+      <details style={{ margin: "12px 0 20px" }}>
+        <summary>Make a batch of kit boxes (lid codes)</summary>
+        <form action="/api/admin/kit-units" method="post" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+          <input type="hidden" name="sku" value="LMN-KIT" />
+          <input name="count" type="number" min={1} max={2000} defaultValue={100} className="input" style={{ maxWidth: 120 }} aria-label="How many boxes" />
+          <input name="batch" className="input" placeholder="Batch name, e.g. 2027-01" style={{ maxWidth: 220 }} aria-label="Batch name" />
+          <button type="submit" className="btn btn-solid">
+            Make boxes and download labels (CSV)
+          </button>
+          <span className="muted">The codes are in this download only. They are stored hashed and can&rsquo;t be shown again.</span>
+        </form>
+      </details>
       <div className="table-wrap">
         <table className="table">
           <thead>
@@ -60,8 +74,45 @@ export default async function QuotesPage(props: PageProps<"/admin/quotes">) {
                 </td>
                 <td>{dollars(q.totalCents)}</td>
                 <td>{q.poNumber ? po[i] ? <a href={po[i]!} target="_blank" rel="noopener" className="text-link">{q.poNumber}</a> : q.poNumber : "—"}</td>
-                <td>{LABEL[q.status] ?? q.status}</td>
                 <td>
+                  {stage(q)}
+                  {q.paidAt ? " · paid" : q.invoiceUrl ? (
+                    <>
+                      {" · "}
+                      <a href={q.invoiceUrl} target="_blank" rel="noopener" className="text-link">
+                        invoice
+                      </a>
+                    </>
+                  ) : null}
+                </td>
+                <td>
+                  {q.status === "approved" && !q.packedAt && (
+                    <form action={packAction} style={{ display: "grid", gap: 6 }}>
+                      <input type="hidden" name="id" value={q.id} />
+                      <textarea name="serials" rows={2} className="input" placeholder="Scan or type box serials" aria-label="Box serials" />
+                      <SubmitButton className="btn btn-sm" pendingText="Packing…">
+                        Packed
+                      </SubmitButton>
+                    </form>
+                  )}
+                  {q.packedAt && !q.shippedAt && (
+                    <form action={shipAction} style={{ display: "grid", gap: 6 }}>
+                      <input type="hidden" name="id" value={q.id} />
+                      <input name="carrier" className="input" placeholder="Carrier" aria-label="Carrier" required />
+                      <input name="tracking" className="input" placeholder="Tracking number" aria-label="Tracking number" required />
+                      <SubmitButton className="btn btn-sm" pendingText="Saving…">
+                        Shipped
+                      </SubmitButton>
+                    </form>
+                  )}
+                  {q.shippedAt && !q.deliveredAt && (
+                    <form action={deliverAction}>
+                      <input type="hidden" name="id" value={q.id} />
+                      <SubmitButton className="btn btn-sm" pendingText="Saving…">
+                        Delivered
+                      </SubmitButton>
+                    </form>
+                  )}
                   {(q.status === "sent" || q.status === "po_received") && (
                     <form action={approveQuoteAction}>
                       <input type="hidden" name="id" value={q.id} />

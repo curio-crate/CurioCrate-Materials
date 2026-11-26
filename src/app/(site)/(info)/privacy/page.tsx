@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LegalMeta } from "@/components/legal/LegalMeta";
 import { PageHead } from "@/components/ui/PageHead";
 import { CONTACT_EMAIL, CONTRACT_END_DELETE_DAYS, CURIE_RETENTION_DAYS, LEGAL_NAME, MAILING_ADDRESS, prettyDate, PRIVACY_VERSION, SERVICE_PROVIDERS } from "@/lib/legal";
 import styles from "../info.module.css";
@@ -26,10 +27,11 @@ const COOKIES = [
   { name: "cc_oauth", who: "Teachers", why: "Protects the sign-in step with Google, Clever or ClassLink", lasts: "A few minutes" },
 ];
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
   return (
     <div className="container">
       <PageHead eyebrow="Privacy Policy" title="Built for kids, so it keeps very little." lead={`Effective ${prettyDate(PRIVACY_VERSION)}. CurioCrate Materials (materials.curiocrate.org) is run by ${LEGAL_NAME} for science teaching in grades 4–10. This policy explains what we collect, why, who we share it with, how long we keep it and how to have it deleted.`} />
+      <LegalMeta doc="privacy" version={PRIVACY_VERSION} />
       <ul className={styles.grid}>
         {COMMITMENTS.map((c) => (
           <li key={c.title} className={`card ${styles.block}`}>

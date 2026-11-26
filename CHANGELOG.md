@@ -43,3 +43,19 @@ and auto-join by district email domain, pilot welcome page, kit units and code b
   during setup.
 - Pilot welcome on the teacher home: free kits left, unit ready, "Create your first class" or "Order more kits".
 - Migration 0015: `programs.email_domain` (column on a table this brief created).
+
+## 2026-11-26 · Phase 1 (part 3)
+- Card payment on the seller's own Stripe account (Checkout), and each seller's own webhook
+  (`/api/stripe/entity/<ckf|company>`), verified with that seller's secret and handled once. Live keys are refused
+  until `STORE_LIVE_PAYMENTS=1` (founder sign-off after a test-mode run).
+- Approving a PO sends a Stripe invoice (net 30) from the seller; paying a card quote approves it automatically.
+- Fulfilment in Studio: pack (scan or type box serials), ship (carrier and tracking; the teacher is emailed),
+  delivered (emailed). The teacher's quote page tracks all five steps.
+- Kit boxes (`kit_units`): Studio makes a batch and downloads lid labels as CSV once; codes are random and stored
+  hashed. A box code at `/redeem` attaches the kit to the whole school.
+- Terms and Privacy name the operator from the seller records, with effective date, change history and a "draft
+  for legal review" note (until `LEGAL_REVIEWED=1`).
+- Migration 0016: payment and shipping columns on `quotes`, new table `kit_units`.
+
+**Needs setup before cards work**: in Vercel, `STRIPE_SECRET_KEY_CKF` and `STRIPE_WEBHOOK_SECRET_CKF` (test mode
+first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/entity/ckf` in CKF's Stripe.

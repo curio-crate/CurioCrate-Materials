@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { LegalMeta } from "@/components/legal/LegalMeta";
 import { PageHead } from "@/components/ui/PageHead";
 import { CONTACT_EMAIL, GOVERNING_STATE, LEGAL_NAME, MAILING_ADDRESS, prettyDate, REFUND_DAYS } from "@/lib/legal";
 import { STUDENT_MIN_AGE, TERMS_VERSION } from "@/lib/terms";
@@ -24,7 +25,7 @@ function Section({ id, eyebrow, title, children }: { id: string; eyebrow: string
 }
 
 /** The user agreement. Accounts record the TERMS_VERSION they accepted (src/lib/terms.ts). */
-export default function TermsPage() {
+export default async function TermsPage() {
   return (
     <div className="container">
       <PageHead
@@ -33,6 +34,7 @@ export default function TermsPage() {
         title="The agreement, in plain language."
         lead={`Last updated ${prettyDate(TERMS_VERSION)}. These terms are an agreement between you and ${LEGAL_NAME} and cover everyone who uses materials.curiocrate.org. By using the site you agree to them. Our Privacy Policy explains what we store.`}
       />
+      <LegalMeta doc="terms" version={TERMS_VERSION} />
 
       <div className="stack" style={{ gap: 20 }}>
         <Section id="everyone" eyebrow="Everyone" title="Using CurioCrate Materials">

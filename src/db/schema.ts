@@ -1297,5 +1297,33 @@ export const quotes = pgTable("quotes", {
   approvedByAdminId: uuid("approved_by_admin_id"),
   approvedAt: timestamp("approved_at", { withTimezone: true }),
   orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+  // Payment (card via the seller's Stripe Checkout, or a Stripe invoice after a PO) and fulfilment.
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  stripeSessionId: text("stripe_session_id"),
+  invoiceId: text("invoice_id"),
+  invoiceUrl: text("invoice_url"),
+  packedAt: timestamp("packed_at", { withTimezone: true }),
+  shippedAt: timestamp("shipped_at", { withTimezone: true }),
+  carrier: text("carrier"),
+  tracking: text("tracking"),
+  deliveredAt: timestamp("delivered_at", { withTimezone: true }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("quotes_number_idx").on(t.number), index("quotes_org_idx").on(t.orgId)]);
+
+/**
+ * One physical kit box. Its activation code is stored only as a SHA-256 hash; the code itself is shown once, when
+ * staff export the batch's lid labels. Packing links a box to an order and a school.
+ */
+export const kitUnits = pgTable("kit_units", {
+  id: id(),
+  serial: text("serial").notNull(),
+  codeHash: text("code_hash").notNull(),
+  batch: text("batch").notNull(),
+  skuId: uuid("sku_id").notNull().references(() => skus.id),
+  orgId: uuid("org_id").references(() => organizations.id, { onDelete: "set null" }),
+  quoteId: uuid("quote_id").references(() => quotes.id, { onDelete: "set null" }),
+  status: text("status").notNull().default("in_stock"), // in_stock | packed | shipped | delivered | active
+  activatedByTeacherId: uuid("activated_by_teacher_id").references(() => teachers.id, { onDelete: "set null" }),
+  activatedAt: timestamp("activated_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("kit_units_serial_idx").on(t.serial), uniqueIndex("kit_units_code_idx").on(t.codeHash), index("kit_units_quote_idx").on(t.quoteId)]);

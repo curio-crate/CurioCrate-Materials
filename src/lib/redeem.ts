@@ -1,4 +1,5 @@
 import "server-only";
+import { activateKitUnit } from "./store";
 import { and, count, eq, gt, isNull, like } from "drizzle-orm";
 import { db } from "@/db";
 import { auditLog, entitlements, kits, organizations, redemptionCodes, teachers } from "@/db/schema";
@@ -10,7 +11,7 @@ export type RedeemResult =
   | { ok: false; error: "invalid" | "not_found" | "already_redeemed" | "already_yours" | "void" | "no_school" | "rate_limited"; message: string };
 
 const MESSAGES: Record<Exclude<RedeemResult, { ok: true }>["error"], string> = {
-  invalid: "That doesn't look like a kit code. Codes look like LMN-7K3D-Q9TX-2MPR.",
+  invalid: "That doesn't look like a kit code. Codes look like LMN-XXXX-XXXX-XXXX.",
   not_found: "We couldn't find that code. Check each character, or contact support with your order number.",
   already_redeemed: "This code has already been used by another teacher. Each code unlocks one teacher's account, once. Contact support if this is your kit.",
   already_yours: "You already redeemed this code. The kit is unlocked on your account.",
@@ -76,6 +77,14 @@ export async function redeemCode(teacherId: string, rawCode: string): Promise<Re
   if (!result) {
     const [existing] = await d.select().from(redemptionCodes).where(eq(redemptionCodes.code, code));
     if (!existing) {
+      // Not an order code: maybe a kit box's own code (stored hashed, attaches the kit to the whole school).
+      const unit = await activateKitUnit(teacherId, rawCode);
+      if (unit.ok) {
+        const [k] = await d.select({ id: kits.id, slug: kits.slug, name: kits.name }).from(kits).where(eq(kits.id, unit.kitId));
+        const [o] = await d.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, orgId));
+        return { ok: true, kit: k, orgName: o?.name ?? "", alreadyHad: false };
+      }
+      if (unit.reason === "used") return fail("already_redeemed");
       await logFail("not_found");
       return fail("not_found");
     }
