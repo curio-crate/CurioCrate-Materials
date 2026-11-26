@@ -33,51 +33,35 @@ tokens (no Tailwind), Drizzle on Neon Postgres (PGlite locally and in tests), Cl
 
 ## Online labs: the CurioCrate look
 
-Every CurioCrate online lab has the same signature: **case file + night bench.** A student holding the printed Field
-Manual should feel they are in the same world on screen. The shared pieces live in `src/components/labs/fieldkit/`.
-The Luminol lab (`src/components/labs/luminol/`) is the reference implementation: copy its structure.
+Every CurioCrate online lab works the same way: **a real-looking night bench, and one person telling you what to do.**
+Shared pieces: `src/components/labs/fieldkit/`. Reference implementation: `src/components/labs/luminol/`.
 
-**The frame is the printed manual.**
-- Paper `--fk-paper`, ink `--fk-ink`, teal `--fk-teal` / `--fk-deep`, a red stamp colour, all on `.kit` in
-  `fieldkit.module.css`. Fixed colours, not themed: a printed manual looks the same in dark mode.
-- Type: Archivo (headings, upper case, heavy), Source Serif 4 (reading), IBM Plex Mono (labels, data, captions),
-  loaded in `fieldkit/fonts.ts`. Use them in nothing but the labs.
-- The manual's running head and section bar on top (`RunningHead`, `SectionBar`), the case number and manual page in
-  the foot (`PageFoot`). Every step names the manual page it comes from.
-- Boxes, `FIG. n ·` captions, mono eyebrows, the brightness strip and stamps (`Box`, `Fig`, `BrightnessStrip`, `Stamp`).
-  Story beats are paper pages that look like spreads of the manual (see `luminol/Pages.tsx`).
+**Dumb-proof first.**
+- One thing to do at a time: a short heading ("Fill Beaker T"), the character's one-line instruction, one big button.
+  The same object pulses with an orange ring and label on the bench. Either works.
+- Few words. No explanations, no paragraphs. A line is a few words ("Goggles first. Then gloves."). If a sentence can
+  be cut, cut it.
+- A wrong tap gets a short reason from the character ("No copper in Beaker T."), never silence.
+- Every lab has a "See the kit" button in the corner, linking to the kit in the landing catalog (`/?kit=<slug>#kits`).
 
-**The scene is a dark lab at night.**
-- A black epoxy bench, one warm desk lamp, a teal rim light, the unit's evidence wall behind. Reactions that give off
-  light must be the brightest thing on screen.
+**The public demo is a taste, not the kit.** `/demo` runs a short version (about a minute, no forms, no case to
+solve) that ends by pointing at the real kit. The full case, page for page with the printed manual, is for classes.
+
+**Theme.** Lab chrome follows the site's light/dark setting: colours only from the `--sx-*` tokens (mapped to `--fk-*`
+in `fieldkit.module.css`), fonts from the site (Gabarito, Lexend, JetBrains Mono). Never hard-code white or black text.
+Only the bench scene is always dark (it's a lab at night). Check both themes before shipping.
 
 **It looks 3D but runs as 2D.** Chromebooks can't run real-time WebGL well, so no lab uses WebGL at runtime.
-- The bench is modelled in three.js (`<lab>/render/bench.ts`) and pre-rendered offline by a script that drives the
-  dev-only page `/dev/lab-render`: a far wall layer, a bench layer, and every changing object as its own sprite from
-  the same camera, plus a close-up of each item and a `stage-data.json` of sprite boxes and anchor points.
-- The stage (`luminol/Stage.tsx`) plays these: a camera that glides between framings and drifts slowly while idle,
-  parallax between the wall and the bench, dust in the lamp light, and Web Animations for pours, drops, the sleeve
-  and the lights. Respect `prefers-reduced-motion` (no drift, instant moves).
-- Keep each lab's images under about 1.5 MB in total (WebP). Re-render after changing the model; never hand-edit images.
+- The bench is modelled in three.js (`<lab>/render/bench.ts`) and pre-rendered by `scripts/labs/render-luminol.mjs`
+  through the dev-only page `/dev/lab-render`: a wall layer, a bench layer, each changing object as its own sprite
+  from the same camera, a close-up of each item, the catalog's top-down flat-lay, and `stage-data.json`.
+- The stage (`luminol/Stage.tsx`) glides the camera, drifts while idle, uses parallax, and animates pours and drops.
+  Respect `prefers-reduced-motion`. Keep each lab's images under about 1.5 MB. Never hand-edit renders.
+- Labels are real HTML text in screen space, never text baked into the render.
 
-**Clear enough that nobody can get lost.**
-- Exactly one next action at any moment: the big primary button in the panel, and the same object pulsing with a ring
-  and a label on the bench. Either one works.
-- Labels are always real HTML text in screen space, mono, upper case, at least 12 px, never text baked into the render.
-  The render's own printed labels are decoration; the close-up dialog gives every item's name, amount and purpose.
-- A wrong tap gets a reason from a character, in the manual's words (e.g. "Goggles before gloves"), never silence.
-- Every action in the scene also has a button route, so the whole lab works with a keyboard or a screen reader.
-- Timed waits show a lab clock and say how much faster than real time it runs.
+**People.** Shaded, full-colour illustrated portraits in one system (`fieldkit/portraits.tsx`).
 
-**People.** Each case has its cast (for Luminol: Dr. Mara Okonkwo, Ray Delgado, three suspects, defence counsel), drawn
-as shaded, full-colour illustrated portraits in one system (`fieldkit/portraits.tsx`). A new character is a new entry
-in `PEOPLE`. Curie.AI is the lab assistant, behind the "Curie.AI" button when the class has it.
+**Content comes from the printed manual.** Its steps, kit and characters. Don't invent chemistry.
 
-**Words come from the printed manual.** Use the manual's text, its section numbers (A.0 to A.5) and its characters'
-lines. Don't invent chemistry. Where the manual leaves a number open (e.g. how bright a swab glows), set it in the
-lab's case file and say so in a comment.
-
-**The lab is a pure state machine.** `<lab>/case.ts` has no rendering: tasks, the rules a character enforces, and the
-results saved for the teacher. `tests/<lab>-case.test.ts` plays the whole case and checks every refusal.
-`scripts/audit/case-run.mjs` plays it in Chrome and screenshots every step: run it at 1366 (Chromebook) and 390
-(phone) before shipping.
+**Tests.** `<lab>/case.ts` is a pure state machine; `tests/<lab>-case.test.ts` plays the full case and the demo.
+`scripts/audit/case-run.mjs <url> <dir> 1366 --tap --theme=light|dark` plays it in Chrome. Run 1366 and 390, both themes.
