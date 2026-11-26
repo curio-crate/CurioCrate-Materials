@@ -17,6 +17,8 @@ export const ALLOWED_DOMAINS: AllowedDomain[] = [
   { domain: "accounts.google.com", purpose: "Teacher sign-in with Google", required: "always", csp: ["form"] },
   { domain: "stream.mux.com", purpose: "Lesson video streaming (signed, short-lived links), when Mux is switched on", required: "when-enabled", csp: ["media", "connect"] },
   { domain: "image.mux.com", purpose: "Video poster images, when Mux is switched on", required: "when-enabled", csp: ["img"] },
+  { domain: "login.microsoftonline.com", purpose: "Teacher sign-in with Microsoft, once switched on", required: "when-enabled", csp: ["form"] },
+  { domain: "graph.microsoft.com", purpose: "Microsoft sign-in: reads the teacher's name and email (server only)", required: "when-enabled", csp: [] },
   { domain: "clever.com", purpose: "Teacher sign-in with Clever, once a district switches it on", required: "when-enabled", csp: ["form"] },
   { domain: "launchpad.classlink.com", purpose: "Teacher sign-in with ClassLink, once a district switches it on", required: "when-enabled", csp: ["form"] },
   { domain: "checkout.stripe.com", purpose: "Card payments for kits and subscriptions (staff and purchasers only)", required: "when-enabled", csp: ["form"] },
