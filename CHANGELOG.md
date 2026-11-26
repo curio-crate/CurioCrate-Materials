@@ -121,3 +121,5 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
   catalog card names that didn't match their text, 10px carousel dots (now 24px targets), dimmed side-slide text
   (now only the picture dims), and white-on-light-blue buttons in dark mode (lab and landing).
 - Studio: a black-and-white packing slip per approved order (items, safety sheets, box serials, packed-by line).
+- "Order kits for <school>" now opens `/order`: every kit with its price (and free kits left in a pilot), kits or
+  refills, and the ones still coming. Each order page links back to it.

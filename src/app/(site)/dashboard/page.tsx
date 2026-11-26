@@ -191,7 +191,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
               Create your first class
             </Link>
           ) : (
-            <Link href="/order/luminol" className="btn btn-lg">
+            <Link href="/order" className="btn btn-lg">
               Order more kits
             </Link>
           )}
@@ -443,11 +443,8 @@ function AccessStrip({ planName, planEnds, kits, school, quotes, reasons }: { re
           ))}
         </ul>
         <span className={styles.accessActions}>
-          <Link href="/order/luminol" className="btn btn-sm btn-solid">
+          <Link href="/order" className="btn btn-sm btn-solid">
             Order kits for {school}
-          </Link>
-          <Link href="/order/luminol?item=refill" className="btn btn-sm">
-            Refills
           </Link>
           <Link href="/redeem" className="btn btn-sm">
             Activate a kit

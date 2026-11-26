@@ -78,8 +78,8 @@ export default async function OrderPage(props: PageProps<"/order/[slug]">) {
             </p>
           </>
         )}
-        <Link href="/dashboard" className="text-link">
-          Back to my home
+        <Link href="/order" className="text-link">
+          ← Everything you can order
         </Link>
       </form>
     </div>
