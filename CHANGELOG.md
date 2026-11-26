@@ -108,3 +108,9 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
 - Studio two-step sign-in (authenticator app codes, RFC 6238): set up on Studio → My account; after that the
   6-digit code is required at sign-in, and a used code can't be reused. The secret is stored encrypted. Turning
   it off needs the password. Migration 0020: new table `admin_mfa`.
+- Studio → View as a teacher: a read-only summary of one teacher's account (school, role, access and why,
+  classes with counts, school orders), no student names; every look is in the audit log. Staff can't act as them.
+- Restore: `scripts/db-restore.mts` loads a backup from `backups/db/` into a fresh database (e.g. a Neon branch),
+  in foreign-key order, refusing any database that already has schools, teachers or orders. Tested once
+  end to end (`tests/db-restore.test.ts`): backup → restore → every row back. Daily safety net: Neon's
+  point-in-time restore; full exports run before every migration.

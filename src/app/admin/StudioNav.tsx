@@ -43,6 +43,7 @@ const GROUPS: { label: string | null; items: Item[] }[] = [
       { href: "/admin/orders", label: "Kit codes", icon: "key", perm: "codes" },
       { href: "/admin/quotes", label: "Quotes and POs", icon: "inbox", perm: "codes" },
       { href: "/admin/pilot", label: "Pilot", icon: "school", perm: "schools" },
+      { href: "/admin/view-as", label: "View as a teacher", icon: "user", perm: "teachers" },
       { href: "/admin/sellers", label: "Sellers", icon: "school", perm: "security" },
       { href: "/admin/separation", label: "Separation day", icon: "calendar", perm: "security" },
       { href: "/admin/lookup", label: "Code lookup", icon: "search", perm: "codes" },
