@@ -114,3 +114,9 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
   in foreign-key order, refusing any database that already has schools, teachers or orders. Tested once
   end to end (`tests/db-restore.test.ts`): backup → restore → every row back. Daily safety net: Neon's
   point-in-time restore; full exports run before every migration.
+- Accessibility: axe (WCAG 2.2 AA) over every public page in light and dark (`e2e/a11y-public.spec.ts`; all 20
+  pass). To run it in CI, a founder adds these two lines to the end of `.github/workflows/ci.yml` (the bot's
+  token isn't allowed to edit workflows):
+  `- name: Accessibility` / `run: npx playwright install chrome && npx playwright test e2e/a11y-public.spec.ts`. Fixed what it found:
+  catalog card names that didn't match their text, 10px carousel dots (now 24px targets), dimmed side-slide text
+  (now only the picture dims), and white-on-light-blue buttons in dark mode (lab and landing).

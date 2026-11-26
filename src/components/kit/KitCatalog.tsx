@@ -93,7 +93,7 @@ export function KitCatalog({ kits, signedIn, open: openSlug }: { kits: CatalogKi
       >
         {kits.map((k, i) => (
           <article key={k.slug} className={styles.slide} data-active={i === index || undefined} aria-roledescription="slide" aria-label={`${i + 1} of ${kits.length}: ${k.name}`}>
-            <button type="button" className={styles.card} onClick={() => (i === index ? setDetail(k) : go(i))} aria-label={i === index ? `Open ${k.name}` : `Show ${k.name}`}>
+            <button type="button" className={styles.card} onClick={() => (i === index ? setDetail(k) : go(i))}>
               <span className={styles.stage} data-cap={k.accent}>
                 {k.image ? (
                   // eslint-disable-next-line @next/next/no-img-element -- pre-rendered product shot with transparency

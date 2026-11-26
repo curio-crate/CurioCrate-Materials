@@ -15,7 +15,7 @@
   --fk-teal: var(--sx-accent);
   --fk-teal-text: var(--sx-accent-strong);
   --fk-deep: var(--sx-accent);
-  --fk-on-accent: var(--sx-on-accent);
+  --fk-on-accent: var(--sx-bg); /* white on blue in light, navy on light blue in dark: passes in both */
   --fk-on-ink: var(--sx-bg);
   --fk-tint: var(--sx-accent-soft);
   --fk-amber: var(--sx-warning-soft);

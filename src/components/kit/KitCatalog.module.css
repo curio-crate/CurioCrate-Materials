@@ -30,8 +30,6 @@
 .slide {
   scroll-snap-align: center;
   transform: scale(0.84);
-  opacity: 0.45;
-  filter: saturate(0.7);
   transition:
     transform 0.5s var(--sx-ease, ease),
     opacity 0.5s ease,
@@ -39,6 +37,16 @@
 }
 .slide[data-active] {
   transform: none;
+}
+/* Only the picture dims on side slides; the text keeps full contrast. */
+.slide .stage {
+  opacity: 0.5;
+  filter: saturate(0.7);
+  transition:
+    opacity 0.5s ease,
+    filter 0.5s ease;
+}
+.slide[data-active] .stage {
   opacity: 1;
   filter: none;
 }
@@ -159,19 +167,28 @@
   display: flex;
   gap: 8px;
 }
+/* 24px tap target (WCAG 2.2) with a small visual dot inside. */
 .dot {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.dot::before {
+  content: "";
   width: 10px;
   height: 10px;
-  padding: 0;
   border-radius: 999px;
-  border: 0;
   background: var(--sx-border-strong);
-  cursor: pointer;
   transition:
     width 0.3s ease,
     background 0.3s ease;
 }
-.dot[aria-selected="true"] {
+.dot[aria-selected="true"]::before {
   width: 28px;
   background: var(--sx-accent);
 }

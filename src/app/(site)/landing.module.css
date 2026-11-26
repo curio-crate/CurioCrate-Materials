@@ -767,7 +767,7 @@
   height: 26px;
   border-radius: 50%;
   background: var(--sx-accent);
-  color: var(--sx-on-accent);
+  color: var(--sx-bg);
   font-weight: 700;
   font-size: 13px;
 }
@@ -884,6 +884,6 @@
   padding: 8px 26px;
   border-radius: 999px;
   background: var(--sx-accent);
-  color: var(--sx-on-accent);
+  color: var(--sx-bg);
   font-weight: 700;
 }
