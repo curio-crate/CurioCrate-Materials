@@ -19,7 +19,11 @@ vi.mock("@aws-sdk/client-s3", () => ({
 
 /** The bit of postgres-js the backup uses (tagged template + unsafe), on top of PGlite. */
 function sqlFor(pg: PGlite) {
-  const run = async (text: string, params: unknown[] = []) => (await pg.query(text, params)).rows;
+  const run = async (text: string, params: unknown[] = []) => {
+    // Like production's drizzle-configured postgres-js: arrays, objects and dates can't be sent as-is.
+    if (params.some((v) => v !== null && typeof v === "object")) throw new TypeError("raw object/array/date parameter");
+    return (await pg.query(text, params)).rows;
+  };
   const sql = ((strings: TemplateStringsArray, ...vals: unknown[]) => run(strings.reduce((a, s, i) => a + `$${i}` + s), vals)) as unknown as import("postgres").Sql;
   (sql as unknown as { unsafe: typeof run }).unsafe = run;
   return sql;

@@ -9,6 +9,10 @@ import type postgres from "postgres";
 import { CONTENT, cuesFor } from "../src/content/lessons";
 import { backupBeforeMigrating } from "./db-backup.mjs";
 
+// Values go over as text and are cast in SQL: the migrate script's client is configured by drizzle, which turns off
+// postgres-js's own array/JSON serialization (the same trap as tests/no-raw-dates-in-sql.test.ts).
+const pgTextArray = (a: string[]) => `{${a.map((x) => `"${x.replace(/["\\]/g, "\\$&")}"`).join(",")}}`;
+
 const SYNCS = [{ id: "luminol-field-manual-v13", kit: "luminol" }];
 
 export async function runContentSyncs(sql: postgres.Sql) {
@@ -22,14 +26,14 @@ export async function runContentSyncs(sql: postgres.Sql) {
       const cues = c.narration ? cuesFor(c.narration) : null;
       const r = await sql`
         update content_items set
-          title = ${c.title}, summary = ${c.summary}, body = ${sql.json((c.body ?? []) as never)},
-          section = ${c.section ?? null}, minutes = ${c.minutes ?? null}, ngss = ${c.ngss ?? []},
-          captions = ${cues ? sql.json(cues as never) : null},
+          title = ${c.title}, summary = ${c.summary}, body = ${JSON.stringify(c.body ?? [])}::jsonb,
+          section = ${c.section ?? null}, minutes = ${c.minutes ?? null}, ngss = ${pgTextArray(c.ngss ?? [])}::text[],
+          captions = ${cues ? JSON.stringify(cues) : null}::jsonb,
           video_duration_sec = ${cues ? Math.ceil(cues[cues.length - 1].end) : null}
         where slug = ${c.slug}`;
       n += r.count;
     }
-    await sql`insert into audit_log (action, target_type, target_id, details) values (${action}, 'content', ${sync.kit}, ${sql.json({ updated: n } as never)})`;
+    await sql`insert into audit_log (action, target_type, target_id, details) values (${action}, 'content', ${sync.kit}, ${JSON.stringify({ updated: n })}::jsonb)`;
     console.log(`content:sync ${sync.id}: ${n} lessons updated`);
   }
 }

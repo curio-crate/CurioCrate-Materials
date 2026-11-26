@@ -18,6 +18,8 @@ vi.mock("@aws-sdk/client-s3", () => ({
 
 function sqlFor(pg: PGlite) {
   const run = async (text: string, params: unknown[] = []) => {
+    // Like production's drizzle-configured postgres-js: arrays, objects and dates can't be sent as-is.
+    if (params.some((v) => v !== null && typeof v === "object")) throw new TypeError("raw object/array/date parameter");
     const r = await pg.query(text, params);
     return Object.assign(r.rows, { count: r.affectedRows ?? r.rows.length });
   };
