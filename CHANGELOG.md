@@ -103,3 +103,5 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
   stops working once the password changes; nothing new is stored about the student. Resetting signs out everywhere.
 - Privacy Policy and IT page say Clever and ClassLink are available where a district switches them on (they
   were promised as if always on).
+- Microsoft sign-in (school and work accounts) behind `MICROSOFT_SIGNIN=1` plus `MICROSOFT_CLIENT_ID` and
+  `MICROSOFT_CLIENT_SECRET` (register the redirect `https://materials.curiocrate.org/api/auth/microsoft/callback`).
