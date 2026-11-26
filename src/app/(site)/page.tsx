@@ -1,16 +1,41 @@
 import Link from "next/link";
+import { KitCatalog, type CatalogKit } from "@/components/kit/KitCatalog";
 import { KitArt } from "@/components/kit/KitArt";
 import { Icon } from "@/components/ui/Icon";
-import { MAX_CLASSES_PER_TEACHER, MAX_STUDENTS_PER_CLASS } from "@/lib/class-limits";
+import { getViewer } from "@/lib/auth/viewer";
+import { CONTENT } from "@/content/lessons";
+import { KITS } from "@/content/kits";
 import { Blueprint } from "./Blueprint";
 import styles from "./landing.module.css";
 
 /*
- * The landing page. The first screen says what CurioCrate is, who it's for and what to do next, and the blueprint
- * beside it shows how the physical kit, the lessons, the online lab and the results connect.
+ * The landing page: pictures and diagrams first, a few words each. The kit showroom sits right under the hero.
  * One primary action throughout: Get started. Nothing here is invented: no testimonials, counts or outcome claims.
  */
-export default function HomePage() {
+const FLOW: { icon: "box" | "key" | "users" | "chart"; title: string; text: string }[] = [
+  { icon: "box", title: "Get the kit", text: "Arrives ready to use" },
+  { icon: "key", title: "Activate it", text: "Lessons unlock" },
+  { icon: "users", title: "Share a code", text: "Students join" },
+  { icon: "chart", title: "See results", text: "Every student, live" },
+];
+
+export default async function HomePage(props: PageProps<"/">) {
+  const sp = await props.searchParams;
+  const viewer = await getViewer();
+  const kits: CatalogKit[] = KITS.map((k) => ({
+    slug: k.slug,
+    name: k.name,
+    shortName: k.shortName,
+    gradeBand: k.gradeBand,
+    tagline: k.tagline,
+    description: k.description,
+    available: k.status === "available",
+    accent: k.accent,
+    inTheBox: k.inTheBox,
+    ngss: k.ngss,
+    image: k.slug === "luminol" ? "/kits/luminol-flatlay.webp" : null,
+    lessons: CONTENT.filter((c) => c.kit === k.slug && !("parent" in c && c.parent)).length,
+  }));
   return (
     <>
       <section className={styles.hero} aria-labelledby="hero-title">
@@ -18,9 +43,9 @@ export default function HomePage() {
           <div className={styles.copy}>
             <p className={`${styles.kicker} rise`}>For science teachers, grades 4 to 10</p>
             <h1 id="hero-title" className={`${styles.display} rise-2`}>
-              Hands-on science kits, with the lessons built in.
+              Science kits. Lessons built in.
             </h1>
-            <p className={`${styles.lead} rise-3`}>Every CurioCrate kit comes with its lessons, online labs and teacher guide. Switch them on for your class, and see what each student did.</p>
+            <p className={`${styles.lead} rise-3`}>Real labs in a box. Lessons, online labs and results, ready for your class.</p>
             <div className={`${styles.ctas} rise-4`}>
               <Link href="/signin?as=teacher" className="btn btn-white btn-lg">
                 Get started <Icon name="arrow" size={16} />
@@ -37,68 +62,85 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className={`container-wide ${styles.kits}`} id="kits" aria-labelledby="kits-title">
+        <p className="eyebrow">The kits</p>
+        <h2 id="kits-title" className={styles.sectionTitle}>
+          Everything in the box. Laid out.
+        </h2>
+        <KitCatalog kits={kits} signedIn={!!viewer} open={typeof sp.kit === "string" ? sp.kit : null} />
+      </section>
+
       <section className={styles.how} id="how" aria-labelledby="how-title">
         <div className="container-wide">
           <p className="eyebrow">How it works</p>
           <h2 id="how-title" className={styles.sectionTitle}>
-            From the box to the classroom in three steps
+            Box to classroom
           </h2>
-          <ol className={styles.steps}>
-            <li className={`${styles.step} reveal`}>
-              <h3 className={styles.stepTitle}>Activate your kit</h3>
-              <p>Type the code from inside the kit box. Its lessons, labs, videos and teacher guide unlock for you.</p>
-            </li>
-            <li className={`${styles.step} reveal`}>
-              <h3 className={styles.stepTitle}>Set up your class</h3>
-              <p>
-                Name it and you get a join code. Up to {MAX_CLASSES_PER_TEACHER} classes, {MAX_STUDENTS_PER_CLASS} students each.
-              </p>
-            </li>
-            <li className={`${styles.step} reveal`}>
-              <h3 className={styles.stepTitle}>Switch on a lesson</h3>
-              <p>Students open it on any Chromebook. You see who has started and who is done.</p>
-            </li>
+          <ol className={styles.flow}>
+            {FLOW.map((f, i) => (
+              <li key={f.title} className={`${styles.node} reveal`}>
+                <span className={styles.nodeIcon} aria-hidden="true">
+                  <Icon name={f.icon} size={28} />
+                </span>
+                <span className={styles.nodeN}>{i + 1}</span>
+                <h3 className={styles.nodeTitle}>{f.title}</h3>
+                <p className={styles.nodeText}>{f.text}</p>
+              </li>
+            ))}
           </ol>
         </div>
       </section>
 
-      <section className={`container-wide ${styles.pair}`} aria-label="What teachers and students get">
-        <div className={`${styles.tile} reveal`}>
-          <span className={styles.tileIcon} aria-hidden="true">
-            <Icon name="school" size={24} />
-          </span>
-          <h2 className={styles.tileTitle}>For teachers</h2>
-          <ul className={styles.ticks}>
-            <li>Every lesson comes with slides, a teacher guide, handouts and a short training video.</li>
-            <li>One switch per lesson, per class. Students only see what you turn on.</li>
-            <li>A results page shows each student&apos;s progress and lab numbers.</li>
-            <li>Every lesson lists its NGSS performance expectations.</li>
-          </ul>
-        </div>
-        <div className={`${styles.tile} reveal`}>
-          <span className={styles.tileIcon} aria-hidden="true">
-            <Icon name="users" size={24} />
-          </span>
-          <h2 className={styles.tileTitle}>For students</h2>
-          <ul className={styles.ticks}>
-            <li>Join with a 6-letter code. No account and no email.</li>
-            <li>One page shows what to do next and what&apos;s done.</li>
-            <li>Online labs run beside the real kit, in the browser.</li>
-            <li>Built for school Chromebooks, keyboards and screen readers.</li>
-          </ul>
-        </div>
+      <section className={`container-wide ${styles.split}`} aria-label="What teachers and students see">
+        <figure className={`${styles.screen} reveal`}>
+          <div className={styles.screenTop} aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
+          <div className={styles.mockTeacher} aria-hidden="true">
+            <span className={styles.mockTitle}>Period 3 Science</span>
+            {["Ava", "Ben", "Cruz", "Dee"].map((n, i) => (
+              <span key={n} className={styles.mockRow}>
+                <span>{n}</span>
+                {[0, 1, 2, 3].map((k) => (
+                  <i key={k} data-on={k <= (i + 1) % 4 || undefined} />
+                ))}
+              </span>
+            ))}
+          </div>
+          <figcaption>
+            <b>Teachers</b> switch lessons on and see who&rsquo;s done.
+          </figcaption>
+        </figure>
+        <figure className={`${styles.screen} reveal`}>
+          <div className={styles.screenTop} aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
+          <div className={styles.mockStudent} aria-hidden="true">
+            <span className={styles.mockCode}>
+              JOIN CODE <b>KQFMRT</b>
+            </span>
+            <span className={styles.mockNext}>Up next: Screen the six wells</span>
+            <span className={styles.mockBtn}>Start</span>
+          </div>
+          <figcaption>
+            <b>Students</b> type a code. No email, no account.
+          </figcaption>
+        </figure>
       </section>
 
       <section className={`container-wide ${styles.demoWrap}`} aria-labelledby="demo-title">
         <div className={`${styles.demo} reveal`} data-cap="lum">
           <div className={styles.demoCopy}>
-            <p className={styles.demoKicker}>From the Luminol Forensics Kit</p>
+            <p className={styles.demoKicker}>Luminol kit · 1 minute</p>
             <h2 id="demo-title" className={styles.demoTitle}>
-              Try a real lab
+              Find blood on a mopped floor
             </h2>
-            <p className={styles.demoText}>Six tubes and a blackout sleeve. Find the faintest stain luminol can detect, right in your browser. No sign-in needed.</p>
             <Link href="/demo" className="btn btn-white">
-              Try a lab <Icon name="arrow" size={15} />
+              Try the lab <Icon name="arrow" size={15} />
             </Link>
           </div>
           <div className={styles.demoArt}>
@@ -107,33 +149,24 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className={`container-wide ${styles.trust}`} aria-labelledby="trust-title">
-        <h2 id="trust-title" className={styles.sectionTitle}>
-          Built for schools
-        </h2>
+      <section className={`container-wide ${styles.trust}`} aria-label="Built for schools">
         <ul className={styles.trustGrid}>
           <li>
-            <Icon name="shield" size={22} />
-            <h3>Private by design</h3>
-            <p>Student data is never sold, never used for ads and never used to train AI.</p>
+            <Icon name="shield" size={26} />
+            <h3>Student data never sold</h3>
             <Link href="/privacy" className="text-link">
-              Read the Privacy Policy
+              Privacy
             </Link>
           </li>
           <li>
-            <Icon name="ngss" size={22} />
+            <Icon name="ngss" size={26} />
             <h3>NGSS-aligned</h3>
-            <p>Each lesson names the performance expectations it covers, so planning is quick.</p>
-            <Link href="/signin?as=teacher" className="text-link">
-              See the lessons
-            </Link>
           </li>
           <li>
-            <Icon name="wifi" size={22} />
-            <h3>Works on school devices</h3>
-            <p>Tested on low-end Chromebooks and slow Wi-Fi, with a domain list for your IT team.</p>
+            <Icon name="wifi" size={26} />
+            <h3>Runs on Chromebooks</h3>
             <Link href="/schools/it" className="text-link">
-              For school IT
+              For IT
             </Link>
           </li>
         </ul>
@@ -143,7 +176,6 @@ export default function HomePage() {
         <h2 id="final-title" className={styles.finalTitle}>
           Have a kit? Your lessons are waiting.
         </h2>
-        <p>Sign in with your school account. It takes about a minute.</p>
         <Link href="/signin?as=teacher" className="btn btn-white btn-lg">
           Get started <Icon name="arrow" size={16} />
         </Link>

@@ -707,3 +707,183 @@
     transition: none;
   }
 }
+
+/* ============ Kit showroom ============ */
+.kits {
+  padding-block: var(--sx-18) var(--sx-10);
+  text-align: center;
+}
+.kits :global(.eyebrow) {
+  justify-content: center;
+}
+
+/* ============ Box-to-classroom flow diagram ============ */
+.flow {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin: var(--sx-8) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.flow::before {
+  content: "";
+  position: absolute;
+  left: 12.5%;
+  right: 12.5%;
+  top: 38px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--sx-accent) 0 10px, transparent 10px 18px);
+  opacity: 0.6;
+}
+.node {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.nodeIcon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 24px;
+  background: var(--sx-surface);
+  color: var(--sx-accent);
+  border: 1px solid var(--sx-border);
+  box-shadow: var(--sx-shadow);
+}
+.nodeN {
+  position: absolute;
+  top: -8px;
+  left: calc(50% + 24px);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  color: var(--sx-on-accent);
+  font-weight: 700;
+  font-size: 13px;
+}
+.node h3.nodeTitle {
+  margin: 8px 0 0;
+  font-size: 19px;
+  color: var(--sx-heading);
+}
+.nodeText {
+  margin: 0;
+  color: var(--sx-muted);
+  font-size: 15px;
+}
+@media (max-width: 760px) {
+  .flow {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 28px;
+  }
+  .flow::before {
+    display: none;
+  }
+}
+
+/* ============ What teachers and students see (mock screens) ============ */
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  padding-block: var(--sx-10);
+}
+@media (max-width: 760px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+}
+.screen {
+  margin: 0;
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 22px;
+  background: var(--sx-surface-2);
+  border: 1px solid var(--sx-border);
+}
+.screen figcaption {
+  color: var(--sx-muted);
+  font-size: 16px;
+}
+.screen figcaption b {
+  color: var(--sx-heading);
+}
+.screenTop {
+  display: flex;
+  gap: 6px;
+}
+.screenTop i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sx-border-strong);
+}
+.mockTeacher,
+.mockStudent {
+  display: grid;
+  gap: 10px;
+  min-height: 190px;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--sx-surface);
+  box-shadow: var(--sx-shadow-sm);
+}
+.mockTitle {
+  font-family: var(--font-label);
+  font-weight: 700;
+  color: var(--sx-heading);
+}
+.mockRow {
+  display: grid;
+  grid-template-columns: 60px repeat(4, 1fr);
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--sx-text);
+}
+.mockRow i {
+  height: 14px;
+  border-radius: 999px;
+  background: var(--sx-sunken);
+}
+.mockRow i[data-on] {
+  background: var(--sx-success);
+}
+.mockStudent {
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+.mockCode {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--sx-muted);
+}
+.mockCode b {
+  display: block;
+  font-size: 30px;
+  letter-spacing: 0.18em;
+  color: var(--sx-heading);
+}
+.mockNext {
+  font-weight: 600;
+  color: var(--sx-heading);
+}
+.mockBtn {
+  padding: 8px 26px;
+  border-radius: 999px;
+  background: var(--sx-accent);
+  color: var(--sx-on-accent);
+  font-weight: 700;
+}

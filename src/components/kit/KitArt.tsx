@@ -8,25 +8,38 @@ export function KitArt({ kit, className = "" }: { kit: string; className?: strin
 }
 
 function TubesArt({ className }: { className: string }) {
-  // Six numbered tubes, glow fading tube by tube (the serial dilution from the manual).
-  const glow = [1, 0.8, 0.55, 0.32, 0.14, 0.04];
+  // The Luminol kit as in the Field Manual: Beaker C, Beaker T glowing inside the open dark box, and the
+  // sealed 6-well swab plate (wells 1-3 glow, 4-6 stay dark).
+  const wells = [1, 0.75, 0.45, 0, 0, 0];
   return (
     <svg viewBox="0 0 360 220" className={`${styles.art} ${className}`} aria-hidden="true" focusable="false">
-      <ellipse cx="180" cy="190" rx="170" ry="22" className={styles.lumHalo} />
-      {glow.map((g, i) => {
-        const x = 40 + i * 52;
-        return (
-          <g key={i} transform={`translate(${x} 34)`}>
-            <circle cx="14" cy="100" r="22" className={styles.tubeGlow} opacity={g * 0.7} />
-            <rect x="2" y="0" width="24" height="10" rx="2" className={styles.cap} />
-            <rect x="8" y="2" width="12" height="6" rx="1" className={styles.capLabel} />
-            <path d="M4 10 h20 v110 a10 10 0 0 1 -20 0 z" className={styles.tube} />
-            <path d="M6 70 h16 v50 a8 8 0 0 1 -16 0 z" className={styles.liquid} opacity={0.18 + g * 0.82} />
-            {/* Tube position mark (a tick, not a numeral: this art is decoration, so it carries no text). */}
-            <rect x="11" y="152" width="6" height="2" rx="1" className={styles.capLabel} opacity={0.5} />
+      <ellipse cx="180" cy="196" rx="170" ry="18" className={styles.lumHalo} />
+      {/* Beaker C */}
+      <g transform="translate(28 92)">
+        <path d="M0 0 h50 v78 a8 8 0 0 1 -8 8 h-34 a8 8 0 0 1 -8 -8 z" className={styles.tube} />
+        <path d="M3 34 h44 v44 a6 6 0 0 1 -6 6 h-32 a6 6 0 0 1 -6 -6 z" className={styles.liquid} opacity={0.25} />
+        <rect x="17" y="12" width="16" height="16" rx="2" className={styles.cap} />
+      </g>
+      {/* The dark box, open at the front, with Beaker T glowing inside */}
+      <g transform="translate(96 52)">
+        <path d="M0 18 L18 0 H142 V122 L124 140 H0 Z" fill="#0b0d0e" />
+        <path d="M18 0 V18 H142" fill="none" stroke="#2a3133" strokeWidth="2" />
+        <rect x="10" y="26" width="104" height="108" fill="#030405" />
+        <circle cx="62" cy="96" r="44" className={styles.tubeGlow} opacity={0.9} />
+        <path d="M37 52 h50 v70 a8 8 0 0 1 -8 8 h-34 a8 8 0 0 1 -8 -8 z" className={styles.tube} />
+        <path d="M40 78 h44 v44 a6 6 0 0 1 -6 6 h-32 a6 6 0 0 1 -6 -6 z" className={styles.liquid} />
+      </g>
+      {/* 6-well plate */}
+      <g transform="translate(254 128)">
+        <rect x="0" y="0" width="92" height="60" rx="8" className={styles.cap} />
+        {wells.map((g, i) => (
+          <g key={i} transform={`translate(${16 + (i % 3) * 30} ${17 + Math.floor(i / 3) * 27})`}>
+            {g > 0 && <circle r="13" className={styles.tubeGlow} opacity={g * 0.7} />}
+            <circle r="10" className={styles.tube} />
+            {g > 0 && <circle r="8" className={styles.liquid} opacity={0.3 + g * 0.7} />}
           </g>
-        );
-      })}
+        ))}
+      </g>
     </svg>
   );
 }
