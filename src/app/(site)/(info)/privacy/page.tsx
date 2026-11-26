@@ -24,7 +24,7 @@ const COOKIES = [
   { name: "cc_student", who: "Class-code students", why: "Remembers the student's device in the class", lasts: "180 days" },
   { name: "cc_learner", who: "Student accounts", why: "Keeps the student signed in", lasts: "30 days" },
   { name: "cc_age_gate", who: "Student sign-up", why: "Remembers that the age question was answered “under 13”, so it can't be retried", lasts: "1 day" },
-  { name: "cc_oauth", who: "Teachers", why: "Protects the sign-in step with Google, Clever or ClassLink", lasts: "A few minutes" },
+  { name: "cc_oauth", who: "Teachers", why: "Protects the sign-in step with Google (or Clever or ClassLink, where a district switches them on)", lasts: "A few minutes" },
 ];
 
 export default async function PrivacyPage() {
@@ -64,7 +64,7 @@ export default async function PrivacyPage() {
           <p className="muted">Student accounts don&apos;t store lab results, chats or what was opened.</p>
           <h3 className="h4">Teachers and school staff</h3>
           <ul className={styles.list}>
-            <li>Name and school email, from Google, Clever or ClassLink when you sign in, and which of these you use.</li>
+            <li>Name and school email, from Google when you sign in (or from Clever or ClassLink, where your district switches them on), and which of these you use.</li>
             <li>Your school or district, your role there, and the version of the Terms you agreed to.</li>
             <li>Kits you redeemed, subscriptions, and the classes you create.</li>
             <li>Which lessons and files you open, and how much of each video is watched. Districts see this only as totals for each school.</li>

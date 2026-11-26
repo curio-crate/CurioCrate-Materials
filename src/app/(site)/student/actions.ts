@@ -1,11 +1,12 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { FormState } from "@/components/ui/FormMessage";
 import { signToken, verifyToken } from "@/lib/crypto";
 import { features } from "@/lib/features";
-import { AGE_GATE_COOKIE, ageCheck, createStudentAccount, currentLearner, deleteStudentAccount, LEARNER_COOKIE, learnerCookieOptions, studentSignIn } from "@/lib/students";
+import { AGE_GATE_COOKIE, ageCheck, createStudentAccount, currentLearner, deleteStudentAccount, LEARNER_COOKIE, learnerCookieOptions, resetStudentPassword, studentResetLink, studentSignIn } from "@/lib/students";
+import { sendEmail } from "@/lib/team/email";
 import { allow } from "@/lib/rate-limit";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -63,4 +64,21 @@ export async function deleteAccountAction(form: FormData) {
   await deleteStudentAccount(me.id);
   (await cookies()).delete(LEARNER_COOKIE);
   redirect("/?deleted=1");
+}
+
+/** Always the same answer, so the form doesn't reveal which emails have accounts. */
+export async function forgotAction(form: FormData) {
+  if (await allow("studentLogin")) {
+    const h = await headers();
+    const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? "materials.curiocrate.org"}`;
+    const link = await studentResetLink(String(form.get("email") ?? ""), origin);
+    if (link) await sendEmail({ to: link.email, subject: "Reset your CurioCrate password", text: `Someone asked to reset the password for this CurioCrate student account.\n\nChoose a new password (the link works for one hour):\n${link.url}\n\nIf it wasn't you, ignore this email.` });
+  }
+  redirect("/student/forgot?sent=1");
+}
+
+export async function resetAction(_: FormState, form: FormData): Promise<FormState> {
+  const r = await resetStudentPassword(String(form.get("t") ?? ""), String(form.get("password") ?? ""));
+  if (!r.ok) return { error: r.error };
+  redirect("/student/signin?reset=1");
 }

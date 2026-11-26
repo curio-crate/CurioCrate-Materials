@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { studentAccounts, studentAccountSessions } from "@/db/schema";
 import { hashPassword, verifyPassword } from "./auth/admin";
 import { isListNickname } from "./classes";
-import { randomToken, sha256 } from "./crypto";
+import { hmac, randomToken, safeEqual, sha256 } from "./crypto";
 import { ageFrom, STUDENT_MIN_AGE, TERMS_VERSION } from "./terms";
 
 // Free student accounts (ages 13+). They open the free lessons, labs and videos of every kit. Class-code students
@@ -111,4 +111,42 @@ export async function studentSignOut(token: string | undefined) {
 export async function deleteStudentAccount(accountId: string) {
   const d = await db();
   await d.delete(studentAccounts).where(eq(studentAccounts.id, accountId));
+}
+
+// ---------- Password reset (students 13+ with their own account) ----------
+// A signed, expiring link instead of a stored token: nothing new is stored about the student (DECISIONS D9). The
+// signature covers the current password hash, so the link stops working once the password changes.
+
+const RESET_MINUTES = 60;
+const resetSig = (id: string, exp: number, passwordHash: string) => hmac(`student-reset|${id}|${exp}|${passwordHash}`);
+
+export async function studentResetLink(emailRaw: string, origin: string) {
+  const d = await db();
+  const [acct] = await d.select().from(studentAccounts).where(eq(studentAccounts.email, emailRaw.trim().toLowerCase()));
+  if (!acct) return null;
+  const exp = Date.now() + RESET_MINUTES * 60_000;
+  return { email: acct.email, url: `${origin}/student/reset?t=${encodeURIComponent(`${acct.id}.${exp}.${resetSig(acct.id, exp, acct.passwordHash)}`)}` };
+}
+
+async function checkReset(token: string) {
+  const [id, expRaw, sig] = token.split(".");
+  const exp = Number(expRaw);
+  if (!id || !sig || !Number.isFinite(exp) || exp < Date.now()) return null;
+  const d = await db();
+  const [acct] = await d.select().from(studentAccounts).where(eq(studentAccounts.id, id));
+  if (!acct || !safeEqual(sig, resetSig(acct.id, exp, acct.passwordHash))) return null;
+  return acct;
+}
+
+export const studentResetValid = async (token: string) => !!(await checkReset(token));
+
+export async function resetStudentPassword(token: string, password: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const acct = await checkReset(token);
+  if (!acct) return { ok: false, error: "That link has expired or was already used. Ask for a new one." };
+  if (password.length < MIN_STUDENT_PASSWORD) return { ok: false, error: `Use at least ${MIN_STUDENT_PASSWORD} characters for your password.` };
+  if (password.length > 200) return { ok: false, error: "That password is too long." };
+  const d = await db();
+  await d.update(studentAccounts).set({ passwordHash: await hashPassword(password) }).where(eq(studentAccounts.id, acct.id));
+  await d.delete(studentAccountSessions).where(eq(studentAccountSessions.accountId, acct.id)); // sign out everywhere
+  return { ok: true };
 }

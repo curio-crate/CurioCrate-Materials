@@ -99,3 +99,7 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
 - Rate limits (brief §7), shared by every server instance (`rate_limits`, migration 0019), per network address:
   teacher sign-in 60/10 min, class-code joins 120/10 min (a whole class joins from one school network), kit codes
   30/10 min, checkout 20/10 min, student sign-in 60/10 min. Friendly "wait a few minutes" messages.
+- Student password reset (13+ accounts): "Forgot your password?" emails a signed link that works for one hour and
+  stops working once the password changes; nothing new is stored about the student. Resetting signs out everywhere.
+- Privacy Policy and IT page say Clever and ClassLink are available where a district switches them on (they
+  were promised as if always on).
