@@ -8,6 +8,7 @@ import * as schema from "../src/db/schema";
 import { ensureSeeded } from "../src/db/seed";
 import type { DB } from "../src/db";
 import { backupBeforeMigrating } from "./db-backup.mjs";
+import { runContentSyncs } from "./content-sync.mjs";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -22,4 +23,5 @@ await migrate(db, { migrationsFolder: "./drizzle" });
 console.log("db:migrate: migrations applied");
 await ensureSeeded(db as unknown as DB);
 console.log("db:migrate: catalog seeded");
+await runContentSyncs(client);
 await client.end();

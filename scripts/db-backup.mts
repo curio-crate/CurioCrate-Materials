@@ -15,8 +15,9 @@ export async function pendingMigrations(sql: postgres.Sql) {
   return journal.entries.slice(applied).map((e) => e.tag);
 }
 
-export async function backupBeforeMigrating(sql: postgres.Sql) {
-  const pending = await pendingMigrations(sql);
+/** `force`: back up even with no pending migration (e.g. before a one-time content sync), labelled with this name. */
+export async function backupBeforeMigrating(sql: postgres.Sql, opts: { force?: string } = {}) {
+  const pending = opts.force ? [opts.force] : await pendingMigrations(sql);
   if (!pending.length) {
     console.log("db:backup: no pending migrations, no backup needed");
     return null;

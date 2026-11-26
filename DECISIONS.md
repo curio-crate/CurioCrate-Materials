@@ -86,3 +86,9 @@ classes. Ordering kits needs an account; until the store ships (brief Phase 1) "
 
 ## D15. Next.js 16.4.3 to 16.4.6 (2026-11-26)
 16.4.3 had a published security advisory and refused to build. 16.4.6 is a patch release on the same line.
+
+## D16. Live Luminol lesson text updated once to the Field Manual (founder approval, 2026-11-26)
+The seed only adds missing lessons, so existing lesson rows kept the old dilution text. `scripts/content-sync.mts`
+runs once on deploy: full backup first, then it updates title, summary, body, section, minutes, NGSS and captions of
+the Luminol lessons by slug. Ids, access tiers, class switches and all student data are untouched. It records
+`content.sync:luminol-field-manual-v13` in the audit log and never runs again, so later Studio edits stay.
