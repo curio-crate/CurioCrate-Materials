@@ -7,6 +7,7 @@ import { assignments, currentStudent, progressFor, studentLabel } from "@/lib/cl
 import { contentHref, listKits, TYPE_LABEL, type ContentItem } from "@/lib/content";
 import { features } from "@/lib/features";
 import styles from "./class.module.css";
+import { studentCurieAllowed } from "@/lib/separation";
 
 export const metadata: Metadata = { title: "My class" };
 
@@ -84,7 +85,7 @@ export default async function StudentClass(props: PageProps<"/class">) {
         </section>
       )}
 
-      {features.curie && st.c.curieEnabled && (
+      {features.curie && st.c.curieEnabled && (await studentCurieAllowed(st.c.orgId)) && (
         <section className={styles.section} aria-labelledby="curie-h">
           <h2 id="curie-h" className={styles.label}>
             Ask Curie

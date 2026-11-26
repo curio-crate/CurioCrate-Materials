@@ -83,7 +83,12 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
   SEPARATE; refuses while the company record has placeholders). Only switches the default seller for new sales.
 - Migration 0018: new table `agreements` (pilot, DPA, terms acceptance per school and seller).
 
-**Still to do (brief)**: `/redeem` step 2 (add to my classes / whole school), student Curie off for pilot schools
-until a DPA (logic in `studentCurieAllowed`, not yet wired), public `/kits/luminol` product page with calculator,
-studio entity settings form, §7 items (student password reset, Microsoft sign-in flag, rate limits, Studio MFA,
-view-as), Phase 3 tests for trials/separation, refill reminders (needs a lab calendar).
+## 2026-11-26 · Phase 3 (part 2)
+- `/redeem` step 2: "Add to my classes" (switches the kit's lessons on in every class) and, for school admins,
+  "Add to my whole school" (school-wide licence).
+- Student Curie.AI stays off at pilot schools until the school has a signed DPA: enforced on the server, in the
+  teacher's switch, and on the student pages.
+- Studio → Sellers: edit each seller's legal name, address, EIN, signer, versions and Stripe env var names;
+  unconfirmed fields are flagged.
+- Tests for trials, plan quotes and Founding pricing, separation (dry run, refusal, run, notice), the DPA gate and
+  redeem step 2.

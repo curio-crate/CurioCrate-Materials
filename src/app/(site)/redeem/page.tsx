@@ -22,7 +22,7 @@ export default async function RedeemPage(props: PageProps<"/redeem">) {
         </div>
         <div className={styles.formCol}>
           {v && v.org ? (
-            <RedeemForm initialCode={code} />
+            <RedeemForm initialCode={code} isAdmin={!!v?.teacher.isOrgAdmin} />
           ) : (
             <div className={`card ${styles.form}`}>
               <h2 className="h3">{v ? "Choose your school first" : "Sign in with your school account"}</h2>

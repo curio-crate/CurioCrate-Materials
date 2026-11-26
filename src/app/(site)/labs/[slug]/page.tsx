@@ -10,6 +10,7 @@ import { gateContent } from "@/lib/guard";
 import { labBySlug } from "@/lib/labs";
 import { currentLearner } from "@/lib/students";
 import { LabRunner } from "./LabRunner";
+import { studentCurieAllowed } from "@/lib/separation";
 
 export async function generateMetadata(props: PageProps<"/labs/[slug]">): Promise<Metadata> {
   const lab = labBySlug((await props.params).slug);
@@ -27,7 +28,7 @@ export default async function LabPage(props: PageProps<"/labs/[slug]">) {
   if (st && item && assigned) await markProgress(st.s.id, st.c.id, item.id, false);
   const mode = st ? "class" : teacher ? "teacher" : learner ? "learner" : "demo";
   // Curie.AI only where it really works: a class whose teacher turned it on, with this lab switched on.
-  const curie = item ? { available: features.curie && !!st?.c.curieEnabled && assigned, lessonSlug: item.slug, lessonTitle: item.title } : null;
+  const curie = item ? { available: features.curie && !!st?.c.curieEnabled && assigned && (await studentCurieAllowed(st!.c.orgId)), lessonSlug: item.slug, lessonTitle: item.title } : null;
   return (
     <>
       <div className="container-wide" data-cap={kit?.kit.accent}>

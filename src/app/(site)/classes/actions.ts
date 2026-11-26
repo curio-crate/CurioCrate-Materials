@@ -6,6 +6,7 @@ import { requireSchool } from "@/lib/auth/viewer";
 import { features } from "@/lib/features";
 import { ClassLimitError, createClass, deleteClass, newClassCode, ownedClass, removeStudent, setAssigned, updateClass } from "@/lib/classes";
 import { track } from "@/lib/events";
+import { studentCurieAllowed } from "@/lib/separation";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 /** Back to the class page, on the tab the form was on, with the result of the action. */
@@ -44,6 +45,7 @@ export async function assignAction(form: FormData) {
 export async function curieAction(form: FormData) {
   const c = await mine(form);
   const limit = Math.max(10, Math.min(2000, Number(s(form, "limit")) || c.curieDailyLimit));
+  if (s(form, "enabled") === "1" && !(await studentCurieAllowed(c.orgId))) back(c.id, "Curie.AI for students needs your school's data privacy agreement first. Ask us for it.", "err", "settings");
   await updateClass(c.id, { curieEnabled: s(form, "enabled") === "1", curieDailyLimit: limit });
   back(c.id, s(form, "enabled") === "1" ? "Curie.AI is on for this class." : "Curie.AI is off for this class.", "ok", "settings");
 }

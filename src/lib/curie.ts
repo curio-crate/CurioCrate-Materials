@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, contentItems, curieMessages, curieUsage, studentSessions, type Block } from "@/db/schema";
+import { studentCurieAllowed } from "./separation";
 
 // Curie.AI: a hint-giving lab partner for grades 4-10.
 // - Off by default; a teacher turns it on per class. Students reach it only through a class-code session.
@@ -85,6 +86,8 @@ export async function askCurie(input: { classId: string; studentSessionId: strin
   const [cls] = await d.select().from(classes).where(eq(classes.id, input.classId));
   if (!cls) return { ok: false, error: "not_found" };
   if (!cls.curieEnabled) return { ok: false, error: "disabled" };
+  // Pilot schools: no student Curie.AI until the school has signed a data privacy agreement (brief §7).
+  if (!(await studentCurieAllowed(cls.orgId))) return { ok: false, error: "disabled" };
 
   // Daily limit: atomically count this message, refuse once the class reaches its limit.
   const [usage] = await d

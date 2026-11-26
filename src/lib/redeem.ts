@@ -99,3 +99,30 @@ export async function redeemCode(teacherId: string, rawCode: string): Promise<Re
   await track("kit_redeemed", { teacherId, orgId }, { kit: kit.slug });
   return { ok: true, kit, orgName: org.name, alreadyHad: result.alreadyHad };
 }
+
+// ---------- Step 2: where the kit should go ----------
+
+/** Switches on the kit's lessons and lab in every class the teacher has. Returns how many classes. */
+export async function addKitToMyClasses(teacherId: string, kitSlug: string) {
+  const { classesFor, setAssigned } = await import("./classes");
+  const { listKits, kitContent, isShipped } = await import("./content");
+  const kit = (await listKits()).find((k) => k.slug === kitSlug);
+  if (!kit) return 0;
+  const items = (await kitContent(kit.id)).filter((c) => isShipped(c) && !c.parentId && (c.type === "instructions" || c.type === "lab" || c.type === "interactive"));
+  const mine = await classesFor(teacherId);
+  for (const { c } of mine) for (const it of items) await setAssigned(c.id, it.id, true);
+  return mine.length;
+}
+
+/** A school admin gives the kit to every teacher at the school (a school-wide licence, no more codes). */
+export async function addKitToSchool(teacherId: string, kitSlug: string) {
+  const d = await db();
+  const [t] = await d.select().from(teachers).where(eq(teachers.id, teacherId));
+  if (!t?.orgId || !t.isOrgAdmin) return false;
+  const [k] = await d.select().from(kits).where(eq(kits.slug, kitSlug));
+  if (!k) return false;
+  await d.insert(entitlements).values({ orgId: t.orgId, teacherId: null, kind: "kit", kitId: k.id, source: "school_admin", sourceRef: `school:${t.orgId}:${k.id}` }).onConflictDoNothing();
+  await d.insert(auditLog).values({ actorTeacherId: t.id, actorEmail: t.email, action: "kit.add_to_school", targetType: "kit", targetId: k.id, orgId: t.orgId, details: {} });
+  await track("school_license_added", { teacherId: t.id, orgId: t.orgId }, { source: "redeem", kit: kitSlug });
+  return true;
+}
