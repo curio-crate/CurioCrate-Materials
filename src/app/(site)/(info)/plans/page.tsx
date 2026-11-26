@@ -7,12 +7,14 @@ import { REFUND_DAYS } from "@/lib/legal";
 import { PLANS } from "@/lib/plans";
 import styles from "../info.module.css";
 import { PlanCta } from "./PlanCta";
+import { trialFor } from "@/lib/plan-sales";
 
 export const metadata: Metadata = { title: "Plans", description: "Free, kit owner and subscription access to Curiocrate Materials." };
 
 export default async function PlansPage(props: PageProps<"/plans">) {
   const sp = await props.searchParams;
   const v = await getViewer();
+  const trialUsed = v ? !!(await trialFor(v.teacher.id)) : false;
   return (
     <div className="container">
       <PageHead
@@ -42,7 +44,7 @@ export default async function PlansPage(props: PageProps<"/plans">) {
             </ul>
             <div style={{ marginTop: "auto" }}>
               {features.subscriptions ? (
-                <PlanCta planId={p.id} signedIn={!!v} hasSchool={!!v?.org} />
+                <PlanCta planId={p.id} signedIn={!!v} hasSchool={!!v?.org} trialUsed={trialUsed} />
               ) : (
                 <a href={`mailto:contact@curiocrate.org?subject=${encodeURIComponent(`${p.name} subscription`)}`} className="btn btn-outline btn-block">
                   Contact us

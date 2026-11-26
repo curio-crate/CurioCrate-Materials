@@ -72,3 +72,18 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
   lab completed, check-in, quote, PO, paid, refill, kit redeemed, school licence added.
 - Delivery emails shipped in Phase 1 part 3.
 - Migration 0017: new tables `pilot_checkins`, `events`.
+
+## 2026-11-26 · Phase 3 (part 1)
+- Plans: "Start 30-day free trial" (Teacher, no card, once per teacher) with reminder emails at 7 days and 1 day;
+  School and District plans by quote (PO or card); approval grants a year of the plan. Pilot schools get Founding
+  School prices (50% off) after the pilot ends. New subscription products and the `founding` price book.
+- Teacher home: "Why you have access" (kit, plan, pilot, trial, order; until when). School admins see a one-time
+  operator-change notice after separation day (accept or decline; recorded per seller and version).
+- Studio → Separation day: the checklist, a dry run (audit-logged, changes nothing) and the real run (type
+  SEPARATE; refuses while the company record has placeholders). Only switches the default seller for new sales.
+- Migration 0018: new table `agreements` (pilot, DPA, terms acceptance per school and seller).
+
+**Still to do (brief)**: `/redeem` step 2 (add to my classes / whole school), student Curie off for pilot schools
+until a DPA (logic in `studentCurieAllowed`, not yet wired), public `/kits/luminol` product page with calculator,
+studio entity settings form, §7 items (student password reset, Microsoft sign-in flag, rate limits, Studio MFA,
+view-as), Phase 3 tests for trials/separation, refill reminders (needs a lab calendar).

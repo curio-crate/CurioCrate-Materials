@@ -163,6 +163,7 @@ export async function approveQuote(admin: { adminId: string | null; email: strin
   }).then(async (q) => {
     if (q?.orgId) {
       const [sku] = await d.select().from(skus).where(eq(skus.id, q.skuId));
+      if (sku?.kind === "subscription") await (await import("./plan-sales")).grantPlanFromQuote(q, sku.key);
       if (sku?.kitId && sku.kind === "kit") await grantKitAccess({ teacherId: null, email: admin.email }, q.orgId, sku.kitId, `Quote ${q.number} approved`);
     }
     if (q && opts.invoice !== false && !q.paidAt) await sendInvoice(q.id).catch((e) => console.error("invoice failed", q.number, e));

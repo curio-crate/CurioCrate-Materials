@@ -737,3 +737,12 @@ li[data-on] .kitDot {
 .checkin button {
   justify-self: start;
 }
+
+.why {
+  margin-top: 6px;
+  font-size: 14px;
+}
+.why ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}

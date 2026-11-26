@@ -1350,3 +1350,21 @@ export const events = pgTable("events", {
   props: jsonb("props").notNull().default({}),
   createdAt: createdAt(),
 }, (t) => [index("events_name_idx").on(t.name, t.createdAt), index("events_org_idx").on(t.orgId)]);
+
+/**
+ * A school's signed documents with a seller: the pilot agreement, a data privacy agreement (CA-NDPA), or acceptance of
+ * that seller's terms (e.g. the company's, after separation day). Records which version, who signed, and when.
+ */
+export const agreements = pgTable("agreements", {
+  id: id(),
+  orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  entityId: uuid("entity_id").notNull().references(() => entities.id),
+  kind: text("kind").notNull(), // pilot | dpa | terms
+  version: text("version").notNull().default(""),
+  decision: text("decision").notNull().default("accepted"), // accepted | declined
+  signerName: text("signer_name").notNull().default(""),
+  signerTitle: text("signer_title").notNull().default(""),
+  signedByTeacherId: uuid("signed_by_teacher_id").references(() => teachers.id, { onDelete: "set null" }),
+  fileKey: text("file_key"),
+  createdAt: createdAt(),
+}, (t) => [index("agreements_org_idx").on(t.orgId, t.kind)]);

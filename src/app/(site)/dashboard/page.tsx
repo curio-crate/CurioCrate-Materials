@@ -17,6 +17,9 @@ import { dollars, quotesForOrg } from "@/lib/store";
 import { pilotForOrg } from "@/lib/pilot";
 import { checkinDue } from "@/lib/pilot-metrics";
 import { checkinAction } from "./checkin-actions";
+import { accessReasons } from "@/lib/plan-sales";
+import { operatorNoticeFor } from "@/lib/separation";
+import { operatorAction } from "./operator-actions";
 import {
   contentHref,
   isShipped,
@@ -52,7 +55,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     db(),
   ]);
   const ids = myClasses.map((r) => r.c.id);
-  const [subs, myQuotes, pilot, due] = await Promise.all([manageableSubscriptions(v), quotesForOrg(v.org.id), pilotForOrg(v.org.id), checkinDue(v.teacher.id)]);
+  const [subs, myQuotes, pilot, due, reasons, notice] = await Promise.all([manageableSubscriptions(v), quotesForOrg(v.org.id), pilotForOrg(v.org.id), checkinDue(v.teacher.id), accessReasons(v.teacher.id, v.org.id), v.teacher.isOrgAdmin ? operatorNoticeFor(v.org.id) : null]);
   const [[{ n: colleagues }], counts, finished, kitItems] = await Promise.all([
     d.select({ n: count() }).from(teachers).where(eq(teachers.orgId, v.org.id)),
     assignedCounts(ids),
@@ -157,6 +160,24 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
       )}
       <SchoolMembers v={v} />
 
+      {notice && (
+        <form action={operatorAction} className={styles.checkin} aria-label="Operator change">
+          <p className="eyebrow">For school admins</p>
+          <h2 className="h3">{notice.legalName} now runs CurioCrate.</h2>
+          <p style={{ margin: 0 }}>
+            Your access continues to the end of what you paid for. Your school&rsquo;s data moves to {notice.legalName} only if you accept their{" "}
+            <Link href="/terms">terms</Link>. If you decline, you can export your data first.
+          </p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="submit" name="decision" value="accept" className="btn btn-solid">
+              Accept
+            </button>
+            <button type="submit" name="decision" value="decline" className="btn">
+              Decline
+            </button>
+          </div>
+        </form>
+      )}
       {pilot && (
         <section className={styles.pilot} aria-label="Your pilot">
           <div>
@@ -209,6 +230,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
         </form>
       )}
       <AccessStrip
+        reasons={reasons.map((r) => ({ what: r.what === "Kit" ? (kits.find((k) => k.id === r.kitId)?.shortName ?? "Kit") + " kit" : r.what, why: r.why, until: r.until }))}
         planName={access.grants.subscription ? (PLANS.find((p) => p.id === subs[0]?.plan)?.name ?? "Paid") + " plan" : "Free plan"}
         planEnds={access.grants.subscriptionEndsAt}
         kits={kits.map((k) => ({ slug: k.slug, name: k.shortName, on: owns(k.id), available: k.status === "available" }))}
@@ -381,7 +403,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
 /** What this teacher has: their plan, and which kits are activated. Always at the top of home. */
 const QUOTE_STATUS: Record<string, string> = { sent: "Quote ready", po_received: "PO sent", approved: "Approved", cancelled: "Cancelled" };
 
-function AccessStrip({ planName, planEnds, kits, school, quotes }: { planName: string; planEnds: Date | null; kits: { slug: string; name: string; on: boolean; available: boolean }[]; school: string; quotes: { id: string; number: string; total: string; qty: number; status: string }[] }) {
+function AccessStrip({ planName, planEnds, kits, school, quotes, reasons }: { reasons: { what: string; why: string; until: Date | null }[]; planName: string; planEnds: Date | null; kits: { slug: string; name: string; on: boolean; available: boolean }[]; school: string; quotes: { id: string; number: string; total: string; qty: number; status: string }[] }) {
   return (
     <section className={styles.access} aria-label="Your plan and kits">
       <div className={styles.accessPlan}>
@@ -391,6 +413,19 @@ function AccessStrip({ planName, planEnds, kits, school, quotes }: { planName: s
         <Link href="/plans" className="text-link">
           {planEnds ? "Manage" : "See plans"}
         </Link>
+        {reasons.length > 0 && (
+          <details className={styles.why}>
+            <summary>Why you have access</summary>
+            <ul>
+              {reasons.map((r, i) => (
+                <li key={i}>
+                  <b>{r.what}</b>: {r.why}
+                  {r.until ? `, until ${r.until.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : ", for good"}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
       <div className={styles.accessKits}>
         <span className={styles.accessLabel}>Your kits</span>

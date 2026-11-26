@@ -84,7 +84,15 @@ export async function ensureStoreSeeded(db: DB) {
       { key: "company", legalName: "[CONFIRM: company legal name]", displayName: "CurioCrate", taxStatus: "for_profit", stripeKeyEnv: "STRIPE_SECRET_KEY_COMPANY", stripeWebhookEnv: "STRIPE_WEBHOOK_SECRET_COMPANY", isDefault: false, active: false },
     ])
     .onConflictDoNothing();
-  await db.insert(priceBooks).values([{ key: "list", name: "List price" }, { key: "pilot-2027", name: "ABC Unified pilot 2027" }]).onConflictDoNothing();
+  await db.insert(priceBooks).values([{ key: "list", name: "List price" }, { key: "pilot-2027", name: "ABC Unified pilot 2027" }, { key: "founding", name: "Founding School (pilot schools, year one)" }]).onConflictDoNothing();
+  await db
+    .insert(skus)
+    .values([
+      { key: "SUB-TEACHER", kind: "subscription", name: "Teacher plan (one year)", unit: "year" },
+      { key: "SUB-SCHOOL", kind: "subscription", name: "School plan (one year)", unit: "year" },
+      { key: "SUB-DISTRICT", kind: "subscription", name: "District plan (one year)", unit: "year" },
+    ])
+    .onConflictDoNothing();
   const [lum] = await db.select({ id: kits.id }).from(kits).where(eq(kits.slug, "luminol"));
   await db.insert(skus).values({ key: "LMN-KIT", kind: "kit", kitId: lum?.id ?? null, name: "Luminol Forensics Kit (one lab group)", unit: "kit", hazardNotes: "3% hydrogen peroxide, sodium carbonate, luminol, copper sulfate. Goggles and gloves." }).onConflictDoNothing();
   await db.insert(skus).values({ key: "LMN-REFILL", kind: "refill", kitId: lum?.id ?? null, name: "Luminol refill (one lab group, one run)", unit: "refill", hazardNotes: "3% hydrogen peroxide, sodium carbonate, luminol, copper sulfate. Goggles and gloves." }).onConflictDoNothing();
@@ -100,6 +108,15 @@ export async function ensureStoreSeeded(db: DB) {
       { priceBookId: book("pilot-2027").id, skuId: refill.id, unitCents: 300 }, // [CONFIRM: refill price]
       { priceBookId: book("list").id, skuId: refill.id, unitCents: 300 }, // [CONFIRM: refill price]
     ])
+    .onConflictDoNothing();
+  const subs = await db.select().from(skus).where(eq(skus.kind, "subscription"));
+  const subPrice: Record<string, number> = { "SUB-TEACHER": 7900, "SUB-SCHOOL": 69000, "SUB-DISTRICT": 490000 };
+  const booksNow = await db.select().from(priceBooks);
+  const list = booksNow.find((b) => b.key === "list")!;
+  const founding = booksNow.find((b) => b.key === "founding")!;
+  await db
+    .insert(priceBookPrices)
+    .values(subs.flatMap((x) => [{ priceBookId: list.id, skuId: x.id, unitCents: subPrice[x.key] }, { priceBookId: founding.id, skuId: x.id, unitCents: Math.round(subPrice[x.key] / 2) }]))
     .onConflictDoNothing();
   const [ckf] = await db.select().from(entities).where(eq(entities.key, "ckf"));
   await db
