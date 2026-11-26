@@ -92,3 +92,8 @@ The seed only adds missing lessons, so existing lesson rows kept the old dilutio
 runs once on deploy: full backup first, then it updates title, summary, body, section, minutes, NGSS and captions of
 the Luminol lessons by slug. Ids, access tiers, class switches and all student data are untouched. It records
 `content.sync:luminol-field-manual-v13` in the audit log and never runs again, so later Studio edits stay.
+
+## D17. Standing approval for the brief's migrations (founder, 2026-11-26)
+Migration 0014 approved. For the rest of brief v2 (all phases), the founders approved the needed migrations up
+front, without a review per phase. The D9 rules still hold: new tables only, never touching existing tables, rows or
+student features, and the automatic backup (D13) runs before every one. Each is listed in CHANGELOG.md.
