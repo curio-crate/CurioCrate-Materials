@@ -207,6 +207,7 @@ export function Stage(props: {
     const top = Math.max(0, (1 - f) * s.h * 0.92);
     return { clipPath: `inset(${top}px 0 0 0 round 50% / ${Math.round(s.h * 0.09)}px)`, opacity: f > 0.01 ? 1 : 0 };
   };
+  const placed: CSSProperties = { width: WW, height: WH, transformOrigin: "0 0" };
   const parX = (cam.v.x - WW / 2) * 0.07;
   const parY = (cam.v.y - WH / 2) * 0.05;
   const darkness = sc.dark ? 0.93 - sc.adjust * 0.09 : 0;
@@ -216,11 +217,14 @@ export function Stage(props: {
   return (
     <div className={st.stage} ref={box} data-reduced={reduced || undefined}>
       <div className={st.drift}>
+        {/* The wall and bench show full frame from the first paint (the camera needs the window's size, which takes
+            JavaScript, and on a slow Chromebook that's seconds), then the camera takes them over. They sit outside the
+            world so each is painted once; their transform is the world's camera combined with the wall's parallax. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src(data.layers.wall)} alt="" draggable={false} fetchPriority="high" className={`${st.backdrop} ${st.wall}`} style={size.w ? { ...placed, transform: `translate3d(${cam.tx + cam.k * (parX + WW * 0.5 * (1 - 1.06))}px, ${cam.ty + cam.k * (parY + WH * 0.4 * (1 - 1.06))}px, 0) scale(${cam.k * 1.06})`, transition: settled ? undefined : "none" } : undefined} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src(data.layers.bench)} alt="" draggable={false} fetchPriority="high" className={`${st.backdrop} ${st.bench}`} style={size.w ? { ...placed, transform: `translate3d(${cam.tx}px, ${cam.ty}px, 0) scale(${cam.k})`, transition: settled ? undefined : "none" } : undefined} />
         <div className={st.world} style={{ width: WW, height: WH, transform: `translate3d(${cam.tx}px, ${cam.ty}px, 0) scale(${cam.k})`, transition: settled ? undefined : "none", opacity: size.w ? 1 : 0 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src(data.layers.wall)} alt="" draggable={false} className={st.wall} style={{ transform: `translate3d(${parX}px, ${parY}px, 0) scale(1.06)`, transition: settled ? undefined : "none" }} />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src(data.layers.bench)} alt="" draggable={false} className={st.layer} />
           {img(sc.lidOpen ? "kitOpen" : "kitClosed")}
           {!sc.worn.coat && img("coat")}
           {!sc.sleeve && img("sleeveRest")}

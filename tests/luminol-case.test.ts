@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { apply, currentTask, glowAt, glowOf, initialState, KIT, majority, resultData, TASKS, type Input, type State } from "@/components/labs/luminol/case";
+import { apply, currentTask, glowAt, glowOf, initialState, KIT, majority, resultData, type Input, type State } from "@/components/labs/luminol/case";
+import { TASKS } from "@/components/labs/luminol/case-tasks";
 
 const step = (s: State, i: Input) => {
   const r = apply(s, i);

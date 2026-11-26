@@ -6,6 +6,7 @@ import { entities, stripeEvents } from "@/db/schema";
 import { stripeFor, webhookSecretFor } from "@/lib/entity-stripe";
 import { json } from "@/lib/http";
 import { markQuotePaid } from "@/lib/store";
+import { handleSubscriptionEvent } from "@/lib/subscriptions";
 
 /**
  * Each seller's own Stripe webhook (e.g. /api/stripe/entity/ckf), verified with that seller's own secret. Every event
@@ -31,6 +32,9 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/stripe/enti
     const session = event.data.object as Stripe.Checkout.Session;
     if (session.metadata?.kind === "quote" && session.metadata.entity === key && session.payment_status === "paid") return json({ paid: !!(await markQuotePaid(session.metadata.quoteId ?? "", session.id)) });
   }
+  // Card subscriptions sold by this seller: created, renewed, cancelled.
+  const sub = await handleSubscriptionEvent(event);
+  if (sub) return json({ subscription: sub });
   if (event.type === "invoice.paid") {
     const inv = event.data.object as Stripe.Invoice;
     if (inv.metadata?.kind === "quote") {

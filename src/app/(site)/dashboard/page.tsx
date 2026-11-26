@@ -34,6 +34,7 @@ import { recentViews } from "@/lib/views";
 import { CopyCode } from "./CopyCode";
 import { SchoolMembers } from "./SchoolMembers";
 import styles from "./dashboard.module.css";
+import { brand } from "@/config/brand";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -163,7 +164,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
       {notice && (
         <form action={operatorAction} className={styles.checkin} aria-label="Operator change">
           <p className="eyebrow">For school admins</p>
-          <h2 className="h3">{notice.legalName} now runs CurioCrate.</h2>
+          <h2 className="h3">{notice.legalName} now runs {brand.shortName}.</h2>
           <p style={{ margin: 0 }}>
             Your access continues to the end of what you paid for. Your school&rsquo;s data moves to {notice.legalName} only if you accept their{" "}
             <Link href="/terms">terms</Link>. If you decline, you can export your data first.
@@ -183,7 +184,8 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
           <div>
             <p className="eyebrow">{pilot.program.name}</p>
             <h2 className="h3">
-              {pilot.school.freeUnits - pilot.school.freeUsed} free Luminol kits for {v.org.name}. The Luminol unit is ready.
+              {v.org.name} has {pilot.school.freeUnits + pilot.school.paidOrdered} Luminol kits
+              {pilot.school.paidOrdered ? ` (${pilot.school.freeUnits} free + ${pilot.school.paidOrdered} ordered)` : " (free with the pilot)"}. The Luminol unit is ready.
             </h2>
           </div>
           {myClasses.length === 0 ? (
@@ -401,7 +403,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
 }
 
 /** What this teacher has: their plan, and which kits are activated. Always at the top of home. */
-const QUOTE_STATUS: Record<string, string> = { sent: "Quote ready", po_received: "PO sent", approved: "Approved", cancelled: "Cancelled" };
+const QUOTE_STATUS: Record<string, string> = { sent: "Quote ready", po_received: "PO sent", approved: "Approved", cancelled: "Cancelled", refunded: "Refunded" };
 
 function AccessStrip({ planName, planEnds, kits, school, quotes, reasons }: { reasons: { what: string; why: string; until: Date | null }[]; planName: string; planEnds: Date | null; kits: { slug: string; name: string; on: boolean; available: boolean }[]; school: string; quotes: { id: string; number: string; total: string; qty: number; status: string }[] }) {
   return (

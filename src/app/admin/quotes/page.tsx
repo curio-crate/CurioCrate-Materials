@@ -7,11 +7,11 @@ import { signedFileUrl } from "@/lib/storage";
 import { dollars } from "@/lib/store";
 import styles from "../admin.module.css";
 import { Notice } from "../Notice";
-import { approveQuoteAction, deliverAction, packAction, shipAction } from "./actions";
+import { approveQuoteAction, deliverAction, packAction, refundAction, shipAction } from "./actions";
 
 export const metadata = { title: "Quotes and POs" };
 
-const LABEL: Record<string, string> = { sent: "Quote sent", po_received: "PO received", approved: "Approved", cancelled: "Cancelled" };
+const LABEL: Record<string, string> = { sent: "Quote sent", po_received: "PO received", approved: "Approved", cancelled: "Cancelled", refunded: "Refunded" };
 type Q = typeof quotes.$inferSelect;
 const stage = (q: Q) => (q.status !== "approved" ? LABEL[q.status] ?? q.status : q.deliveredAt ? "Delivered" : q.shippedAt ? "Shipped" : q.packedAt ? "Packed" : "Approved: pack it");
 
@@ -117,6 +117,18 @@ export default async function QuotesPage(props: PageProps<"/admin/quotes">) {
                         Delivered
                       </SubmitButton>
                     </form>
+                  )}
+                  {q.paidAt && q.status !== "refunded" && (
+                    <details>
+                      <summary>Refund</summary>
+                      <form action={refundAction} style={{ display: "grid", gap: 6, marginTop: 6 }}>
+                        <input type="hidden" name="id" value={q.id} />
+                        <input name="reason" className="input" placeholder="Reason" aria-label="Refund reason" required />
+                        <SubmitButton className="btn btn-sm" pendingText="Refunding…">
+                          Refund {dollars(q.totalCents)}
+                        </SubmitButton>
+                      </form>
+                    </details>
                   )}
                   {(q.status === "sent" || q.status === "po_received") && (
                     <form action={approveQuoteAction}>

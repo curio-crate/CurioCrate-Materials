@@ -3,6 +3,7 @@
 // definitions by scripts/generate-media.ts. Luminol content follows the real manual sections
 // (A.0-A.5) published at curiocrate.org/kits/luminol.
 import type { Block } from "@/db/schema";
+import { brand } from "../config/brand";
 
 export type Tier = "free" | "kit_owner" | "subscription";
 export type ContentKind = "lab" | "instructions" | "video" | "pdf" | "training";
@@ -254,6 +255,20 @@ export const CONTENT: ContentSeed[] = [
     ngss: ["SEP-6", "SEP-7"],
     body: [
       { type: "steps", items: ["Compare your class list with the unit's screen (p. 47).", "Start with the times on the board (p. 48).", "Fill the grid for Dana, Theo and Priya (p. 49).", "Crack Evidence Locker 3 (p. 50).", "Clean up, then sign off the case (pp. 53-54)."] },
+    ],
+  },
+  {
+    slug: "luminol-unit-screen",
+    kit: "luminol",
+    type: "instructions",
+    section: "A.5",
+    title: "A.5 The unit's screen (answer key)",
+    summary: "What the forensic unit found. Switch this on for a class when they reach page 47: it also unlocks the reveal in the online lab.",
+    tier: "kit_owner",
+    minutes: 10,
+    body: [
+      { type: "table", head: ["Well", "Swabbed from", "The unit's screen"], rows: [["1", "Inside the display case", "Glowed"], ["2", "Water in the mop bucket", "Glowed"], ["3", "Staff door frame", "Glowed"], ["4", "Main entrance handle", "Nothing"], ["5", "Gallery 2 floor", "Nothing"], ["6", "Front desk", "Nothing"]] },
+      { type: "callout", tone: "teacher", title: "Teacher note", text: "Keep this off until your class has pooled its own data (A.4). Students who missed well 3 should go back and ask why." },
     ],
   },
   {
@@ -563,7 +578,7 @@ export const CONTENT: ContentSeed[] = [
     tier: "subscription",
     minutes: 25,
     body: [
-      { type: "p", text: "Every Curiocrate online lab works by keyboard alone and with a screen reader, and every video has captions and a transcript. This course shows how to use those features on purpose." },
+      { type: "p", text: `Every ${brand.shortName} online lab works by keyboard alone and with a screen reader, and every video has captions and a transcript. This course shows how to use those features on purpose.` },
       { type: "list", items: ["Assign rotating lab roles: reader, measurer, recorder, skeptic.", "Turn captions on by default when projecting videos.", "Offer the transcript as a reading scaffold before the video."] },
     ],
   },

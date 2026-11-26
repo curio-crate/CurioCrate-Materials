@@ -1,6 +1,8 @@
 // Plays Case LMN-2026 (the Luminol lab) from the first briefing page to the signed certificate in Chrome, using only
 // what a student would click, and screenshots every step. Exits non-zero if it gets stuck or the page logs errors.
-// Usage: node scripts/audit/case-run.mjs <url> <outDir> [width=1440] [--tap]   (--tap: use the bench, not the buttons)
+// Usage: node scripts/audit/case-run.mjs <url> <outDir> [width=1440] [--tap] [--teacher]
+//   --tap: use the bench, not the buttons. --teacher: sign in as a new local test teacher first (for the full case at
+//   /labs/luminol-limit; /demo needs no sign-in).
 import { chromium } from "@playwright/test";
 import fs from "node:fs";
 
@@ -16,6 +18,15 @@ const errors = [];
 p.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 300)));
 p.on("pageerror", (e) => errors.push("pageerror: " + String(e).slice(0, 300)));
 
+if (process.argv.includes("--teacher")) {
+  const stamp = Date.now().toString(36);
+  await p.goto(new URL("/signin?as=teacher", url).href);
+  await p.getByRole("link", { name: /continue with google/i }).click();
+  await p.getByLabel("Teacher email").fill(`case-${stamp}@case-${stamp}.test`);
+  await p.getByLabel("Display name").fill("Casey Run");
+  await p.getByRole("button", { name: /continue as this teacher/i }).click();
+  await p.waitForURL(/onboarding|dashboard/);
+}
 await p.goto(url, { waitUntil: "networkidle" });
 const lab = p.locator('section[aria-label^="Luminol Field Manual"]');
 await lab.scrollIntoViewIfNeeded();

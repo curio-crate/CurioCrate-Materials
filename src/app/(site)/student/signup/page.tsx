@@ -10,6 +10,7 @@ import { verifyToken } from "@/lib/crypto";
 import { AGE_GATE_COOKIE, currentLearner } from "@/lib/students";
 import { STUDENT_MIN_AGE } from "@/lib/terms";
 import { AgeForm, SignupForm } from "../StudentForms";
+import { brand } from "@/config/brand";
 
 export const metadata: Metadata = { title: "Create a student account" };
 
@@ -24,7 +25,7 @@ export default async function StudentSignupPage(props: PageProps<"/student/signu
   return (
     <div className="container">
       <div className={styles.wrap}>
-        <PageHead center size="h1" eyebrow="Students" title="Create a free account" lead="Explore the free lessons, labs and videos from every CurioCrate kit." />
+        <PageHead center size="h1" eyebrow="Students" title="Create a free account" lead={`Explore the free lessons, labs and videos from every ${brand.shortName} kit.`} />
         <section className={`card ${styles.panel} rise-4`} aria-label="Create a student account">
           {!features.studentSignups ? (
             <div className="stack" style={{ gap: 14 }} role="status">
@@ -38,7 +39,7 @@ export default async function StudentSignupPage(props: PageProps<"/student/signu
             <div className="stack" style={{ gap: 14 }} role="status">
               <h2 className="h3">Ask your teacher for a class code</h2>
               <p className="muted">
-                Student accounts are for ages {STUDENT_MIN_AGE} and up. You can still use CurioCrate: your teacher gives your class a code, and you join without an account, a name or an email.
+                Student accounts are for ages {STUDENT_MIN_AGE} and up. You can still use {brand.shortName}: your teacher gives your class a code, and you join without an account, a name or an email.
               </p>
               <Link href="/join" className="btn btn-solid">
                 Join with a class code

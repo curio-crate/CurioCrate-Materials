@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireTeacher } from "@/lib/auth/viewer";
@@ -17,14 +18,14 @@ export default async function OrderPage(props: PageProps<"/order/[slug]">) {
   const offer = await offerFor(v.org.id, slug, new Date(), item);
   if (!offer) notFound();
   const pilot = offer.pilot;
-  const left = pilot && item === "kit" ? Math.max(0, pilot.freeLeft) + Math.max(0, pilot.paidLeft) : null;
+  const left = pilot && item === "kit" ? Math.max(0, pilot.paidLeft) : null;
   const qty = Math.max(1, Math.min(left ?? 100000, Math.floor(Number(sp.qty) || (left ?? 30))));
   const closed = pilot && !pilot.open;
   return (
     <div className="container">
       <div className={styles.card}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {slug === "luminol" && <img src="/kits/luminol-flatlay.webp" alt="" className={styles.photo} />}
+        { }
+        {slug === "luminol" && <Image src="/kits/luminol-flatlay.webp" alt="" width={1608} height={1120} sizes="(max-width: 600px) 92vw, 490px" priority className={styles.photo} />}
         <p className="eyebrow">Order for {v.org.name}</p>
         <h1 className="h2">{item === "refill" ? `${offer.kit.shortName} refills` : offer.kit.name}</h1>
         <p className={styles.small}>
@@ -38,7 +39,7 @@ export default async function OrderPage(props: PageProps<"/order/[slug]">) {
           <div className={styles.pilot}>
             <b>{pilot.program.name}</b>
             <span>
-              {Math.max(0, pilot.freeLeft)} free left · then {dollars(offer.unitCents)} per kit · up to {Math.max(0, pilot.paidLeft)} more
+              Your school has {pilot.kitCount} kits ({pilot.freeKits} free with the pilot{pilot.paidOrdered ? ` + ${pilot.paidOrdered} ordered` : ""}). Order up to {Math.max(0, pilot.paidLeft)} more at {dollars(offer.unitCents)} each.
             </span>
           </div>
         )}

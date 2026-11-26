@@ -28,6 +28,9 @@ export default async function LabPage(props: PageProps<"/labs/[slug]">) {
   if (st && item && assigned) await markProgress(st.s.id, st.c.id, item.id, false);
   const mode = st ? "class" : teacher ? "teacher" : learner ? "learner" : "demo";
   // Curie.AI only where it really works: a class whose teacher turned it on, with this lab switched on.
+  // Class students see the unit's screen (the answer) only once their teacher switches on that lesson for the class.
+  const key = st && slug === "luminol-limit" ? await getContent("luminol-unit-screen") : null;
+  const revealLocked = !!(st && key && !(await isAssigned(st.c.id, [key.id])));
   const curie = item ? { available: features.curie && !!st?.c.curieEnabled && assigned && (await studentCurieAllowed(st!.c.orgId)), lessonSlug: item.slug, lessonTitle: item.title } : null;
   return (
     <>
@@ -36,7 +39,7 @@ export default async function LabPage(props: PageProps<"/labs/[slug]">) {
       </div>
       <div className="container-wide">
         {gate.ok ? (
-          <LabRunner slug={lab.slug} mode={mode} curie={curie} />
+          <LabRunner slug={lab.slug} mode={mode} curie={curie} revealLocked={revealLocked} />
         ) : (
           // No kit yet: the short demo, with the way to the full lab right above it.
           <>

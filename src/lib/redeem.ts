@@ -103,12 +103,15 @@ export async function redeemCode(teacherId: string, rawCode: string): Promise<Re
 // ---------- Step 2: where the kit should go ----------
 
 /** Switches on the kit's lessons and lab in every class the teacher has. Returns how many classes. */
+export const ANSWER_KEYS = new Set(["luminol-unit-screen"]);
+
 export async function addKitToMyClasses(teacherId: string, kitSlug: string) {
   const { classesFor, setAssigned } = await import("./classes");
   const { listKits, kitContent, isShipped } = await import("./content");
   const kit = (await listKits()).find((k) => k.slug === kitSlug);
   if (!kit) return 0;
-  const items = (await kitContent(kit.id)).filter((c) => isShipped(c) && !c.parentId && (c.type === "instructions" || c.type === "lab" || c.type === "interactive"));
+  // Answer keys stay off until the teacher switches them on, one class at a time.
+  const items = (await kitContent(kit.id)).filter((c) => isShipped(c) && !c.parentId && !ANSWER_KEYS.has(c.slug) && (c.type === "instructions" || c.type === "lab" || c.type === "interactive"));
   const mine = await classesFor(teacherId);
   for (const { c } of mine) for (const it of items) await setAssigned(c.id, it.id, true);
   return mine.length;

@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { greetingName } from "@/lib/names";
 import styles from "./SiteHeader.module.css";
+import { brand } from "@/config/brand";
 
 export type HeaderViewer =
   | { kind: "teacher"; name: string; isDistrictAdmin: boolean; hasSchool: boolean }
@@ -72,10 +73,10 @@ export function SiteHeader({ viewer }: { viewer: HeaderViewer }) {
   const home = viewer?.kind === "learner" ? "/student" : viewer?.kind === "class" ? "/class" : "/";
   const initial = (viewer?.name.trim().charAt(0) || "?").toUpperCase();
 
-  const brand = (
-    <Link href={home} className={styles.brand} aria-label="CurioCrate Materials home">
-      <Image src="/brand/cclogosmall.png" alt="CurioCrate" width={28} height={28} priority unoptimized className={styles.mark} />
-      <span className={styles.brandName}>CurioCrate</span> <span className={styles.brandTag}>Materials</span>
+  const logo = (
+    <Link href={home} className={styles.brand} aria-label={`${brand.productName} home`}>
+      <Image src={brand.logo.mark} alt={`${brand.shortName}`} width={28} height={28} priority unoptimized className={styles.mark} />
+      <span className={styles.brandName}>{brand.shortName}</span> <span className={styles.brandTag}>Materials</span>
     </Link>
   );
 
@@ -168,7 +169,7 @@ export function SiteHeader({ viewer }: { viewer: HeaderViewer }) {
   return (
     <header className={styles.header} ref={ref}>
       <nav className={styles.nav} aria-label="Main">
-        {brand}
+        {logo}
 
         <ul className={styles.links}>
           {nav.map((l) => (

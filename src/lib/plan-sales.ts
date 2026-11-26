@@ -5,6 +5,7 @@ import { auditLog, entities, entitlements, priceBookPrices, priceBooks, programS
 import { track } from "./events";
 import type { PlanId } from "./plans";
 import { QUOTE_VALID_DAYS } from "./store";
+import { brand } from "@/config/brand";
 
 export const TRIAL_DAYS = 30;
 
@@ -72,7 +73,7 @@ export async function remindTrials(now = new Date()) {
     const action = `trial.reminded_${mark}`;
     const [done] = await d.select({ n: sql<number>`count(*)::int` }).from(auditLog).where(and(eq(auditLog.action, action), eq(auditLog.actorTeacherId, t.id)));
     if (done.n) continue;
-    const r = await sendEmail({ to: t.email, subject: days <= 1 ? "Your CurioCrate trial ends tomorrow" : "One week left in your CurioCrate trial", text: `Hi ${t.name.split(" ")[0]},\n\nYour Teacher plan trial ends ${e.endsAt?.toDateString()}. Kit lessons stay free forever. To keep everything else: https://materials.curiocrate.org/plans?plan=teacher` });
+    const r = await sendEmail({ to: t.email, subject: days <= 1 ? `Your ${brand.shortName} trial ends tomorrow` : `One week left in your ${brand.shortName} trial`, text: `Hi ${t.name.split(" ")[0]},\n\nYour Teacher plan trial ends ${e.endsAt?.toDateString()}. Kit lessons stay free forever. To keep everything else: https://materials.curiocrate.org/plans?plan=teacher` });
     if (r.ok) {
       await d.insert(auditLog).values({ actorTeacherId: t.id, actorEmail: t.email, action, targetType: "teacher", targetId: t.id, orgId: t.orgId, details: {} });
       sent++;

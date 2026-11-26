@@ -17,8 +17,9 @@ import { StudioNav } from "./StudioNav";
 import { QuickSwitcher } from "./QuickSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
 import "./studio.css";
+import { brand } from "@/config/brand";
 
-export const metadata: Metadata = { title: { default: "Studio", template: "%s · Curiocrate Studio" }, robots: { index: false } };
+export const metadata: Metadata = { title: { default: "Studio", template: `%s · ${brand.studioName}` }, robots: { index: false } };
 
 // Studio's own frame: a sidebar workspace, separate from the teacher site (no catalog, kits or redeem navigation).
 // StudioLive keeps the Inbox / Chat / To-dos badges current; ConfirmProvider asks before every delete.
@@ -35,9 +36,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           <QuickSwitcher />
           <aside className="st-side" data-print="hide">
             <Link href="/admin" className="st-brand">
-              <Image src="/brand/cclogosmall.png" alt="" width={30} height={30} unoptimized />
+              <Image src={brand.logo.mark} alt="" width={30} height={30} unoptimized />
               <span>
-                <span className="st-brandName">CurioCrate</span>
+                <span className="st-brandName">{brand.shortName}</span>
                 <span className="st-brandTag">Studio</span>
               </span>
             </Link>

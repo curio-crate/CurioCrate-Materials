@@ -41,7 +41,7 @@ export const KITS: KitSeed[] = [
     version: "2026.1",
     versionNotes: "Matches the Luminol Field Manual, Case LMN-2026.",
     inTheBox: [
-      "Beakers C and T",
+      "Beakers C and T (250 mL)",
       "Luminol, carbonate, peroxide",
       "Copper sulfate dropper",
       "Sealed 6-well swab plate",

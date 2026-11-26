@@ -54,10 +54,11 @@ describe("the pilot store", () => {
     const t = await makeTeacher();
     await addSchoolToProgram(admin, p.id, t.orgId!);
     const offer = await offerFor(t.orgId!, "luminol");
-    expect(offer?.pilot).toMatchObject({ open: true, freeLeft: 33, paidLeft: 67 });
+    expect(offer?.pilot).toMatchObject({ open: true, freeLeft: 0, paidLeft: 67, kitCount: 33 });
 
+    // The 33 free kits ship on their own; the order is for the 67 paid ones (more is capped at 67).
     const q = await createQuote(t.id, "luminol", 100, "po");
-    expect(q).toMatchObject({ quantity: 100, freeUnits: 33, totalCents: 67 * 450, programId: p.id });
+    expect(q).toMatchObject({ quantity: 67, freeUnits: 0, totalCents: 67 * 450, programId: p.id });
     expect(await attachPo(q.id, t.orgId!, "PO-2027-114", null)).toMatchObject({ status: "po_received", poNumber: "PO-2027-114" });
 
     const colleague = await addColleague(t.orgId!, { approve: true });
@@ -69,7 +70,8 @@ describe("the pilot store", () => {
     expect(kitAfter.kitIds.size).toBe(1);
 
     const [school] = await d.select().from(programSchools).where(eq(programSchools.orgId, t.orgId!));
-    expect(school).toMatchObject({ freeUsed: 33, paidOrdered: 67 });
+    expect(school).toMatchObject({ freeUnits: 33, paidOrdered: 67 });
+    expect((await offerFor(t.orgId!, "luminol"))?.pilot?.kitCount).toBe(100); // 33 → 100
     await expect(createQuote(t.id, "luminol", 1, "po")).rejects.toThrow(/Nothing left/);
     // approving twice does nothing
     expect(await approveQuote(admin, q.id)).toBeNull();

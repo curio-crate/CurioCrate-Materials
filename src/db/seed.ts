@@ -4,6 +4,7 @@ import { CONTENT, cuesFor } from "@/content/lessons";
 import type { DB } from "./index";
 import { adminUsers, channelMembers, channels, contentItems, entities, kitParts, kits, kitVersions, priceBookPrices, priceBooks, programs, skus } from "./schema";
 import { PUBLIC_CHANNELS } from "@/lib/team/shared";
+import { brand } from "../config/brand";
 
 /** The three public channels every Studio account is in. Safe to call any time (also run by migration 0009). */
 export async function ensureDefaultChannels(db: DB) {
@@ -81,7 +82,7 @@ export async function ensureStoreSeeded(db: DB) {
     .insert(entities)
     .values([
       { key: "ckf", legalName: "Connect Key Foundation", displayName: "Connect Key Foundation", address: "[CONFIRM: mailing address]", ein: "[CONFIRM: EIN]", taxStatus: "nonprofit", supportEmail: "contact@curiocrate.org", stripeKeyEnv: "STRIPE_SECRET_KEY_CKF", stripeWebhookEnv: "STRIPE_WEBHOOK_SECRET_CKF", termsVersion: "2026-11-11", privacyVersion: "2026-11-11", signerName: "[CONFIRM: name]", signerTitle: "[CONFIRM: title]", isDefault: true, active: true },
-      { key: "company", legalName: "[CONFIRM: company legal name]", displayName: "CurioCrate", taxStatus: "for_profit", stripeKeyEnv: "STRIPE_SECRET_KEY_COMPANY", stripeWebhookEnv: "STRIPE_WEBHOOK_SECRET_COMPANY", isDefault: false, active: false },
+      { key: "company", legalName: "[CONFIRM: company legal name]", displayName: `${brand.shortName}`, taxStatus: "for_profit", stripeKeyEnv: "STRIPE_SECRET_KEY_COMPANY", stripeWebhookEnv: "STRIPE_WEBHOOK_SECRET_COMPANY", isDefault: false, active: false },
     ])
     .onConflictDoNothing();
   await db.insert(priceBooks).values([{ key: "list", name: "List price" }, { key: "pilot-2027", name: "ABC Unified pilot 2027" }, { key: "founding", name: "Founding School (pilot schools, year one)" }]).onConflictDoNothing();

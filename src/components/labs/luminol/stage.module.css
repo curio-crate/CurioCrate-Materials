@@ -29,6 +29,20 @@
     transform: translate3d(0.2%, 0.3%, 0) scale(1.03);
   }
 }
+/* Wall and bench: full frame (cover) until the camera knows the window's size, then placed in world pixels. */
+.backdrop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.bench {
+  transition: transform 1.25s cubic-bezier(0.65, 0, 0.3, 1);
+}
+
 .world {
   position: absolute;
   left: 0;
@@ -38,10 +52,7 @@
   will-change: transform;
 }
 .wall {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  transform: scale(1.06);
   transform-origin: 50% 40%;
   transition: transform 1.25s cubic-bezier(0.65, 0, 0.3, 1);
   animation: far 26s ease-in-out infinite alternate;
@@ -517,4 +528,10 @@
 .kitLink:focus-visible {
   outline: 3px solid var(--sx-accent);
   outline-offset: 2px;
+}
+/* On a phone the lab's top bar already has "See the kit", and this copy would sit on the light switch. */
+@media (max-width: 700px) {
+  .kitLink {
+    display: none;
+  }
 }

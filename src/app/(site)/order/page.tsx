@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { KitArt } from "@/components/kit/KitArt";
@@ -25,16 +26,16 @@ export default async function OrderIndex() {
         {rows.map(({ kit, offer, refill }) => (
           <li key={kit.slug} className={styles.card} data-cap={kit.accent}>
             <div className={styles.art}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {kit.slug === "luminol" ? <img src="/kits/luminol-flatlay.webp" alt="" /> : <KitArt kit={kit.slug} />}
+              { }
+              {kit.slug === "luminol" ? <Image src="/kits/luminol-flatlay.webp" alt="" width={1608} height={1120} sizes="(max-width: 600px) 40vw, 260px" priority /> : <KitArt kit={kit.slug} />}
             </div>
             <p className={styles.grade}>{kit.gradeBand}</p>
             <h2 className="h3">{kit.name}</h2>
             {offer ? (
               <>
                 <p className={styles.price}>
-                  {offer.pilot && offer.pilot.freeLeft > 0 ? `${offer.pilot.freeLeft} free left, then ` : ""}
                   {dollars(offer.unitCents)} per kit
+                  {offer.pilot ? ` · your school has ${offer.pilot.kitCount} (up to ${offer.pilot.kitCount + Math.max(0, offer.pilot.paidLeft)})` : ""}
                 </p>
                 <div className={styles.actions}>
                   <Link href={`/order/${kit.slug}`} className="btn btn-solid">

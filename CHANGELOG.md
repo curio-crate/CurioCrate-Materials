@@ -128,3 +128,20 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
   Studio → Products and prices, along with name, prices per price book and "for sale". Luminol is per student,
   as decided for the pilot; the order page, kit page, price calculator and catalog all read the setting.
   Migration 0021: `skus.serves`, `skus.serves_size`. Old "(one lab group)" product names fixed once on deploy.
+
+## 26 Nov 2026: meeting the brief's "done means" (§11)
+
+- **Pilot orders are paid only.** The 33 free kits are the school's allocation, shipped on their own; an order is for
+  the paid kits, up to 67. Teachers, the order pages and Studio → Pilot show the school's kit count (33, then 100).
+- **The answer is the teacher's to give.** New lesson "A.5 The unit's screen (answer key)", off by default and left
+  out of "switch on the kit for my classes". Until a teacher switches it on for a class, that class's students see
+  "Wait for your teacher" at the reveal, and "Check again" asks without losing their place. Beakers are 250 mL.
+- **Payments by seller.** Card subscriptions go through the current seller's own Stripe account, priced from the
+  price book; that seller's webhook handles them. Studio → Quotes can refund a paid order, always through the seller
+  who sold it (CKF orders through CKF, even after separation day).
+- **Brand in one place.** The product, short and Studio names come only from `src/config/brand.ts` (or `BRAND_*`
+  env vars); a test fails if the name is typed anywhere else.
+- **Speed budgets measured and met** (`scripts/audit/perf.mjs`, production build, throttled): home, kit page, demo,
+  teacher home and order page all under LCP 2.0 s, INP 200 ms, CLS 0.05 and 170 KB of JavaScript. Fixes: a 2 KB logo
+  instead of 259 KB (twice per page); the kit photo through `next/image`; the bench shows from the first paint; the
+  lab no longer preloads three unused fonts; the demo no longer downloads the full case, its forms, Curie or sound.

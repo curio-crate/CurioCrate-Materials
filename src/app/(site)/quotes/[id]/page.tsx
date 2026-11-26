@@ -24,7 +24,7 @@ export default async function QuotePage(props: PageProps<"/quotes/[id]">) {
     <div className="container">
       <div className={styles.card}>
         <p className="eyebrow">Quote {q.number}</p>
-        <h1 className="h2">{q.deliveredAt ? "Delivered" : q.shippedAt ? "Shipped" : q.status === "approved" ? "Approved. Packing your kits." : q.status === "po_received" ? "PO received" : "Your quote is ready"}</h1>
+        <h1 className="h2">{q.status === "refunded" ? "Refunded" : q.deliveredAt ? "Delivered" : q.shippedAt ? "Shipped" : q.status === "approved" ? "Approved. Packing your kits." : q.status === "po_received" ? "PO received" : "Your quote is ready"}</h1>
         <ol className={styles.track} aria-label="Order status">
           {STEPS.map((label, i) => (
             <li key={label} data-done={i <= at || undefined}>

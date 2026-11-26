@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { entities } from "@/db/schema";
 import { prettyDate } from "@/lib/legal";
+import { brand } from "@/config/brand";
 
 /** Every change to Terms or Privacy, newest first. Add a line here with each new version. */
 export const LEGAL_CHANGES: { date: string; doc: "terms" | "privacy" | "both"; what: string }[] = [
@@ -24,7 +25,7 @@ export async function LegalMeta({ doc, version }: { doc: "terms" | "privacy"; ve
         </p>
       )}
       <p style={{ margin: 0 }}>
-        <b>Operator:</b> {op ? `${op.legalName}${op.taxStatus === "nonprofit" ? ", a nonprofit" : ""}` : "Curiocrate"} · <b>Effective:</b> {prettyDate(version)}
+        <b>Operator:</b> {op ? `${op.legalName}${op.taxStatus === "nonprofit" ? ", a nonprofit" : ""}` : `${brand.shortName}`} · <b>Effective:</b> {prettyDate(version)}
       </p>
       <details>
         <summary>Change history</summary>

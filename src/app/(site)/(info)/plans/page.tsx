@@ -8,8 +8,9 @@ import { PLANS } from "@/lib/plans";
 import styles from "../info.module.css";
 import { PlanCta } from "./PlanCta";
 import { trialFor } from "@/lib/plan-sales";
+import { brand } from "@/config/brand";
 
-export const metadata: Metadata = { title: "Plans", description: "Free, kit owner and subscription access to Curiocrate Materials." };
+export const metadata: Metadata = { title: "Plans", description: `Free, kit owner and subscription access to ${brand.productName}.` };
 
 export default async function PlansPage(props: PageProps<"/plans">) {
   const sp = await props.searchParams;

@@ -4,7 +4,6 @@
  * See CLAUDE.md, "Online labs", for the rules these encode.
  */
 import type { ReactNode } from "react";
-import { fieldkitFonts } from "./fonts";
 import { Portrait, type PersonId } from "./portraits";
 import s from "./fieldkit.module.css";
 
@@ -12,7 +11,7 @@ export { s as fk };
 
 export function Kit({ children, label, className }: { children: ReactNode; label: string; className?: string }) {
   return (
-    <section className={`${s.kit} ${fieldkitFonts} ${className ?? ""}`} aria-label={label}>
+    <section className={`${s.kit} ${className ?? ""}`} aria-label={label}>
       {children}
     </section>
   );

@@ -10,7 +10,7 @@ import { addKitToMyClasses, addKitToSchool } from "@/lib/redeem";
 import { answerOperatorChange, operatorNoticeFor, runSeparation, studentCurieAllowed } from "@/lib/separation";
 import { approveQuote } from "@/lib/store";
 import { freshDb } from "./helpers/db";
-import { addColleague, makeTeacher } from "./helpers/factory";
+import { addColleague, content, makeTeacher } from "./helpers/factory";
 
 const admin = { adminId: null, email: "staff@curiocrate.test" };
 
@@ -78,8 +78,11 @@ describe("brief Phase 3", () => {
     const d = await db();
     const t = await makeTeacher();
     const c = await createClass(t.id, t.orgId!, "Period 2");
+    const answerKey = await content("luminol-unit-screen");
     expect(await addKitToMyClasses(t.id, "luminol")).toBe(1);
-    expect((await d.select().from(classAssignments).where(eq(classAssignments.classId, c.id))).length).toBeGreaterThan(3);
+    const on = await d.select().from(classAssignments).where(eq(classAssignments.classId, c.id));
+    expect(on.length).toBeGreaterThan(3);
+    expect(on.some((a) => a.contentId === answerKey.id)).toBe(false); // the answer key stays off
     const colleague = await addColleague(t.orgId!, { approve: true });
     expect(await addKitToSchool(colleague.id, "luminol")).toBe(false); // not an admin
     expect(await addKitToSchool(t.id, "luminol")).toBe(true);

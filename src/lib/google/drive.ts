@@ -9,6 +9,7 @@ import { canRead } from "../team/channels";
 import { driveCardDTO, emitMessage, type DriveCardDTO } from "../team/chat";
 import { notify } from "../team/notify";
 import type { TeamActor } from "../team/tasks";
+import { brand } from "@/config/brand";
 
 // Google Drive inside the workspace (Phase 2, docs/workspace/oauth-google.md). Each Studio account connects its own
 // Google account with the drive.file scope: the app sees only files the person picks in the Google Picker or uploads
@@ -86,7 +87,7 @@ export async function connectWithCode(adminId: string, code: string, verifier: s
   });
   const t = (await r.json().catch(() => ({}))) as TokenResponse;
   if (!r.ok || !t.access_token) return { ok: false as const, error: t.error_description ?? "Google didn't accept the sign-in. Try again." };
-  if (!t.refresh_token) return { ok: false as const, error: "Google didn't return offline access. Remove Curiocrate Studio from your Google account's third-party access and connect again." };
+  if (!t.refresh_token) return { ok: false as const, error: `Google didn't return offline access. Remove ${brand.studioName} from your Google account's third-party access and connect again.` };
   if (!(t.scope ?? "").includes("drive.file")) return { ok: false as const, error: "Drive access wasn't granted. Connect again and tick “See, edit, create and delete only the specific Google Drive files you use with this app”." };
   // The id_token came straight from Google's token endpoint over TLS, so its claims can be read without re-verifying.
   let sub = "";

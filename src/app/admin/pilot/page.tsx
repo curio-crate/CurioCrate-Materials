@@ -83,8 +83,8 @@ export default async function PilotPage(props: PageProps<"/admin/pilot">) {
               <thead>
                 <tr>
                   <th scope="col">School</th>
-                  <th scope="col">Free used</th>
-                  <th scope="col">Paid ordered</th>
+                  <th scope="col">Kits (free + ordered = total)</th>
+                  <th scope="col">Can still order</th>
                   <th scope="col">Invite link</th>
                 </tr>
               </thead>
@@ -93,11 +93,9 @@ export default async function PilotPage(props: PageProps<"/admin/pilot">) {
                   <tr key={org.id}>
                     <td>{org.name}</td>
                     <td>
-                      {ps.freeUsed} / {ps.freeUnits}
+                      {ps.freeUnits} + {ps.paidOrdered} = <b>{ps.freeUnits + ps.paidOrdered}</b>
                     </td>
-                    <td>
-                      {ps.paidOrdered} / {p.maxPaidPerSchool}
-                    </td>
+                    <td>{Math.max(0, p.maxPaidPerSchool - ps.paidOrdered)}</td>
                     <td>
                       <code>{`${process.env.APP_URL ?? "https://materials.curiocrate.org"}/pilot/${ps.inviteCode}`}</code>
                     </td>

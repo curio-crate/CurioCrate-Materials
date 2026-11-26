@@ -42,11 +42,11 @@ describe("pilot measurement (Phase 2)", () => {
     const refill = await createQuote(t.id, "luminol", 5, "po", "refill");
     expect(refill).toMatchObject({ freeUnits: 0, unitCents: 300, totalCents: 1500 });
     const kits = await createQuote(t.id, "luminol", 40, "po");
-    expect(kits).toMatchObject({ freeUnits: 33, totalCents: 7 * 450 });
+    expect(kits).toMatchObject({ freeUnits: 0, totalCents: 40 * 450 });
     await approveQuote(admin, kits.id);
     await approveQuote(admin, refill.id);
     const [school] = await d.select().from(programSchools).where(eq(programSchools.orgId, t.orgId!));
-    expect(school).toMatchObject({ freeUsed: 33, paidOrdered: 7 }); // the refill didn't touch the kit counts
+    expect(school).toMatchObject({ freeUnits: 33, paidOrdered: 40 }); // the refill didn't touch the kit counts
     const m = (await pilotMetrics(p.key))!;
     const row = m.rows.find((r) => r.orgId === t.orgId)!;
     expect(row).toMatchObject({ quotes: 1, refills: 1, converted: true });

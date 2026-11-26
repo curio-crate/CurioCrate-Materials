@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
@@ -19,8 +20,8 @@ export default async function PilotInvitePage(props: PageProps<"/pilot/[code]">)
   return (
     <div className="container">
       <div className={styles.card}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/kits/luminol-flatlay.webp" alt="" className={styles.photo} />
+        { }
+        <Image src="/kits/luminol-flatlay.webp" alt="" width={1608} height={1120} sizes="(max-width: 600px) 92vw, 490px" priority className={styles.photo} />
         <p className="eyebrow">{hit.program.name}</p>
         <h1 className="h2">Join {hit.org.name}</h1>
         <ul className={styles.facts} style={{ display: "grid", gap: 6, padding: 0, listStyle: "none" }}>

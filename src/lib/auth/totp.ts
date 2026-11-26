@@ -1,6 +1,7 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { env } from "../env";
+import { brand } from "@/config/brand";
 
 // Time-based one-time codes (RFC 6238, the 6-digit codes authenticator apps show), with no extra package.
 
@@ -61,7 +62,7 @@ export function verifyCode(secret: string, code: string, now = Date.now()) {
   return null;
 }
 
-export const otpauthUri = (secret: string, account: string) => `otpauth://totp/${encodeURIComponent(`CurioCrate Studio:${account}`)}?secret=${secret}&issuer=${encodeURIComponent("CurioCrate Studio")}&digits=6&period=30`;
+export const otpauthUri = (secret: string, account: string) => `otpauth://totp/${encodeURIComponent(`{brand.studioName}:${account}`)}?secret=${secret}&issuer=${encodeURIComponent(`${brand.studioName}`)}&digits=6&period=30`;
 
 const key = () => createHash("sha256").update(`admin-mfa|${env.sessionSecret()}`).digest();
 export function sealSecret(secret: string) {

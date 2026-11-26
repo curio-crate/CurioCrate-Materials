@@ -11,6 +11,7 @@
 }
 .photo {
   width: 100%;
+  height: auto;
   border-radius: 18px;
   background: radial-gradient(ellipse at 50% 0%, #134a52, #061214 80%);
   padding: 12px;

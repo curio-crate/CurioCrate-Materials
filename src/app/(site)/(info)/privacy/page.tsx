@@ -4,8 +4,9 @@ import { LegalMeta } from "@/components/legal/LegalMeta";
 import { PageHead } from "@/components/ui/PageHead";
 import { CONTACT_EMAIL, CONTRACT_END_DELETE_DAYS, CURIE_RETENTION_DAYS, LEGAL_NAME, MAILING_ADDRESS, prettyDate, PRIVACY_VERSION, SERVICE_PROVIDERS } from "@/lib/legal";
 import styles from "../info.module.css";
+import { brand } from "@/config/brand";
 
-export const metadata: Metadata = { title: "Privacy Policy", description: "How Curiocrate Materials collects, uses and protects student and teacher data." };
+export const metadata: Metadata = { title: "Privacy Policy", description: `How ${brand.productName} collects, uses and protects student and teacher data.` };
 
 // Every statement here must match what the code does. When you change what we store, how long we keep it or who
 // processes it, update this page and PRIVACY_VERSION (src/lib/legal.ts) in the same change.
@@ -30,7 +31,7 @@ const COOKIES = [
 export default async function PrivacyPage() {
   return (
     <div className="container">
-      <PageHead eyebrow="Privacy Policy" title="Built for kids, so it keeps very little." lead={`Effective ${prettyDate(PRIVACY_VERSION)}. CurioCrate Materials (materials.curiocrate.org) is run by ${LEGAL_NAME} for science teaching in grades 4–10. This policy explains what we collect, why, who we share it with, how long we keep it and how to have it deleted.`} />
+      <PageHead eyebrow="Privacy Policy" title="Built for kids, so it keeps very little." lead={`Effective ${prettyDate(PRIVACY_VERSION)}. ${brand.productName} (materials.curiocrate.org) is run by ${LEGAL_NAME} for science teaching in grades 4–10. This policy explains what we collect, why, who we share it with, how long we keep it and how to have it deleted.`} />
       <LegalMeta doc="privacy" version={PRIVACY_VERSION} />
       <ul className={styles.grid}>
         {COMMITMENTS.map((c) => (

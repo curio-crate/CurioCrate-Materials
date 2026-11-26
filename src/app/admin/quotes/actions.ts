@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/viewer";
-import { approveQuote, deliverQuote, packQuote, shipQuote } from "@/lib/store";
+import { approveQuote, deliverQuote, packQuote, refundQuote, shipQuote } from "@/lib/store";
 
 export async function approveQuoteAction(form: FormData) {
   const a = await requireAdmin("codes");
@@ -32,4 +32,10 @@ export async function deliverAction(form: FormData) {
   const a = await requireAdmin("codes");
   const q = await deliverQuote({ adminId: a.adminId, email: a.email }, String(form.get("id") ?? ""));
   redirect(q ? `/admin/quotes?ok=${encodeURIComponent(`${q.number} delivered.`)}` : `/admin/quotes?err=${encodeURIComponent("Couldn't mark it delivered.")}`);
+}
+
+export async function refundAction(form: FormData) {
+  const a = await requireAdmin("codes");
+  const r = await refundQuote({ adminId: a.adminId, email: a.email }, String(form.get("id") ?? ""), String(form.get("reason") ?? ""));
+  redirect(r.ok ? `/admin/quotes?ok=${encodeURIComponent("Refunded through the seller's Stripe account.")}` : `/admin/quotes?err=${encodeURIComponent(r.error)}`);
 }

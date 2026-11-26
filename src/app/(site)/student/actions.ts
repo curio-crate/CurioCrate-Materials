@@ -8,6 +8,7 @@ import { features } from "@/lib/features";
 import { AGE_GATE_COOKIE, ageCheck, createStudentAccount, currentLearner, deleteStudentAccount, LEARNER_COOKIE, learnerCookieOptions, resetStudentPassword, studentResetLink, studentSignIn } from "@/lib/students";
 import { sendEmail } from "@/lib/team/email";
 import { allow } from "@/lib/rate-limit";
+import { brand } from "@/config/brand";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const AGE_AUDIENCE = "student-age";
@@ -72,7 +73,7 @@ export async function forgotAction(form: FormData) {
     const h = await headers();
     const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? "materials.curiocrate.org"}`;
     const link = await studentResetLink(String(form.get("email") ?? ""), origin);
-    if (link) await sendEmail({ to: link.email, subject: "Reset your CurioCrate password", text: `Someone asked to reset the password for this CurioCrate student account.\n\nChoose a new password (the link works for one hour):\n${link.url}\n\nIf it wasn't you, ignore this email.` });
+    if (link) await sendEmail({ to: link.email, subject: `Reset your ${brand.shortName} password`, text: `Someone asked to reset the password for this ${brand.shortName} student account.\n\nChoose a new password (the link works for one hour):\n${link.url}\n\nIf it wasn't you, ignore this email.` });
   }
   redirect("/student/forgot?sent=1");
 }

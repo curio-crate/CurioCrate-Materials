@@ -16,9 +16,10 @@ tokens (no Tailwind), Drizzle on Neon Postgres (PGlite locally and in tests), Cl
 | Run locally | `npm run dev` (PGlite in `.data/`, no setup) |
 | Lint + types | `npm run check` |
 | Unit tests | `npm test` |
-| Play the Luminol case end to end | `node scripts/audit/case-run.mjs http://localhost:3000/demo <outDir> [1366] [--tap]` |
+| Play the Luminol case end to end | `node scripts/audit/case-run.mjs http://localhost:3000/demo <outDir> [1366] [--tap]` (full case: `/labs/luminol-limit … --teacher`) |
 | Teacher and student flow | `node scripts/audit/teacher-flow.mjs http://localhost:3000 <outDir>` |
 | Re-render the Luminol bench images | `npm run dev`, then `node scripts/labs/render-luminol.mjs http://localhost:3000` |
+| Performance budgets | `npm run build && npx next start -p 3006`, then `node scripts/audit/perf.mjs http://localhost:3006` |
 
 ## Rules that are not negotiable
 
@@ -68,6 +69,11 @@ Only the bench scene is always dark (it's a lab at night). Check both themes bef
 **People.** Shaded, full-colour illustrated portraits in one system (`fieldkit/portraits.tsx`).
 
 **Content comes from the printed manual.** Its steps, kit and characters. Don't invent chemistry.
+
+**Speed.** Budgets (PLAN.md §6, throttled mid-tier device): LCP < 2.0 s, INP < 200 ms, CLS < 0.05, first-load JS
+< 170 KB gzipped. `/demo` sits near the JS limit, so the full case lives behind `<lab>/full.ts` (tasks, pages, forms,
+Curie), which only the full lab (`LabRunner`) imports; the demo must not import it. The bench's wall and bench layers
+show full frame from the first paint, before the camera is measured. Measure with `scripts/audit/perf.mjs`.
 
 **Tests.** `<lab>/case.ts` is a pure state machine; `tests/<lab>-case.test.ts` plays the full case and the demo.
 `scripts/audit/case-run.mjs <url> <dir> 1366 --tap --theme=light|dark` plays it in Chrome. Run 1366 and 390, both themes.

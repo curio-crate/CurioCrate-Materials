@@ -11,6 +11,7 @@ import { learnerMayOpen } from "@/lib/guard";
 import { currentLearner } from "@/lib/students";
 import { deleteAccountAction } from "./actions";
 import styles from "./student.module.css";
+import { brand } from "@/config/brand";
 
 export const metadata: Metadata = { title: "My learning" };
 
@@ -25,7 +26,7 @@ export default async function StudentHome(props: PageProps<"/student">) {
 
   return (
     <div className="container">
-      <PageHead eyebrow={`Hi, ${me.nickname}`} size="h1" title="My learning" lead="Free lessons, labs and videos from every CurioCrate kit. Your teacher can unlock more in class." />
+      <PageHead eyebrow={`Hi, ${me.nickname}`} size="h1" title="My learning" lead={`Free lessons, labs and videos from every ${brand.shortName} kit. Your teacher can unlock more in class.`} />
       {sp.welcome && (
         <p className="alert alert-success" role="status" style={{ marginBottom: 24 }}>
           Your account is ready. Pick anything below to start.

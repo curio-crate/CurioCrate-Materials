@@ -8,6 +8,7 @@ import { dollars, priceOrder } from "./pricing";
 import { track } from "./events";
 import { sendEmail } from "./team/email";
 import { grantKitAccess } from "./entitlements";
+import { brand } from "@/config/brand";
 
 // The store (brief v2, Phase 1): quotes a school can raise a PO against, from the right seller, priced from a price
 // book, using up the school's free pilot allocation first. Money is integer cents everywhere.
@@ -46,12 +47,16 @@ export async function offerFor(orgId: string | null, kitSlug: string, now = new 
     entity,
     unitCents: price.unitCents,
     priceBookId: price.bookId,
-    // Refills use the pilot's prices but not its free kits or its kit cap.
+    // The pilot's free kits are an allocation staff ship on their own; orders are paid only (brief §4.2), capped at
+    // what's left of the school's paid limit. Refills use the pilot's prices but not the kit cap.
     pilot: pilot && {
       program: pilot.program,
       open: pilotOpen,
-      freeLeft: item === "kit" ? pilot.school.freeUnits - pilot.school.freeUsed : 0,
+      freeLeft: 0,
       paidLeft: item === "kit" ? pilot.program.maxPaidPerSchool - pilot.school.paidOrdered : Number.MAX_SAFE_INTEGER,
+      freeKits: pilot.school.freeUnits,
+      paidOrdered: pilot.school.paidOrdered,
+      kitCount: pilot.school.freeUnits + pilot.school.paidOrdered,
     },
   };
 }
@@ -236,7 +241,7 @@ export async function deliverQuote(admin: { adminId: string | null; email: strin
   if (!q) return null;
   await d.update(kitUnits).set({ status: "delivered" }).where(eq(kitUnits.quoteId, q.id));
   await d.insert(auditLog).values({ actorAdminId: admin.adminId, actorEmail: admin.email, action: "quote.deliver", targetType: "quote", targetId: q.id, orgId: q.orgId, details: {} });
-  await notify(q.id, `Your kits arrived (${q.number})`, `Your ${q.quantity} kits were delivered. Everything is ready in your CurioCrate home: create a class and switch on the first Luminol lesson.`);
+  await notify(q.id, `Your kits arrived (${q.number})`, `Your ${q.quantity} kits were delivered. Everything is ready in your ${brand.shortName} home: create a class and switch on the first Luminol lesson.`);
   return q;
 }
 
@@ -275,4 +280,47 @@ export async function activateKitUnit(teacherId: string, rawCode: string) {
   await d.update(kitUnits).set({ status: "active", orgId: unit.unit.orgId ?? t.orgId, activatedByTeacherId: t.id, activatedAt: new Date() }).where(eq(kitUnits.id, unit.unit.id));
   await grantKitAccess({ teacherId: t.id, email: t.email }, t.orgId, unit.kitId, `Kit box ${unit.unit.serial}`);
   return { ok: true as const, kitId: unit.kitId, serial: unit.unit.serial };
+}
+
+/** The seller for new non-pilot sales and new subscriptions (CKF until separation day, then the company). */
+export async function currentSeller() {
+  const d = await db();
+  const [e] = await d.select().from(entities).where(and(eq(entities.isDefault, true), eq(entities.active, true)));
+  return e ?? null;
+}
+
+export async function listPrice(skuKey: string) {
+  const d = await db();
+  const [row] = await d
+    .select({ cents: priceBookPrices.unitCents })
+    .from(priceBookPrices)
+    .innerJoin(priceBooks, eq(priceBookPrices.priceBookId, priceBooks.id))
+    .innerJoin(skus, eq(priceBookPrices.skuId, skus.id))
+    .where(and(eq(skus.key, skuKey), eq(priceBooks.key, "list")));
+  return row?.cents ?? null;
+}
+
+/**
+ * Refunds a paid order through the seller that sold it (its own Stripe account, even after separation day).
+ * Card orders refund the Checkout payment; invoiced orders refund the invoice's payment.
+ */
+export async function refundQuote(admin: { adminId: string | null; email: string }, quoteId: string, reason: string) {
+  const row = await getQuote(quoteId, "*");
+  if (!row || !row.q.paidAt || row.q.status === "refunded") return { ok: false as const, error: "Only paid orders can be refunded, once." };
+  const s = stripeFor(row.entity);
+  if (!s) return { ok: false as const, error: `${row.entity.displayName} has no Stripe account set up.` };
+  let paymentIntent: string | null = null;
+  if (row.q.stripeSessionId) {
+    const session = await s.checkout.sessions.retrieve(row.q.stripeSessionId);
+    paymentIntent = typeof session.payment_intent === "string" ? session.payment_intent : (session.payment_intent?.id ?? null);
+  } else if (row.q.invoiceId) {
+    const inv = (await s.invoices.retrieve(row.q.invoiceId, { expand: ["payments"] })) as unknown as { payment_intent?: string | { id: string }; payments?: { data?: { payment?: { payment_intent?: string } }[] } };
+    paymentIntent = typeof inv.payment_intent === "string" ? inv.payment_intent : (inv.payment_intent?.id ?? inv.payments?.data?.[0]?.payment?.payment_intent ?? null);
+  }
+  if (!paymentIntent) return { ok: false as const, error: "Couldn't find the payment for this order in Stripe." };
+  const refund = await s.refunds.create({ payment_intent: paymentIntent, reason: "requested_by_customer", metadata: { quote: row.q.number } });
+  const d = await db();
+  await d.update(quotes).set({ status: "refunded" }).where(eq(quotes.id, row.q.id));
+  await d.insert(auditLog).values({ actorAdminId: admin.adminId, actorEmail: admin.email, action: "quote.refund", targetType: "quote", targetId: row.q.id, orgId: row.q.orgId, details: { refund: refund.id, reason: reason.slice(0, 200), entity: row.entity.key } });
+  return { ok: true as const, refundId: refund.id };
 }

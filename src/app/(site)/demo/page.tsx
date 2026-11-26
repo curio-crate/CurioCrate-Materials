@@ -5,8 +5,9 @@ import { Icon } from "@/components/ui/Icon";
 import { PageHead } from "@/components/ui/PageHead";
 import { DemoLab } from "./DemoLab";
 import styles from "./demo.module.css";
+import { brand } from "@/config/brand";
 
-export const metadata: Metadata = { title: "Demo lab", description: "Try a CurioCrate online lab. A demo: no account needed, nothing saved." };
+export const metadata: Metadata = { title: "Demo lab", description: `Try a ${brand.shortName} online lab. A demo: no account needed, nothing saved.` };
 
 // The site's one demo. Open to everyone, no sign-in. It is marked as a demo at the top, in the page title and in the
 // browser tab, so it can't be mistaken for a class's real results.

@@ -16,7 +16,9 @@ export const brand = {
   /** The product, as people see it. */
   productName: env("BRAND_PRODUCT_NAME") ?? "CurioCrate Materials",
   shortName: env("BRAND_SHORT_NAME") ?? "CurioCrate",
-  logo: { mark: "/brand/cclogosmall.png", full: "/brand/cclogofull5.png" },
+  /** The staff site's name. */
+  studioName: env("BRAND_STUDIO_NAME") ?? "CurioCrate Studio",
+  logo: { mark: "/brand/cc-mark-112.png", touch: "/brand/cc-mark-180.png", full: "/brand/cclogofull5.png" },
   domains: {
     app: env("APP_URL") ?? "https://materials.curiocrate.org",
     studio: env("STUDIO_URL") ?? "https://studio.curiocrate.org",

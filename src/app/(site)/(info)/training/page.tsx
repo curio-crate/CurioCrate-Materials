@@ -5,8 +5,9 @@ import { PageHead } from "@/components/ui/PageHead";
 import { contentHref, listAllContent, listKits } from "@/lib/content";
 import { viewerAccess } from "@/lib/viewer-grants";
 import styles from "../info.module.css";
+import { brand } from "@/config/brand";
 
-export const metadata: Metadata = { title: "Teacher training", description: "Short professional-learning courses for every Curiocrate kit." };
+export const metadata: Metadata = { title: "Teacher training", description: `Short professional-learning courses for every ${brand.shortName} kit.` };
 
 export default async function TrainingPage() {
   const [all, kits, access] = await Promise.all([listAllContent(), listKits(), viewerAccess()]);
