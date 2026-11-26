@@ -92,3 +92,7 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
   unconfirmed fields are flagged.
 - Tests for trials, plan quotes and Founding pricing, separation (dry run, refusal, run, notice), the DPA gate and
   redeem step 2.
+
+- Public kit page (`/kits/luminol` for visitors): the opened kit, price per kit, in the box, what the school
+  provides, standards, safety, refills, and a price calculator (students, group size, runs). Signed-in teachers
+  still see the kit's lessons there.

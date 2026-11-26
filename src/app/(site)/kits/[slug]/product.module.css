@@ -1,0 +1,124 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--sx-10);
+  align-items: center;
+  padding-block: var(--sx-14) var(--sx-10);
+}
+@media (max-width: 860px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+}
+.art {
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  border-radius: 28px;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 58%, rgba(170, 255, 250, 0.2), transparent 70%),
+    radial-gradient(ellipse at 50% 0%, #134a52 0%, #0a2328 60%, #061214 100%);
+}
+.art img {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.45));
+}
+.copy {
+  display: grid;
+  gap: 12px;
+}
+.lead {
+  margin: 0;
+  font-size: 18px;
+}
+.price {
+  margin: 0;
+  color: var(--sx-muted);
+}
+.price b {
+  font-family: var(--font-label);
+  font-size: 30px;
+  color: var(--sx-heading);
+}
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+@media (max-width: 860px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+.grid :global(.card) {
+  padding: 20px;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+.grid h2 {
+  margin: 6px 0 0;
+}
+.grid p {
+  margin: 0;
+}
+.ticks {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.calcWrap {
+  display: grid;
+  gap: 12px;
+  padding-block: var(--sx-14);
+}
+.calc {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 160px)) 1fr;
+  gap: 14px;
+  align-items: end;
+  padding: 20px;
+  border-radius: var(--sx-r-lg);
+  border: 1px solid var(--sx-border);
+  background: var(--sx-surface);
+}
+@media (max-width: 760px) {
+  .calc {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.calc label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--sx-heading);
+}
+.calcOut {
+  margin: 0;
+  font-size: 17px;
+  color: var(--sx-text);
+}
+.calcOut b {
+  color: var(--sx-heading);
+}
+.calcOut span {
+  color: var(--sx-muted);
+  font-size: 14px;
+}
+.ticks li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.ticks li svg {
+  flex-shrink: 0;
+  color: var(--sx-success);
+}

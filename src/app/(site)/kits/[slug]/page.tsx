@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { KitProduct } from "./KitProduct";
 import { notFound, redirect } from "next/navigation";
 import { ContentList, ContentRow } from "@/components/content/ContentBits";
 import { KitArt } from "@/components/kit/KitArt";
@@ -32,7 +33,11 @@ export default async function KitPage(props: PageProps<"/kits/[slug]">) {
   if (!found) notFound();
   const { kit } = found;
   // Kit pages are part of the teacher's workspace (reached from the dashboard). Students get their own pages.
-  if (!(await getViewer()) && !(await getCompanyAdmin())) redirect((await currentLearner()) ? "/student" : `/signin?next=${encodeURIComponent(`/kits/${slug}`)}`);
+  // Visitors see the public product page; students go to their own pages; teachers and staff see the kit's lessons.
+  if (!(await getViewer()) && !(await getCompanyAdmin())) {
+    if (await currentLearner()) redirect("/student");
+    return <KitProduct slug={slug} />;
+  }
   const [allItems, access] = await Promise.all([kitContent(kit.id), viewerAccess()]);
   const items = allItems.filter(isShipped);
   const top = items.filter((c) => !c.parentId);
