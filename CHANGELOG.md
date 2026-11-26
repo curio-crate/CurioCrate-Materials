@@ -120,3 +120,4 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
   `- name: Accessibility` / `run: npx playwright install chrome && npx playwright test e2e/a11y-public.spec.ts`. Fixed what it found:
   catalog card names that didn't match their text, 10px carousel dots (now 24px targets), dimmed side-slide text
   (now only the picture dims), and white-on-light-blue buttons in dark mode (lab and landing).
+- Studio: a black-and-white packing slip per approved order (items, safety sheets, box serials, packed-by line).

@@ -86,6 +86,11 @@ export default async function QuotesPage(props: PageProps<"/admin/quotes">) {
                   ) : null}
                 </td>
                 <td>
+                  {q.status === "approved" && (
+                    <a href={`/admin/quotes/${q.id}/slip`} className="text-link" style={{ display: "block", marginBottom: 6 }}>
+                      Packing slip
+                    </a>
+                  )}
                   {q.status === "approved" && !q.packedAt && (
                     <form action={packAction} style={{ display: "grid", gap: 6 }}>
                       <input type="hidden" name="id" value={q.id} />

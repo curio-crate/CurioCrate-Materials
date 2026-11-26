@@ -26,6 +26,12 @@ tokens (no Tailwind), Drizzle on Neon Postgres (PGlite locally and in tests), Cl
   features (class codes, student accounts, progress, student Curie chats). New features get new tables. See DECISIONS D9.
 - **Before any migration:** a full production backup, and the founders see and approve the SQL. Migrations run on
   every deploy (`vercel.json`), and preview builds share the production database.
+- Every deploy with a pending migration takes a full backup first (`scripts/db-backup.mts`, to `backups/db/` in
+  the file bucket); if it can't, nothing migrates. Restore with `scripts/db-restore.mts` into a fresh database.
+  The production driver (postgres-js via drizzle) can't send JS arrays, objects or Dates in raw `sql` templates:
+  use column helpers (`gte(...)`) or send text with a cast (`${JSON.stringify(x)}::jsonb`).
+- Selling: sellers are `entities` (CKF now, the company after separation day); every quote keeps its seller.
+  Prices come only from price books. See `src/lib/store.ts`, `pilot.ts`, `plan-sales.ts`, `separation.ts`.
 - Curiocrate is **not** a 501(c)(3). Never say it is.
 - Work on a branch. Don't force-push. Don't commit secrets (`vercel link` writes `.env.local`; delete it).
 - Merging to `main` does not deploy (Vercel Hobby blocks this private repo). Deploys are made by hand from a
