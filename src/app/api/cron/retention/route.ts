@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { purgeOldChats } from "@/lib/curie";
+import { emailDueCheckins } from "@/lib/pilot-metrics";
 import { env } from "@/lib/env";
 import { json } from "@/lib/http";
 import { expireSubscriptions } from "@/lib/subscriptions";
@@ -13,5 +14,5 @@ import { purgeExpiredTrash } from "@/lib/team/trash";
 export async function GET(req: NextRequest) {
   const secret = env.cronSecret();
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return json({ error: "unauthorized" }, 401);
-  return json({ chatsDeleted: await purgeOldChats(), subscriptionsEnded: await expireSubscriptions(), trashPurged: await purgeExpiredTrash(), overdueTasks: await notifyOverdueTasks(), eventsPruned: await pruneEvents(), delivered: await deliverDue() });
+  return json({ chatsDeleted: await purgeOldChats(), subscriptionsEnded: await expireSubscriptions(), trashPurged: await purgeExpiredTrash(), overdueTasks: await notifyOverdueTasks(), eventsPruned: await pruneEvents(), delivered: await deliverDue(), pilotCheckinsEmailed: await emailDueCheckins() });
 }

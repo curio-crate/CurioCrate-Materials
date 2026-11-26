@@ -4,6 +4,7 @@ import { and, asc, eq, isNull, notInArray } from "drizzle-orm";
 import { db } from "@/db";
 import { auditLog, entitlements, organizations, programSchools, programs, skus, teachers } from "@/db/schema";
 import { acceptTeacherTerms } from "./teachers";
+import { track } from "./events";
 
 /** Random, unguessable, easy to read aloud: no 0/O/1/I. */
 export function inviteCode() {
@@ -36,6 +37,7 @@ export async function addSchoolToProgram(admin: { adminId: string; email: string
   if (sku?.kitId) grants.push({ orgId, teacherId: null, kind: "kit" as const, kitId: sku.kitId, source: "program", sourceRef: `program:${p.id}:${orgId}:kit`, endsAt: null });
   if (p.planGrant) grants.push({ orgId, teacherId: null, kind: "subscription" as const, plan: p.planGrant, source: "program", sourceRef: `program:${p.id}:${orgId}:plan`, endsAt: p.planUntil ?? p.endsAt });
   if (grants.length) await d.insert(entitlements).values(grants).onConflictDoNothing();
+  await track("school_license_added", { orgId }, { source: "program", program: p.key });
   await d.insert(auditLog).values({ actorAdminId: admin.adminId, actorEmail: admin.email, action: "program.add_school", targetType: "program", targetId: programId, orgId, details: { program: p.key } });
   return row;
 }
@@ -85,6 +87,7 @@ export async function joinViaInvite(teacherId: string, code: string) {
   if (t.orgId && t.orgId !== hit.org.id) return { ok: false as const, error: "Your account already belongs to another school. Ask us to move it." };
   if (!t.orgId) await d.update(teachers).set({ orgId: hit.org.id, membership: "active" }).where(and(eq(teachers.id, teacherId), isNull(teachers.orgId)));
   await acceptTeacherTerms(teacherId);
+  await track("pilot_invite_accepted", { teacherId, orgId: hit.org.id }, { program: hit.program.key });
   await d.insert(auditLog).values({ actorTeacherId: teacherId, actorEmail: t.email, action: "pilot_invite_accepted", targetType: "program", targetId: hit.program.id, orgId: hit.org.id, details: { code: hit.school.inviteCode } });
   return { ok: true as const, org: hit.org, program: hit.program };
 }

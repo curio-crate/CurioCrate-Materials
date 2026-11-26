@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireSchool } from "@/lib/auth/viewer";
 import { features } from "@/lib/features";
 import { ClassLimitError, createClass, deleteClass, newClassCode, ownedClass, removeStudent, setAssigned, updateClass } from "@/lib/classes";
+import { track } from "@/lib/events";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 /** Back to the class page, on the tab the form was on, with the result of the action. */
@@ -17,6 +18,7 @@ export async function createClassAction(form: FormData) {
   let id: string;
   try {
     id = (await createClass(v.teacher.id, v.org.id, name)).id;
+    await track("class_created", { teacherId: v.teacher.id, orgId: v.org.id });
   } catch (e) {
     if (e instanceof ClassLimitError) redirect(`/classes?err=${encodeURIComponent(e.message)}`);
     throw e;
@@ -35,6 +37,7 @@ async function mine(form: FormData) {
 export async function assignAction(form: FormData) {
   const c = await mine(form);
   await setAssigned(c.id, s(form, "contentId"), s(form, "on") === "1");
+  if (s(form, "on") === "1") await track("lesson_enabled", { teacherId: c.teacherId, orgId: null }, { contentId: s(form, "contentId") });
   revalidatePath(`/classes/${c.id}`);
 }
 

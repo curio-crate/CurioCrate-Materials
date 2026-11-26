@@ -4,6 +4,7 @@ import { currentStudent, saveLabRun } from "@/lib/classes";
 import { json, sameOrigin } from "@/lib/http";
 import { labBySlug } from "@/lib/labs";
 import { currentLearner } from "@/lib/students";
+import { track } from "@/lib/events";
 
 // Saves lab results. Values are numbers/short strings only; free text is never accepted from students.
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/labs/[slug]/runs">) {
@@ -17,7 +18,11 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/labs/[slug]
     else if (Array.isArray(v)) data[k.slice(0, 24)] = v.filter((x) => typeof x === "number").slice(0, 12) as number[];
   }
   const st = await currentStudent();
-  if (st) return json(await saveLabRun(slug, data, { classId: st.c.id, studentSessionId: st.s.id }));
+  if (st) {
+    const run = await saveLabRun(slug, data, { classId: st.c.id, studentSessionId: st.s.id });
+    await track("lab_completed", { teacherId: st.c.teacherId, orgId: st.c.orgId ?? null }, { lab: slug }); // counts only, no student id
+    return json(run);
+  }
   const v = await getViewer();
   if (v) return json(await saveLabRun(slug, data, { teacherId: v.teacher.id }));
   // Free student accounts can run labs, but their results aren't stored (no class to report to).

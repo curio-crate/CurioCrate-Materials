@@ -15,6 +15,8 @@ import { PLANS } from "@/lib/plans";
 import { manageableSubscriptions } from "@/lib/subscriptions";
 import { dollars, quotesForOrg } from "@/lib/store";
 import { pilotForOrg } from "@/lib/pilot";
+import { checkinDue } from "@/lib/pilot-metrics";
+import { checkinAction } from "./checkin-actions";
 import {
   contentHref,
   isShipped,
@@ -50,7 +52,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     db(),
   ]);
   const ids = myClasses.map((r) => r.c.id);
-  const [subs, myQuotes, pilot] = await Promise.all([manageableSubscriptions(v), quotesForOrg(v.org.id), pilotForOrg(v.org.id)]);
+  const [subs, myQuotes, pilot, due] = await Promise.all([manageableSubscriptions(v), quotesForOrg(v.org.id), pilotForOrg(v.org.id), checkinDue(v.teacher.id)]);
   const [[{ n: colleagues }], counts, finished, kitItems] = await Promise.all([
     d.select({ n: count() }).from(teachers).where(eq(teachers.orgId, v.org.id)),
     assignedCounts(ids),
@@ -173,6 +175,38 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             </Link>
           )}
         </section>
+      )}
+      {due && (
+        <form action={checkinAction} id="checkin" className={styles.checkin} aria-label="Pilot check-in">
+          <p className="eyebrow">Pilot check-in · 4 quick questions</p>
+          <h2 className="h3">Your class ran the Luminol lab. How did it go?</h2>
+          <fieldset>
+            <legend>1. Did you run it?</legend>
+            <label>
+              <input type="radio" name="ran" value="yes" defaultChecked /> Yes
+            </label>
+            <label>
+              <input type="radio" name="ran" value="no" /> Not yet
+            </label>
+          </fieldset>
+          <label>
+            2. Setup took (minutes) <input name="minutes" type="number" min={0} max={600} className="input" style={{ maxWidth: 100 }} />
+          </label>
+          <label>
+            3. Anything broken or missing? <input name="broke" className="input" maxLength={1000} />
+          </label>
+          <fieldset>
+            <legend>4. Would you buy refills or more kits?</legend>
+            {["yes", "maybe", "no"].map((x) => (
+              <label key={x}>
+                <input type="radio" name="buy" value={x} required /> {x[0].toUpperCase() + x.slice(1)}
+              </label>
+            ))}
+          </fieldset>
+          <button type="submit" className="btn btn-solid">
+            Send
+          </button>
+        </form>
       )}
       <AccessStrip
         planName={access.grants.subscription ? (PLANS.find((p) => p.id === subs[0]?.plan)?.name ?? "Paid") + " plan" : "Free plan"}
@@ -376,6 +410,9 @@ function AccessStrip({ planName, planEnds, kits, school, quotes }: { planName: s
         <span className={styles.accessActions}>
           <Link href="/order/luminol" className="btn btn-sm btn-solid">
             Order kits for {school}
+          </Link>
+          <Link href="/order/luminol?item=refill" className="btn btn-sm">
+            Refills
           </Link>
           <Link href="/redeem" className="btn btn-sm">
             Activate a kit

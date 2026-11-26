@@ -1327,3 +1327,26 @@ export const kitUnits = pgTable("kit_units", {
   activatedAt: timestamp("activated_at", { withTimezone: true }),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("kit_units_serial_idx").on(t.serial), uniqueIndex("kit_units_code_idx").on(t.codeHash), index("kit_units_quote_idx").on(t.quoteId)]);
+
+/** A pilot teacher's 4-question check-in after running the lab (brief §4.4). Teacher-level; no student data. */
+export const pilotCheckins = pgTable("pilot_checkins", {
+  id: id(),
+  teacherId: uuid("teacher_id").notNull().references(() => teachers.id, { onDelete: "cascade" }),
+  orgId: uuid("org_id").references(() => organizations.id, { onDelete: "set null" }),
+  programId: uuid("program_id").references(() => programs.id, { onDelete: "set null" }),
+  ran: boolean("ran").notNull(),
+  setupMinutes: integer("setup_minutes"),
+  broke: text("broke").notNull().default(""),
+  wouldBuy: text("would_buy").notNull(), // yes | maybe | no
+  createdAt: createdAt(),
+}, (t) => [index("pilot_checkins_org_idx").on(t.orgId)]);
+
+/** Server-side analytics events (brief §9): teacher and school ids only, never student content. */
+export const events = pgTable("events", {
+  id: id(),
+  name: text("name").notNull(),
+  teacherId: uuid("teacher_id").references(() => teachers.id, { onDelete: "set null" }),
+  orgId: uuid("org_id").references(() => organizations.id, { onDelete: "set null" }),
+  props: jsonb("props").notNull().default({}),
+  createdAt: createdAt(),
+}, (t) => [index("events_name_idx").on(t.name, t.createdAt), index("events_org_idx").on(t.orgId)]);

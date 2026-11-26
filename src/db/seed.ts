@@ -87,7 +87,9 @@ export async function ensureStoreSeeded(db: DB) {
   await db.insert(priceBooks).values([{ key: "list", name: "List price" }, { key: "pilot-2027", name: "ABC Unified pilot 2027" }]).onConflictDoNothing();
   const [lum] = await db.select({ id: kits.id }).from(kits).where(eq(kits.slug, "luminol"));
   await db.insert(skus).values({ key: "LMN-KIT", kind: "kit", kitId: lum?.id ?? null, name: "Luminol Forensics Kit (one lab group)", unit: "kit", hazardNotes: "3% hydrogen peroxide, sodium carbonate, luminol, copper sulfate. Goggles and gloves." }).onConflictDoNothing();
+  await db.insert(skus).values({ key: "LMN-REFILL", kind: "refill", kitId: lum?.id ?? null, name: "Luminol refill (one lab group, one run)", unit: "refill", hazardNotes: "3% hydrogen peroxide, sodium carbonate, luminol, copper sulfate. Goggles and gloves." }).onConflictDoNothing();
   const [sku] = await db.select().from(skus).where(eq(skus.key, "LMN-KIT"));
+  const [refill] = await db.select().from(skus).where(eq(skus.key, "LMN-REFILL"));
   const books = await db.select().from(priceBooks);
   const book = (k: string) => books.find((b) => b.key === k)!;
   await db
@@ -95,6 +97,8 @@ export async function ensureStoreSeeded(db: DB) {
     .values([
       { priceBookId: book("pilot-2027").id, skuId: sku.id, unitCents: 450 },
       { priceBookId: book("list").id, skuId: sku.id, unitCents: 450 }, // [CONFIRM: list price]
+      { priceBookId: book("pilot-2027").id, skuId: refill.id, unitCents: 300 }, // [CONFIRM: refill price]
+      { priceBookId: book("list").id, skuId: refill.id, unitCents: 300 }, // [CONFIRM: refill price]
     ])
     .onConflictDoNothing();
   const [ckf] = await db.select().from(entities).where(eq(entities.key, "ckf"));

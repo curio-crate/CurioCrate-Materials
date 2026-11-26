@@ -13,10 +13,11 @@ export default async function OrderPage(props: PageProps<"/order/[slug]">) {
   const [{ slug }, sp] = await Promise.all([props.params, props.searchParams]);
   const v = await requireTeacher(`/order/${slug}`);
   if (!v.org) redirect(`/onboarding?next=${encodeURIComponent(`/order/${slug}`)}`);
-  const offer = await offerFor(v.org.id, slug);
+  const item = sp.item === "refill" ? "refill" : "kit";
+  const offer = await offerFor(v.org.id, slug, new Date(), item);
   if (!offer) notFound();
   const pilot = offer.pilot;
-  const left = pilot ? Math.max(0, pilot.freeLeft) + Math.max(0, pilot.paidLeft) : null;
+  const left = pilot && item === "kit" ? Math.max(0, pilot.freeLeft) + Math.max(0, pilot.paidLeft) : null;
   const qty = Math.max(1, Math.min(left ?? 5000, Math.floor(Number(sp.qty) || (left ?? 10))));
   const p = priceOrder({ quantity: qty, unitCents: offer.unitCents, freeLeft: pilot?.freeLeft ?? 0, paidCapLeft: pilot?.paidLeft ?? null });
   const closed = pilot && !pilot.open;
@@ -24,11 +25,19 @@ export default async function OrderPage(props: PageProps<"/order/[slug]">) {
     <div className="container">
       <form action={createQuoteAction} className={styles.card}>
         <input type="hidden" name="slug" value={slug} />
+        <input type="hidden" name="item" value={item} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {slug === "luminol" && <img src="/kits/luminol-flatlay.webp" alt="" className={styles.photo} />}
         <p className="eyebrow">Order for {v.org.name}</p>
-        <h1 className="h2">{offer.kit.name}</h1>
-        {pilot && (
+        <h1 className="h2">{item === "refill" ? `${offer.kit.shortName} refills` : offer.kit.name}</h1>
+        <p className={styles.small}>
+          {item === "refill" ? (
+            <Link href={`/order/${slug}`}>Order kits instead</Link>
+          ) : (
+            <Link href={`/order/${slug}?item=refill`}>Order refills instead</Link>
+          )}
+        </p>
+        {pilot && item === "kit" && (
           <div className={styles.pilot}>
             <b>{pilot.program.name}</b>
             <span>
@@ -44,9 +53,9 @@ export default async function OrderPage(props: PageProps<"/order/[slug]">) {
         ) : (
           <>
             <label className={styles.field}>
-              <span>How many kits?</span>
+              <span>{item === "refill" ? "How many lab groups?" : "How many kits?"}</span>
               <input name="qty" type="number" min={1} max={left ?? 5000} defaultValue={qty} required className="input" />
-              <small>One kit = one lab group.{left !== null ? ` Up to ${left} for your school.` : ""}</small>
+              <small>{item === "refill" ? "One refill = one lab group, one run." : `One kit = one lab group.${left !== null ? ` Up to ${left} for your school.` : ""}`}</small>
             </label>
             <fieldset className={styles.pay}>
               <legend>Pay by</legend>

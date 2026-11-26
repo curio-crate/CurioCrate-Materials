@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { auditLog, entities, kitUnits, kits, organizations, priceBookPrices, priceBooks, programSchools, programs, quotes, skus, teachers } from "@/db/schema";
 import { stripeFor } from "./entity-stripe";
+import { track } from "./events";
 import { sendEmail } from "./team/email";
 import { grantKitAccess } from "./entitlements";
 
@@ -32,9 +33,9 @@ export function priceOrder(input: { quantity: number; unitCents: number; freeLef
 export const dollars = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** What a school can order for a kit right now: the seller, the price, its pilot allocation if it's in one. */
-export async function offerFor(orgId: string | null, kitSlug: string, now = new Date()) {
+export async function offerFor(orgId: string | null, kitSlug: string, now = new Date(), item: "kit" | "refill" = "kit") {
   const d = await db();
-  const [sku] = await d.select({ sku: skus, kit: kits }).from(skus).innerJoin(kits, eq(skus.kitId, kits.id)).where(and(eq(kits.slug, kitSlug), eq(skus.kind, "kit"), eq(skus.active, true)));
+  const [sku] = await d.select({ sku: skus, kit: kits }).from(skus).innerJoin(kits, eq(skus.kitId, kits.id)).where(and(eq(kits.slug, kitSlug), eq(skus.kind, item), eq(skus.active, true)));
   if (!sku) return null;
   const pilot = orgId
     ? (
@@ -42,7 +43,7 @@ export async function offerFor(orgId: string | null, kitSlug: string, now = new 
           .select({ program: programs, school: programSchools })
           .from(programSchools)
           .innerJoin(programs, eq(programSchools.programId, programs.id))
-          .where(and(eq(programSchools.orgId, orgId), eq(programs.skuId, sku.sku.id)))
+          .where(and(eq(programSchools.orgId, orgId), eq(programs.skuId, item === "kit" ? sku.sku.id : (await d.select({ id: skus.id }).from(skus).where(and(eq(skus.kitId, sku.kit.id), eq(skus.kind, "kit"))))[0]?.id ?? sku.sku.id)))
       )[0] ?? null
     : null;
   const pilotOpen = !!pilot && now >= pilot.program.orderOpensAt && now <= pilot.program.orderClosesAt;
@@ -60,11 +61,12 @@ export async function offerFor(orgId: string | null, kitSlug: string, now = new 
     entity,
     unitCents: price.unitCents,
     priceBookId: price.bookId,
+    // Refills use the pilot's prices but not its free kits or its kit cap.
     pilot: pilot && {
       program: pilot.program,
       open: pilotOpen,
-      freeLeft: pilot.school.freeUnits - pilot.school.freeUsed,
-      paidLeft: pilot.program.maxPaidPerSchool - pilot.school.paidOrdered,
+      freeLeft: item === "kit" ? pilot.school.freeUnits - pilot.school.freeUsed : 0,
+      paidLeft: item === "kit" ? pilot.program.maxPaidPerSchool - pilot.school.paidOrdered : Number.MAX_SAFE_INTEGER,
     },
   };
 }
@@ -75,12 +77,12 @@ async function nextQuoteNumber(year: number) {
   return `Q-${year}-${String(n + 1).padStart(4, "0")}`;
 }
 
-export async function createQuote(teacherId: string, kitSlug: string, quantity: number, payment: "po" | "card") {
+export async function createQuote(teacherId: string, kitSlug: string, quantity: number, payment: "po" | "card", item: "kit" | "refill" = "kit") {
   const d = await db();
   const [t] = await d.select().from(teachers).where(eq(teachers.id, teacherId));
   if (!t?.orgId) throw new Error("Choose your school first.");
-  const offer = await offerFor(t.orgId, kitSlug);
-  if (!offer) throw new Error("This kit can't be ordered yet.");
+  const offer = await offerFor(t.orgId, kitSlug, new Date(), item);
+  if (!offer) throw new Error("This can't be ordered yet.");
   if (offer.pilot && !offer.pilot.open) throw new Error("Pilot ordering is closed right now.");
   const p = priceOrder({ quantity, unitCents: offer.unitCents, freeLeft: offer.pilot ? offer.pilot.freeLeft : 0, paidCapLeft: offer.pilot ? offer.pilot.paidLeft : null, shippingCents: SHIPPING_CENTS });
   if (p.quantity < 1) throw new Error("Nothing left to order for your school in this pilot.");
@@ -106,6 +108,7 @@ export async function createQuote(teacherId: string, kitSlug: string, quantity: 
     })
     .returning();
   await d.insert(auditLog).values({ actorTeacherId: teacherId, actorEmail: t.email, action: "quote.create", targetType: "quote", targetId: q.id, orgId: t.orgId, details: { number: q.number, quantity: q.quantity, totalCents: q.totalCents } });
+  await track(item === "refill" ? "refill_ordered" : "quote_created", { teacherId, orgId: t.orgId }, { quantity: q.quantity, totalCents: q.totalCents });
   return q;
 }
 
@@ -136,6 +139,7 @@ export async function attachPo(quoteId: string, orgId: string, poNumber: string,
     .set({ poNumber: poNumber.trim().slice(0, 60), poFileKey: fileKey, status: "po_received" })
     .where(and(eq(quotes.id, quoteId), eq(quotes.orgId, orgId), sql`${quotes.status} in ('sent', 'po_received')`))
     .returning();
+  if (q) await track("po_uploaded", { teacherId: q.teacherId, orgId }, { quote: q.number });
   return q ?? null;
 }
 
@@ -148,7 +152,8 @@ export async function approveQuote(admin: { adminId: string | null; email: strin
   return d.transaction(async (tx) => {
     const [q] = await tx.update(quotes).set({ status: "approved", approvedAt: new Date(), approvedByAdminId: admin.adminId }).where(and(eq(quotes.id, quoteId), sql`${quotes.status} in ('sent', 'po_received')`)).returning();
     if (!q) return null;
-    if (q.programId && q.orgId)
+    const [qsku] = await tx.select().from(skus).where(eq(skus.id, q.skuId));
+    if (q.programId && q.orgId && qsku?.kind === "kit")
       await tx
         .update(programSchools)
         .set({ freeUsed: sql`${programSchools.freeUsed} + ${q.freeUnits}`, paidOrdered: sql`${programSchools.paidOrdered} + ${q.quantity - q.freeUnits}` })
@@ -158,7 +163,7 @@ export async function approveQuote(admin: { adminId: string | null; email: strin
   }).then(async (q) => {
     if (q?.orgId) {
       const [sku] = await d.select().from(skus).where(eq(skus.id, q.skuId));
-      if (sku?.kitId) await grantKitAccess({ teacherId: null, email: admin.email }, q.orgId, sku.kitId, `Quote ${q.number} approved`);
+      if (sku?.kitId && sku.kind === "kit") await grantKitAccess({ teacherId: null, email: admin.email }, q.orgId, sku.kitId, `Quote ${q.number} approved`);
     }
     if (q && opts.invoice !== false && !q.paidAt) await sendInvoice(q.id).catch((e) => console.error("invoice failed", q.number, e));
     return q;
@@ -190,6 +195,7 @@ export async function markQuotePaid(quoteId: string, sessionId: string) {
   const d = await db();
   const [q] = await d.update(quotes).set({ paidAt: new Date() }).where(and(eq(quotes.id, quoteId), eq(quotes.stripeSessionId, sessionId), sql`${quotes.paidAt} is null`)).returning();
   if (!q) return null;
+  await track("order_paid", { teacherId: q.teacherId, orgId: q.orgId }, { quote: q.number, totalCents: q.totalCents });
   return approveQuote({ adminId: null, email: "stripe" }, q.id, { invoice: false });
 }
 

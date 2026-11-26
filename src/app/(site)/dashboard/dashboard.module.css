@@ -700,3 +700,40 @@ li[data-on] .kitDot {
 .pilot h2 {
   margin: 4px 0 0;
 }
+
+.checkin {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 20px 22px;
+  border-radius: var(--sx-r-lg);
+  border: 1px solid var(--sx-border-strong);
+  background: var(--sx-surface);
+  box-shadow: var(--sx-shadow);
+}
+.checkin h2 {
+  margin: 0;
+}
+.checkin fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.checkin legend {
+  width: 100%;
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: var(--sx-heading);
+}
+.checkin > label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--sx-heading);
+}
+.checkin button {
+  justify-self: start;
+}

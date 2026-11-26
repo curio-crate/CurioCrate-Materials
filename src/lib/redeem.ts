@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { auditLog, entitlements, kits, organizations, redemptionCodes, teachers } from "@/db/schema";
 import { isWellFormedCode, normalizeCode } from "./codes";
 import { notifyAdminsOfRisk } from "./team/notify";
+import { track } from "./events";
 
 export type RedeemResult =
   | { ok: true; kit: { id: string; slug: string; name: string }; orgName: string; alreadyHad: boolean }
@@ -82,6 +83,7 @@ export async function redeemCode(teacherId: string, rawCode: string): Promise<Re
       if (unit.ok) {
         const [k] = await d.select({ id: kits.id, slug: kits.slug, name: kits.name }).from(kits).where(eq(kits.id, unit.kitId));
         const [o] = await d.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, orgId));
+        await track("kit_redeemed", { teacherId, orgId }, { kit: k.slug, box: unit.serial });
         return { ok: true, kit: k, orgName: o?.name ?? "", alreadyHad: false };
       }
       if (unit.reason === "used") return fail("already_redeemed");
@@ -94,5 +96,6 @@ export async function redeemCode(teacherId: string, rawCode: string): Promise<Re
 
   const [kit] = await d.select({ id: kits.id, slug: kits.slug, name: kits.name }).from(kits).where(eq(kits.id, result.claimed.kitId));
   const [org] = await d.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, orgId));
+  await track("kit_redeemed", { teacherId, orgId }, { kit: kit.slug });
   return { ok: true, kit, orgName: org.name, alreadyHad: result.alreadyHad };
 }

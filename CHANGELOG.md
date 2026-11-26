@@ -59,3 +59,16 @@ and auto-join by district email domain, pilot welcome page, kit units and code b
 
 **Needs setup before cards work**: in Vercel, `STRIPE_SECRET_KEY_CKF` and `STRIPE_WEBHOOK_SECRET_CKF` (test mode
 first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/entity/ckf` in CKF's Stripe.
+
+## 2026-11-26 · Phase 2
+- Pilot check-in: once a pilot teacher's class finishes the Luminol lab, four questions appear on their home (ran
+  it? setup minutes? anything broken? would you buy refills or more kits?) and one email goes out (daily job).
+- Studio → Pilot: the dashboard by school and overall: kits delivered, teachers active, classes, lessons on and
+  completed, labs, check-ins (yes/maybe/no), quotes → POs → paid, refills, and the headline: schools that placed
+  a paid order. "Download report (CSV)": aggregate only, no names, counts under 10 shown as "<10".
+- Refills: `LMN-REFILL` at the pilot price book ([CONFIRM] $3.00 per group per run); same quote → PO flow; they
+  don't use the free kit allocation or the 67-kit cap. "Refills" on the teacher home.
+- Analytics: server-side `events` (teacher and school ids only) for invite accepted, class created, lesson on,
+  lab completed, check-in, quote, PO, paid, refill, kit redeemed, school licence added.
+- Delivery emails shipped in Phase 1 part 3.
+- Migration 0017: new tables `pilot_checkins`, `events`.

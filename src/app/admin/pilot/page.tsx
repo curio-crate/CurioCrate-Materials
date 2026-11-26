@@ -1,6 +1,7 @@
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { requireAdmin } from "@/lib/auth/viewer";
 import { listPrograms, schoolsNotIn } from "@/lib/pilot";
+import { pilotMetrics } from "@/lib/pilot-metrics";
 import styles from "../admin.module.css";
 import { Notice } from "../Notice";
 import { addSchoolAction, setDomainAction } from "./actions";
@@ -14,6 +15,7 @@ export default async function PilotPage(props: PageProps<"/admin/pilot">) {
   const sp = await props.searchParams;
   const programs = await listPrograms();
   const options = await Promise.all(programs.map((p) => schoolsNotIn(p.program.id)));
+  const metrics = await Promise.all(programs.map((p) => pilotMetrics(p.program.key)));
   return (
     <>
       <Notice sp={sp} />
@@ -24,6 +26,58 @@ export default async function PilotPage(props: PageProps<"/admin/pilot">) {
           <p className="muted">
             {day(p.startsAt)} to {day(p.endsAt)} · orders {day(p.orderOpensAt)} to {day(p.orderClosesAt)} · {p.freePerSchool} free per school, up to {p.maxPaidPerSchool} more · {p.planGrant ? `${p.planGrant} plan free until ${day(p.planUntil ?? p.endsAt)}` : "no plan grant"}
           </p>
+          {metrics[i] && (
+            <>
+              <p style={{ fontSize: 20, margin: "12px 0 4px" }}>
+                <b>
+                  {metrics[i]!.total.converted} of {metrics[i]!.total.schools}
+                </b>{" "}
+                schools have placed a paid order (the headline number)
+              </p>
+              <p className="muted" style={{ margin: "0 0 8px" }}>
+                {metrics[i]!.total.kitsDelivered} kits delivered · {metrics[i]!.total.teachersActive} teachers active (14 days) · {metrics[i]!.total.classes} classes ·{" "}
+                {metrics[i]!.total.lessonsOn} lessons on · {metrics[i]!.total.lessonsDone} completed · {metrics[i]!.total.labsCompleted} labs · {metrics[i]!.total.checkins} check-ins · quotes {metrics[i]!.total.quotes} → POs{" "}
+                {metrics[i]!.total.pos} → paid {metrics[i]!.total.paid} · refills {metrics[i]!.total.refills} ·{" "}
+                <a href={`/api/admin/pilot-report?program=${p.key}`} className="text-link">
+                  Download report (CSV)
+                </a>
+              </p>
+              <div className="table-wrap">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th scope="col">School</th>
+                      <th scope="col">Teachers active</th>
+                      <th scope="col">Classes</th>
+                      <th scope="col">Lessons on / done</th>
+                      <th scope="col">Check-ins (yes · maybe · no)</th>
+                      <th scope="col">Quotes → POs → paid</th>
+                      <th scope="col">Converted</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {metrics[i]!.rows.map((r) => (
+                      <tr key={r.orgId}>
+                        <td>{r.school}</td>
+                        <td>{r.teachersActive}</td>
+                        <td>{r.classes}</td>
+                        <td>
+                          {r.lessonsOn} / {r.lessonsDone}
+                        </td>
+                        <td>
+                          {r.checkins} ({r.wouldBuy.yes} · {r.wouldBuy.maybe} · {r.wouldBuy.no})
+                        </td>
+                        <td>
+                          {r.quotes} → {r.pos} → {r.paid}
+                        </td>
+                        <td>{r.converted ? "Yes" : "Not yet"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
           <div className="table-wrap">
             <table className="table">
               <thead>
