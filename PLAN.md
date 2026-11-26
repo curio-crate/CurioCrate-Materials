@@ -145,3 +145,23 @@ Still open, not blocking Phase 0:
    without quantities, and a BOM with costs.
 3. **How to take the production backup** before each migration: from the Neon console (Backup & restore, or a
    branch), or by `pg_dump` using the production `DATABASE_URL`, which needs your permission to read it.
+
+## 10. Brief v2 (26 Nov 2026): run the pilot and the business
+
+The founders' second brief replaces section 7's order of work. Audit: [AUDIT.md](./AUDIT.md). Every schema change is a
+new table (D9), backed up automatically before it runs (D13) and shown to the founders first.
+
+| Phase | Ship by | What | Status |
+| --- | --- | --- | --- |
+| 0 | Dec 4 | AUDIT.md; §2 fixes; Luminol lessons and demo match the Field Manual; content-check test | Lab, demo, lessons (code), content test, plan carry-through, `/redeem` text, IT page, join page: done 26 Nov. Lesson text in the live database: waiting on the founders (it edits existing rows). |
+| 1 | Dec 18 | `entities` (CKF, company), `programs`, school details, `agreements`, `price_books`, `skus`, `allocations`, `kit_units`, `licenses`; quotes (PDF) → PO upload → staff approval → invoice from CKF's Stripe; card checkout; Studio fulfilment and code batches; legal pages per entity | Next |
+| 2 | Jan 4 | Pilot check-ins, pilot dashboard, refills, delivery emails, dry run per school | |
+| 3 | Feb 19 | Store, trials, school/district plans, `/redeem` step 2 (add to classes or whole school), separation-day tool tested on a copy | |
+| 4 | Feb 26 | Staff run separation; company entity live | Staff, not engineering |
+
+Phase 1 data model (all new tables; every money row in integer cents with `entity_id` fixed at creation):
+`entities`, `programs`, `program_schools`, `agreements`, `price_books`, `price_book_prices`, `skus`, `allocations`,
+`kit_units` (serial, hashed code, status), `licenses` (source: kit / plan / program), `quotes`, `store_orders`,
+`store_order_lines`, `invoices`, `payments`, `shipments`, `refunds`. Existing `orders`, `entitlements` and
+`redemption_codes` keep working; new orders link to them by id. Before Phase 1: preview deploys need their own
+database (AUDIT "found" #1), and live payments need Vercel Pro and founder sign-off.

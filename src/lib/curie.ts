@@ -19,7 +19,7 @@ const UNSAFE = /\b(kill|murder|gun|weapon|bomb|explosive|drugs?|vape|alcohol|bee
 const SELF_HARM = /\b(kill myself|suicide|self[- ]harm|hurt myself|cut myself|want to die)\b/i;
 const MAKE_HARM = /\b(make|build|mix|create)\b.*\b(poison|toxic gas|explosive|bomb|weapon)\b/i;
 const ANSWER_FISHING = /\b(just (tell|give) me (the )?answer|what('?s| is) the answer|do my (homework|worksheet)|write (it|my answer) for me)\b/i;
-const SCIENCE = /\b(why|how|what|glow|light|luminol|blood|catalyst|reaction|chemical|redox|electron|energy|ph|acid|base|dilution|tube|sample|control|evidence|data|graph|predict|hypothes|experiment|test|circuit|bulb|battery|wire|current|series|parallel|switch|filter|water|sand|gravel|charcoal|turbidity|ntu|clean|design|cost|flow|science|lab|measure|observe|explain|limit|detect)\w*/i;
+const SCIENCE = /\b(why|how|what|glow|light|luminol|blood|catalyst|reaction|chemical|redox|electron|energy|ph|acid|base|tube|sample|control|evidence|data|graph|predict|hypothes|experiment|test|circuit|bulb|battery|wire|current|series|parallel|switch|filter|water|sand|gravel|charcoal|turbidity|ntu|clean|design|cost|flow|science|lab|measure|observe|explain|limit|detect)\w*/i;
 
 export type Verdict = { ok: true } | { ok: false; reason: "personal_info" | "inappropriate" | "self_harm" | "off_topic"; reply: string };
 

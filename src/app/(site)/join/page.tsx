@@ -12,6 +12,7 @@ export default async function JoinPage(props: PageProps<"/join">) {
   return (
     <div className="container">
       <PageHead center size="h1" eyebrow="Students" title="Join your class." lead="Type the class code your teacher gave you." />
+      <p className="hint" style={{ textAlign: "center", maxWidth: 520, margin: "8px auto 0" }}>Under 13? You only ever join through your teacher&apos;s class code: no email, no password, and only a first name or nickname.</p>
       <SignInPanels first="student" next="/dashboard" error={typeof sp.error === "string" ? sp.error : undefined} code={typeof sp.code === "string" ? sp.code : undefined} inClass={st ? { name: st.c.name } : null} />
     </div>
   );

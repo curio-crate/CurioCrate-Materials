@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Style guide", robots: { index: false
 const SWATCHES = ["--sx-brand", "--sx-fill", "--sx-accent", "--sx-heading", "--sx-text", "--sx-muted", "--sx-bg", "--sx-surface", "--sx-surface-2", "--sx-sunken", "--sx-sky", "--sx-border", "--sx-border-strong", "--sx-navy", "--sx-bp-bg", "--sx-success", "--sx-warning", "--sx-danger", "--sx-cap-lum", "--sx-cap-blue", "--sx-cap-gold"];
 const SPACE = ["--sx-1", "--sx-2", "--sx-3", "--sx-4", "--sx-5", "--sx-6", "--sx-8", "--sx-10", "--sx-14", "--sx-18", "--sx-24"];
 const RADII = ["--sx-r-xs", "--sx-r-sm", "--sx-r-md", "--sx-r-lg", "--sx-r-xl"];
-const lesson = { title: "Find your limit: serial dilution lab", summary: "Dilute a sample five times and find the faintest stain luminol can still detect.", type: "lab", typeLabel: "Online lab", minutes: 20, kitName: "Luminol", cap: "lum", ngss: ["MS-PS1-2"], href: "/styleguide" };
+const lesson = { title: "Case LMN-2026: the luminol screen", summary: "Run the copper control and screen six swabs from a mopped museum floor.", type: "lab", typeLabel: "Online lab", minutes: 20, kitName: "Luminol", cap: "lum", ngss: ["MS-PS1-2"], href: "/styleguide" };
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   const id = title.toLowerCase().replace(/[^a-z]+/g, "-");
@@ -219,7 +219,7 @@ export default async function StyleGuidePage() {
               <tr>
                 <th scope="col">Student</th>
                 <th scope="col">Predict: what will glow?</th>
-                <th scope="col">Find your limit</th>
+                <th scope="col">Six-well screen</th>
               </tr>
             </thead>
             <tbody>

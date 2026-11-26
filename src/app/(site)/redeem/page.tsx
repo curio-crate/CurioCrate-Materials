@@ -17,7 +17,7 @@ export default async function RedeemPage(props: PageProps<"/redeem">) {
     <div className="container">
       <div className={styles.layout}>
         <div className={styles.intro}>
-          <PageHead eyebrow="Activate a kit" size="h1" title="Unlock your kit" accent="in one step." lead="Find the code printed inside your kit box and type it below. Its lessons, labs and videos are then yours for good. Each code works once, for the teacher who enters it." />
+          <PageHead eyebrow="Activate a kit" size="h1" title="Unlock your kit" accent="in one step." lead="Type the code from inside the kit box. Its lessons and full online lab unlock for good." />
           <BoxLid />
         </div>
         <div className={styles.formCol}>
@@ -25,7 +25,6 @@ export default async function RedeemPage(props: PageProps<"/redeem">) {
             <RedeemForm initialCode={code} />
           ) : (
             <div className={`card ${styles.form}`}>
-              <span className="eyebrow">Step 1 of 2</span>
               <h2 className="h3">{v ? "Choose your school first" : "Sign in with your school account"}</h2>
               <p className="hint">
                 {v
@@ -69,7 +68,7 @@ function BoxLid() {
           ONLINE KIT CODE
         </text>
         <text x="126" y="106" className={styles.lidCode}>
-          LMN-7K3D-Q9TX-2MPR
+          LMN-XXXX-XXXX-XXXX
         </text>
         <text x="126" y="126" className={styles.lidUrl}>
           materials.curiocrate.org/redeem

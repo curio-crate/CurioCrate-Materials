@@ -252,7 +252,7 @@ export function LessonPanel({ lesson, kits, defaultKitId, onClose, onSaved }: { 
                 <label className="label" htmlFor={`${uid}-title`}>
                   Title
                 </label>
-                <input ref={titleRef} id={`${uid}-title`} className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. A.3 Find your limit" maxLength={160} />
+                <input ref={titleRef} id={`${uid}-title`} className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. A.3 Screen the six wells" maxLength={160} />
               </div>
               <div className="field">
                 <label className="label" htmlFor={`${uid}-kit`}>

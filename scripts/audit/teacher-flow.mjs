@@ -53,7 +53,7 @@ await shot(t, "01-teacher-home-new");
 
 await t.goto("/library");
 await shot(t, "02-library");
-await t.getByLabel("Search").fill("dilution");
+await t.getByLabel("Search").fill("luminol");
 await shot(t, "03-library-search");
 
 await t.goto("/classes");

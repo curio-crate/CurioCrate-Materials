@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CurieChat } from "@/components/curie/CurieChat";
-import type { LabResult } from "../LuminolLab";
+import type { LabResult } from "../types";
 import { fieldkitFonts } from "../fieldkit/fonts";
 import { BrightnessStrip, Box, Fig, fk, Kit, PageFoot, Quote, RunningHead, SectionBar, type Cast } from "../fieldkit/Chrome";
 import { CurieMark } from "./cast";
