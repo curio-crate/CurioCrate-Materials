@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth/viewer";
 import { addKitToMyClasses, addKitToSchool, redeemCode, type RedeemResult } from "@/lib/redeem";
+import { allow } from "@/lib/rate-limit";
 
 export type RedeemState = (RedeemResult & { code: string }) | null;
 
@@ -12,6 +13,7 @@ export async function redeemAction(_: RedeemState, form: FormData): Promise<Rede
   const v = await getViewer();
   if (!v) redirect(`/signin?next=${encodeURIComponent(`/redeem?code=${code}`)}`);
   if (!v.org) redirect(`/onboarding?next=${encodeURIComponent(`/redeem?code=${code}`)}`);
+  if (!(await allow("redeem"))) return { ok: false, error: "rate_limited", message: "Too many tries. Wait ten minutes and try again.", code };
   const result = await redeemCode(v.teacher.id, code);
   if (result.ok) revalidatePath("/", "layout");
   return { ...result, code };

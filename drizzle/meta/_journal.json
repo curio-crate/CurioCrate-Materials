@@ -134,6 +134,13 @@
       "when": 1795717437268,
       "tag": "0018_agreements",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795727349741,
+      "tag": "0019_rate_limits",
+      "breakpoints": true
     }
   ]
 }

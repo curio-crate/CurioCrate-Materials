@@ -6,6 +6,7 @@ import type { FormState } from "@/components/ui/FormMessage";
 import { signToken, verifyToken } from "@/lib/crypto";
 import { features } from "@/lib/features";
 import { AGE_GATE_COOKIE, ageCheck, createStudentAccount, currentLearner, deleteStudentAccount, LEARNER_COOKIE, learnerCookieOptions, studentSignIn } from "@/lib/students";
+import { allow } from "@/lib/rate-limit";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const AGE_AUDIENCE = "student-age";
@@ -48,6 +49,7 @@ export async function signupAction(_: FormState, form: FormData): Promise<FormSt
 }
 
 export async function signinAction(_: FormState, form: FormData): Promise<FormState> {
+  if (!(await allow("studentLogin"))) return { error: "Too many tries. Wait ten minutes and try again." };
   const r = await studentSignIn(s(form, "email"), String(form.get("password") ?? ""));
   if (!r.ok) return { error: r.error };
   (await cookies()).set(LEARNER_COOKIE, r.token, learnerCookieOptions());

@@ -1368,3 +1368,10 @@ export const agreements = pgTable("agreements", {
   fileKey: text("file_key"),
   createdAt: createdAt(),
 }, (t) => [index("agreements_org_idx").on(t.orgId, t.kind)]);
+
+/** Fixed-window rate limits shared by every server instance: key = bucket + client, hits in the current window. */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  hits: integer("hits").notNull().default(0),
+});

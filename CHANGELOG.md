@@ -96,3 +96,6 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
 - Public kit page (`/kits/luminol` for visitors): the opened kit, price per kit, in the box, what the school
   provides, standards, safety, refills, and a price calculator (students, group size, runs). Signed-in teachers
   still see the kit's lessons there.
+- Rate limits (brief §7), shared by every server instance (`rate_limits`, migration 0019), per network address:
+  teacher sign-in 60/10 min, class-code joins 120/10 min (a whole class joins from one school network), kit codes
+  30/10 min, checkout 20/10 min, student sign-in 60/10 min. Friendly "wait a few minutes" messages.

@@ -7,12 +7,14 @@ import { STUDENT_MIN_AGE } from "@/lib/terms";
 import styles from "./signin.module.css";
 
 const TEACHER_ERRORS: Record<string, string> = {
+  signin_slow: "Too many sign-in attempts from this network. Wait ten minutes and try again.",
   state: "Your sign-in took too long or was opened in another tab. Please try again.",
   exchange: "We couldn't finish signing you in. Please try again.",
   cancelled: "Sign-in was cancelled.",
   provider: "That sign-in method isn't available.",
 };
 const STUDENT_ERRORS: Record<string, string> = {
+  slow_down: "Lots of joins from this network right now. Wait a few minutes and try again.",
   code: "That code didn't work. Check it with your teacher and try again.",
   full: `That class is full (${MAX_STUDENTS_PER_CLASS} students). Ask your teacher.`,
   paused: "Your teacher has paused joining for that class. Ask your teacher.",
