@@ -295,3 +295,12 @@
 .stepBar span[data-now] {
   background: var(--fk-ink);
 }
+
+.portal {
+  position: static;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow: visible;
+}

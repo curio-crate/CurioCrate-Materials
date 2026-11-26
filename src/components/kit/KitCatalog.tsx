@@ -6,7 +6,8 @@
  * Ordering needs a teacher account, so "Order" goes through sign-in first and comes back to the order form.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "@/components/ui/Icon";
 import { KitArt } from "./KitArt";
 import styles from "./KitCatalog.module.css";
@@ -29,6 +30,12 @@ export type CatalogKit = {
 export function KitCatalog({ kits, signedIn, open: openSlug }: { kits: CatalogKit[]; signedIn: boolean; open?: string | null }) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
+  // The detail sheet is a portal on <body>: only after hydration (the server has no document).
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const [detail, setDetail] = useState<CatalogKit | null>(() => kits.find((k) => k.slug === openSlug) ?? null);
 
   const go = useCallback((i: number) => {
@@ -120,7 +127,7 @@ export function KitCatalog({ kits, signedIn, open: openSlug }: { kits: CatalogKi
           <Icon name="arrow" size={18} />
         </button>
       </div>
-      {detail && <KitDetail kit={detail} signedIn={signedIn} onClose={() => setDetail(null)} />}
+      {detail && mounted && <KitDetail kit={detail} signedIn={signedIn} onClose={() => setDetail(null)} />}
     </div>
   );
 }
@@ -138,7 +145,8 @@ function KitDetail({ kit, signedIn, onClose }: { kit: CatalogKit; signedIn: bool
       document.body.style.overflow = "";
     };
   }, [onClose]);
-  return (
+  // On <body>, so the page's ease-in transform can't pull it off-centre.
+  return createPortal(
     <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="kit-detail-title" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className={styles.sheet}>
         <button type="button" className={styles.close} onClick={onClose} aria-label="Close" autoFocus>
@@ -204,6 +212,7 @@ function KitDetail({ kit, signedIn, onClose }: { kit: CatalogKit; signedIn: bool
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.querySelector(".site") ?? document.body,
   );
 }

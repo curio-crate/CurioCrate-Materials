@@ -10,9 +10,11 @@
  * Every change to the case goes through case.apply, whether it came from a tap on the bench, a button, or a form,
  * so the buttons are a complete keyboard and screen-reader route through the lab.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { CurieChat } from "@/components/curie/CurieChat";
 import type { LabResult } from "../LuminolLab";
+import { fieldkitFonts } from "../fieldkit/fonts";
 import { BrightnessStrip, Box, Fig, fk, Kit, PageFoot, Quote, RunningHead, SectionBar, type Cast } from "../fieldkit/Chrome";
 import { CurieMark } from "./cast";
 import {
@@ -43,6 +45,7 @@ import {
   type WatchTask,
 } from "./case";
 import { BoardPage, Certificate, GridPage, LockerPage, PredictPage, RevealPage, StoryPage } from "./Pages";
+import { PackageReveal } from "./PackageReveal";
 import { LabAudio } from "./sound";
 import { animMs, Stage, type Scene, type StageEvent } from "./Stage";
 import ex from "./experience.module.css";
@@ -248,7 +251,7 @@ export function LuminolExperience({ mode, onSave, curie }: { mode: LabMode; onSa
               <Certificate s={s} />
             </div>
           )}
-          {showPage === "cert" && demo && <StoryPage card="demoEnd" />}
+          {showPage === "cert" && demo && <PackageReveal />}
           {!showPage && (
             <Stage
               view={(task as BenchTask | WatchTask | DecideTask).view ?? "bench"}
@@ -277,8 +280,13 @@ export function LuminolExperience({ mode, onSave, curie }: { mode: LabMode; onSa
       </div>
       {!demo && <PageFoot caseNo="LMN-2026" page={page} total={60} />}
 
-      {inspect && <Inspector id={inspect} onClose={() => setInspect(null)} />}
+      {inspect && (
+        <Overlay>
+          <Inspector id={inspect} onClose={() => setInspect(null)} />
+        </Overlay>
+      )}
       {curieOpen && curie && (
+        <Overlay>
         <div className={ex.modal} role="dialog" aria-modal="true" aria-label="Curie.AI">
           <div className={ex.modalCard}>
             <div className={ex.modalHead}>
@@ -292,6 +300,7 @@ export function LuminolExperience({ mode, onSave, curie }: { mode: LabMode; onSa
             {curie.available ? <CurieChat lessons={[{ slug: curie.lessonSlug, title: curie.lessonTitle }]} /> : <p className={fk.small}>{mode === "class" ? "Your teacher hasn't switched Curie.AI on for this lesson." : mode === "teacher" ? "Curie.AI is available to classes on a plan that includes it." : "Curie.AI is available to classes whose school has it."}</p>}
           </div>
         </div>
+        </Overlay>
       )}
     </Kit>
   );
@@ -355,6 +364,14 @@ function BenchRules() {
       </div>
     </div>
   );
+}
+
+/**
+ * Popups render on <body>, not inside the page: the page eases in with a transform, which would otherwise make a
+ * fixed popup sit relative to the page instead of the screen. The wrapper carries the lab's colours and fonts.
+ */
+function Overlay({ children }: { children: ReactNode }) {
+  return createPortal(<div className={`${fk.kit} ${fieldkitFonts} ${ex.portal}`}>{children}</div>, document.querySelector(".site") ?? document.body);
 }
 
 // ---------- The case panel ----------

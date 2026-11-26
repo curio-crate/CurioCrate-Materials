@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { LockedPanel } from "@/components/content/ContentBits";
+import Link from "next/link";
 import { PageHead } from "@/components/ui/PageHead";
 import { getViewer } from "@/lib/auth/viewer";
 import { currentStudent, isAssigned, markProgress } from "@/lib/classes";
@@ -33,7 +33,29 @@ export default async function LabPage(props: PageProps<"/labs/[slug]">) {
       <div className="container-wide" data-cap={kit?.kit.accent}>
         <PageHead eyebrow="Online lab" size="h1" title={lab.title} lead={lab.intro} />
       </div>
-      <div className="container-wide">{gate.ok ? <LabRunner slug={lab.slug} mode={mode} curie={curie} /> : <LockedPanel reason={gate.reason === "sign_in" ? "sign_in" : "needs_kit"} next={`/labs/${slug}`} tier="free" />}</div>
+      <div className="container-wide">
+        {gate.ok ? (
+          <LabRunner slug={lab.slug} mode={mode} curie={curie} />
+        ) : (
+          // No kit yet: the short demo, with the way to the full lab right above it.
+          <>
+            <div className="alert alert-warning" role="status" style={{ marginBottom: 16, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
+              <span>
+                <b>This is the demo.</b> The full case unlocks when you activate the kit.
+              </span>
+              <span style={{ display: "flex", gap: 8 }}>
+                <Link href={teacher ? "/redeem" : `/signin?as=teacher&next=${encodeURIComponent("/redeem")}`} className="btn btn-solid btn-sm">
+                  Activate a kit
+                </Link>
+                <Link href={`/?kit=${kit?.kit.slug ?? "luminol"}#kits`} className="btn btn-sm">
+                  See the kit
+                </Link>
+              </span>
+            </div>
+            <LabRunner slug={lab.slug} mode="demo" curie={null} />
+          </>
+        )}
+      </div>
     </>
   );
 }

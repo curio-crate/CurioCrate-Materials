@@ -159,6 +159,8 @@ for (let i = 0; i < 400; i++) {
 }
 const finalTitle = await panel.locator("h2").first().innerText().catch(() => "");
 if (/glow is evidence/i.test(finalTitle)) {
+  await p.waitForTimeout(3500);
+  await snap("package-reveal");
   console.log("demo finished, screens:", shot, "\nconsole errors:", errors.length ? errors : "none");
   await browser.close();
   process.exit(errors.length ? 1 : 0);

@@ -659,7 +659,6 @@ export const DEMO_TASKS: Task[] = [
   ] },
   { kind: "bench", id: "w1-add", section: "A.3", page: 37, title: "Add the swab", speaker: "ray", line: "Swab 1. From the smashed display case.", view: "plate", steps: [{ spot: "plate", label: "Add swab 1", did: "Swab 1 is in" }] },
   { kind: "watch", id: "w1-watch", section: "A.3", page: 37, title: "Watch", speaker: "ray", line: "Watch the beaker.", view: "sleeveT", what: "well", seconds: 30 },
-  { kind: "read", id: "d-end", section: "A.5", page: 51, title: "It glows.", card: "demoEnd", speaker: "ray", line: "They mopped. It's still there." },
 ];
 
 const listOf = (s: State) => (s.demo ? DEMO_TASKS : TASKS);
