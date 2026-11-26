@@ -25,7 +25,7 @@ export async function schoolsNotIn(programId: string) {
   return d.select({ id: organizations.id, name: organizations.name }).from(organizations).where(and(eq(organizations.type, "school"), inIt.length ? notInArray(organizations.id, inIt) : undefined)).orderBy(asc(organizations.name));
 }
 
-export async function addSchoolToProgram(admin: { adminId: string; email: string }, programId: string, orgId: string) {
+export async function addSchoolToProgram(admin: { adminId: string | null; email: string }, programId: string, orgId: string) {
   const d = await db();
   const [p] = await d.select().from(programs).where(eq(programs.id, programId));
   if (!p) throw new Error("Unknown program.");
@@ -92,7 +92,7 @@ export async function joinViaInvite(teacherId: string, code: string) {
   return { ok: true as const, org: hit.org, program: hit.program };
 }
 
-export async function setProgramDomain(admin: { adminId: string; email: string }, programId: string, domain: string) {
+export async function setProgramDomain(admin: { adminId: string | null; email: string }, programId: string, domain: string) {
   const clean = domain.trim().toLowerCase().replace(/^@/, "") || null;
   const d = await db();
   await d.update(programs).set({ emailDomain: clean }).where(eq(programs.id, programId));
