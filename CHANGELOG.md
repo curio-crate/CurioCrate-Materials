@@ -145,3 +145,5 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
   teacher home and order page all under LCP 2.0 s, INP 200 ms, CLS 0.05 and 170 KB of JavaScript. Fixes: a 2 KB logo
   instead of 259 KB (twice per page); the kit photo through `next/image`; the bench shows from the first paint; the
   lab no longer preloads three unused fonts; the demo no longer downloads the full case, its forms, Curie or sound.
+- Fix: the demo and lab bench showed only part of the bench (the rest black) since the speed change earlier today;
+  the wall and bench layers are no longer capped at the stage's width. A test guards it.

@@ -18,3 +18,13 @@ describe("the demo's weight", () => {
     expect(readFileSync("src/app/(site)/labs/[slug]/LabRunner.tsx", "utf8")).toMatch(/import "@\/components\/labs\/luminol\/full"/);
   });
 });
+
+describe("the bench layers", () => {
+  // They sit outside the scaled world, so the site's global img { max-width: 100% } would shrink them to the stage's
+  // width and leave most of the bench black (shipped once, 26 Nov 2026).
+  it("aren't capped at the stage's width", () => {
+    const css = readFileSync("src/components/labs/luminol/stage.module.css", "utf8");
+    const backdrop = css.slice(css.indexOf(".backdrop {"), css.indexOf("}", css.indexOf(".backdrop {")));
+    expect(backdrop).toMatch(/max-width:\s*none/);
+  });
+});

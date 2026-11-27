@@ -38,6 +38,9 @@
   height: 100%;
   object-fit: cover;
   pointer-events: none;
+  /* The site caps images at their container's width; once placed, these are the world's full 2560 px. */
+  max-width: none;
+  max-height: none;
 }
 .bench {
   transition: transform 1.25s cubic-bezier(0.65, 0, 0.3, 1);
