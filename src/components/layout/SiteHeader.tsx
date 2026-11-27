@@ -28,6 +28,7 @@ const NAV: Record<"teacher" | "learner" | "class" | "anon", NavLink[]> = {
     { href: "/dashboard", label: "Home" },
     { href: "/classes", label: "Classes" },
     { href: "/library", label: "Library" },
+    { href: "/orders", label: "Orders" },
     { href: "/training", label: "Training" },
   ],
   learner: [{ href: "/student", label: "Explore" }],
@@ -165,6 +166,9 @@ export function SiteHeader({ viewer, brand }: { viewer: HeaderViewer; brand: Hea
               </li>
               <li>
                 <Link href="/dashboard#school">School and colleagues</Link>
+              </li>
+              <li>
+                <Link href="/curie/teaching">Curie: my teaching</Link>
               </li>
             </>
           )}

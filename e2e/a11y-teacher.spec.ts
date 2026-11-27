@@ -1,7 +1,7 @@
 import { test, type Page } from "@playwright/test";
 import { expectAccessible } from "./helpers/a11y";
 
-// The new teacher side (Teach, a lesson's three tabs, Orders, Curie, My teaching) in light and dark must pass axe
+// The teacher side (Home, Classes and every class tab, Library, a lesson, Orders, My teaching, the Curie widget) in light and dark must pass axe
 // (WCAG 2.2 AA) with no violations, signed in as a teacher with a class. Runs in CI with the public pages.
 
 async function teacherWithClass(page: Page) {
@@ -21,33 +21,39 @@ async function teacherWithClass(page: Page) {
   await page.goto("/plans");
   await page.getByRole("button", { name: /start 30-day free trial/i }).click();
   await page.waitForLoadState("networkidle");
-  await page.goto("/teach");
-  await page.getByLabel("Class name").fill("Period 1");
-  await page.getByRole("button", { name: "Create class" }).click();
-  await page.waitForURL(/class=/);
+  await page.goto("/classes");
+  await page.getByLabel(/class name/i).first().fill("Period 1");
+  await page.getByRole("button", { name: /create class/i }).click();
+  await page.waitForURL(/\/classes\/[0-9a-f-]{36}/);
+  return new URL(page.url()).pathname;
 }
-
-const PAGES = [
-  ["Teach", "/teach"],
-  ["results", "/teach?results=1"],
-  ["lesson Teach tab", "/lessons/luminol-a3-find-your-limit"],
-  ["lesson Prep tab", "/lessons/luminol-a3-find-your-limit?tab=prep"],
-  ["lesson Answers tab", "/lessons/luminol-a3-find-your-limit?tab=answers"],
-  ["Orders", "/orders"],
-  ["Curie", "/curie"],
-  ["My teaching", "/curie/teaching"],
-  ["My school", "/teach/school"],
-] as const;
 
 for (const theme of ["light", "dark"] as const) {
   test(`teacher pages, ${theme}, have no accessibility violations`, async ({ page, context, baseURL }) => {
     test.setTimeout(300_000);
     await context.addCookies([{ name: "cc_theme", value: theme, url: baseURL! }]);
     await page.emulateMedia({ colorScheme: theme });
-    await teacherWithClass(page);
-    for (const [label, path] of PAGES) {
+    const cls = await teacherWithClass(page);
+    const pages = [
+      ["Home", "/dashboard"],
+      ["Classes", "/classes"],
+      ["class Lessons", cls],
+      ["class Students", `${cls}?tab=students`],
+      ["class Results", `${cls}?tab=results`],
+      ["class Settings", `${cls}?tab=settings`],
+      ["Library", "/library"],
+      ["lesson", "/lessons/luminol-a0-predict"],
+      ["Orders", "/orders"],
+      ["My teaching", "/curie/teaching"],
+    ];
+    for (const [label, path] of pages) {
       await page.goto(path, { waitUntil: "load" });
       await expectAccessible(page, `${theme} teacher ${label}`);
     }
+    // the Curie corner widget, open
+    await page.goto("/dashboard", { waitUntil: "load" });
+    await page.getByRole("button", { name: /Ask Curie/ }).click();
+    await page.getByRole("dialog", { name: /Curie/ }).waitFor();
+    await expectAccessible(page, `${theme} teacher Curie widget`);
   });
 }

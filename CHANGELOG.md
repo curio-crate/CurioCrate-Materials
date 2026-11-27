@@ -167,3 +167,18 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
   curie_teacher_threads, curie_teacher_messages, curie_teacher_outputs.
 - Fixed on the way: the class "+ Class" form stayed open after adding; Share could share the answer key; the Curie
   page didn't send a question that came with the link.
+
+## 27 Nov 2026: the original teacher side, redesigned; Curie in the corner
+
+- Back to Home · Classes · Library · Orders · Training (the one-screen Teach layout is off; DECISIONS D20).
+- **Home** is a bento grid: a navy welcome band with your numbers (classes, students joined, lessons on, finished
+  this week), class cards, plan and kits, pick up where you left off, lessons by kit, school orders, your school's
+  join code. **Class cards** have a badge, the code, students and lessons on, and a status note.
+- **Library** groups everything by kit (your kits first), as cards with type, time and standards; one "Activate the
+  kit" button per locked kit instead of one per row; a compact filter bar.
+- **Class page** header is a navy band with the class code and "Show on the board".
+- **Lessons**: a Present button (full screen for the projector); breadcrumb says Home.
+- **Curie** is a round button in the bottom-right corner on teacher pages ("/" opens it); it opens a small chat
+  card, never the whole screen.
+- `scripts/audit/teacher-buttons.mjs` follows every link and checks the key buttons; axe passes on every teacher
+  page and the open widget in both themes; speed budgets pass.

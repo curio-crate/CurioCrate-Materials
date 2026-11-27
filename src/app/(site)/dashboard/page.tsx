@@ -15,7 +15,6 @@ import { MAX_CLASSES_PER_TEACHER } from "@/lib/class-limits";
 import { assignedCounts, classesFor, finishedThisWeek } from "@/lib/classes";
 import { PLANS } from "@/lib/plans";
 import { manageableSubscriptions } from "@/lib/subscriptions";
-import { dollars, quotesForOrg } from "@/lib/store";
 import { pilotForOrg } from "@/lib/pilot";
 import { checkinDue } from "@/lib/pilot-metrics";
 import { accessReasons } from "@/lib/plan-sales";
@@ -34,7 +33,9 @@ import { viewerAccess } from "@/lib/viewer-grants";
 import { recentViews } from "@/lib/views";
 import { CopyCode } from "./CopyCode";
 import { SchoolMembers } from "./SchoolMembers";
-import styles from "./dashboard.module.css";
+import h from "./home.module.css";
+import { cartLines, schoolOrderHistory } from "@/lib/school-orders";
+import { CurieForTeachers } from "@/components/curie/CurieForTeachers";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -61,7 +62,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     db(),
   ]);
   const ids = myClasses.map((r) => r.c.id);
-  const [subs, myQuotes, pilot, due, reasons, notice] = await Promise.all([manageableSubscriptions(v), quotesForOrg(v.org.id), pilotForOrg(v.org.id), checkinDue(v.teacher.id), accessReasons(v.teacher.id, v.org.id), v.teacher.isOrgAdmin ? operatorNoticeFor(v.org.id) : null]);
+  const [subs, pilot, due, reasons, notice] = await Promise.all([manageableSubscriptions(v), pilotForOrg(v.org.id), checkinDue(v.teacher.id), accessReasons(v.teacher.id, v.org.id), v.teacher.isOrgAdmin ? operatorNoticeFor(v.org.id) : null]);
   const [[{ n: colleagues }], counts, finished, kitItems] = await Promise.all([
     d.select({ n: count() }).from(teachers).where(eq(teachers.orgId, v.org.id)),
     assignedCounts(ids),
@@ -122,310 +123,324 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   // step for most teachers, but one teaching only the free lessons shouldn't be nagged by it forever.
   const setupDone = steps.slice(1).every((s) => s.done) || !features.classes;
 
+  const studentsJoined = myClasses.reduce((n, r) => n + r.students, 0);
+  const lessonsOn = [...counts.values()].reduce((a, b) => a + b, 0);
+  const finishedWeek = [...finished.values()].reduce((a, b) => a + b, 0);
+  const [cart, orders] = await Promise.all([cartLines(v.org.id), schoolOrderHistory(v.org.id)]);
+  const planName = access.grants.subscription ? (PLANS.find((p) => p.id === subs[0]?.plan)?.name ?? "Paid") + " plan" : "Free plan";
+
   return (
-    <div className="container-wide">
-      <header className={styles.head}>
-        <div>
-          <p className="eyebrow">{v.org.name}</p>
-          <h1 className="h1">Welcome back, {greetingName(v.teacher.name)}.</h1>
+    <div className={h.page}>
+      <CurieForTeachers />
+      <section className={h.hero} aria-labelledby="home-title">
+        <div className={h.heroMain}>
+          <p className={h.heroEyebrow}>
+            <Icon name="school" size={15} /> {v.org.name}
+          </p>
+          <h1 id="home-title" className={h.heroTitle}>
+            Welcome back, {greetingName(v.teacher.name)}.
+          </h1>
+          <p className={h.heroSub}>
+            <span className={h.planPill}>{planName}</span>
+            {pilot ? <span>{pilot.program.name}</span> : null}
+          </p>
         </div>
-        <div className={styles.headActions}>
-          <form
-            action="/library"
-            method="get"
-            className={styles.quickSearch}
-            role="search"
-          >
+        <dl className={h.stats}>
+          <div>
+            <dt>Classes</dt>
+            <dd>{myClasses.length}</dd>
+          </div>
+          <div>
+            <dt>Students joined</dt>
+            <dd>{studentsJoined}</dd>
+          </div>
+          <div>
+            <dt>Lessons on</dt>
+            <dd>{lessonsOn}</dd>
+          </div>
+          <div>
+            <dt>Finished this week</dt>
+            <dd>{finishedWeek}</dd>
+          </div>
+        </dl>
+        <div className={h.heroActions}>
+          <form action="/library" method="get" className={h.search} role="search">
             <label htmlFor="home-q" className="sr-only">
               Find a lesson
             </label>
-            <Icon name="search" size={17} className={styles.quickIcon} />
-            <input
-              id="home-q"
-              name="q"
-              type="search"
-              className="input"
-              placeholder="Find a lesson"
-              autoComplete="off"
-            />
+            <Icon name="search" size={17} className={h.searchIcon} />
+            <input id="home-q" name="q" type="search" placeholder="Find a lesson" autoComplete="off" />
           </form>
-          {setupDone && canAdd && (
-            <Link href="/classes#new" className="btn btn-solid">
+          {canAdd && (
+            <Link href="/classes#new" className={`btn btn-white ${h.heroBtn}`}>
               <Icon name="plus" size={16} /> New class
             </Link>
           )}
         </div>
-      </header>
+      </section>
 
       <Flash ok={sp.ok} err={sp.err} />
       {v.teacher.membership === "pending" && (
         <p className="alert alert-warning" role="status">
-          Your school admin hasn&apos;t approved you yet. Until then you see
-          free lessons and any kits you activated yourself.
+          Your school admin hasn&apos;t approved you yet. Until then you see free lessons and any kits you activated yourself.
         </p>
       )}
       <SchoolMembers v={v} />
-
-      {notice && (
-        <OperatorForm notice={notice} />
-      )}
+      {notice && <OperatorForm notice={notice} />}
       {pilot && (
-        <section className={styles.pilot} aria-label="Your pilot">
+        <section className={h.pilot} aria-label="Your pilot">
+          <span className={h.pilotIcon} aria-hidden="true">
+            <Icon name="box" size={22} />
+          </span>
           <div>
-            <p className="eyebrow">{pilot.program.name}</p>
-            <h2 className="h3">
-              {v.org.name} has {pilot.school.freeUnits + pilot.school.paidOrdered} Luminol kits
+            <p className={h.tileEyebrow}>{pilot.program.name}</p>
+            <p className={h.pilotText}>
+              {v.org.name} has <strong>{pilot.school.freeUnits + pilot.school.paidOrdered} Luminol kits</strong>
               {pilot.school.paidOrdered ? ` (${pilot.school.freeUnits} free + ${pilot.school.paidOrdered} ordered)` : " (free with the pilot)"}. The Luminol unit is ready.
-            </h2>
+            </p>
           </div>
           {myClasses.length === 0 ? (
-            <Link href="/classes#new" className="btn btn-solid btn-lg">
+            <Link href="/classes#new" className="btn btn-solid">
               Create your first class
             </Link>
           ) : (
-            <Link href="/order" className="btn btn-lg">
-              Order more kits
+            <Link href="/orders" className="btn">
+              Order more
             </Link>
           )}
         </section>
       )}
-      {due && (
-        <CheckinForm />
-      )}
-      <AccessStrip
-        reasons={reasons.map((r) => ({ what: r.what === "Kit" ? (kits.find((k) => k.id === r.kitId)?.shortName ?? "Kit") + " kit" : r.what, why: r.why, until: r.until }))}
-        planName={access.grants.subscription ? (PLANS.find((p) => p.id === subs[0]?.plan)?.name ?? "Paid") + " plan" : "Free plan"}
-        planEnds={access.grants.subscriptionEndsAt}
-        kits={kits.map((k) => ({ slug: k.slug, name: k.shortName, on: owns(k.id), available: k.status === "available" }))}
-        school={v.org.name}
-        quotes={myQuotes.slice(0, 3).map((q) => ({ id: q.id, number: q.number, total: dollars(q.totalCents), qty: q.quantity, status: q.status }))}
-      />
-      <div className={styles.sections}>
-        {!setupDone && (
+      {due && <CheckinForm />}
+      {!setupDone && (
+        <div className={h.checklist}>
           <Checklist title="Get your first class running" steps={steps} />
-        )}
+        </div>
+      )}
 
+      <div className={h.bento}>
         {features.classes && (
-          <section aria-labelledby="classes-title">
-            <div className={styles.sectionHead}>
-              <h2 id="classes-title" className="h3">
-                Your classes
+          <section className={`${h.tile} ${h.classesTile}`} aria-labelledby="classes-title">
+            <div className={h.tileHead}>
+              <h2 id="classes-title" className={h.tileTitle}>
+                <Icon name="users" size={18} /> Your classes
               </h2>
-              <span className={styles.count}>
+              <span className={h.tileMeta}>
                 {myClasses.length} of {MAX_CLASSES_PER_TEACHER}
               </span>
+              <Link href="/classes" className={h.tileLink}>
+                All classes <Icon name="arrow" size={14} />
+              </Link>
             </div>
             {myClasses.length ? (
-              <ul className={styles.classGrid}>
+              <ul className={h.classGrid}>
                 {myClasses.map(({ c, students }) => (
                   <li key={c.id}>
-                    <ClassCard
-                      id={c.id}
-                      name={c.name}
-                      code={c.classCode}
-                      students={students}
-                      assigned={counts.get(c.id) ?? 0}
-                      finished={finished.get(c.id) ?? 0}
-                    />
+                    <ClassCard id={c.id} name={c.name} code={c.classCode} students={students} assigned={counts.get(c.id) ?? 0} finished={finished.get(c.id) ?? 0} />
                   </li>
                 ))}
+                {canAdd && (
+                  <li>
+                    <Link href="/classes#new" className={h.addClass}>
+                      <span className={h.addIcon} aria-hidden="true">
+                        <Icon name="plus" size={20} />
+                      </span>
+                      <strong>New class</strong>
+                      <span>Gets its own join code</span>
+                    </Link>
+                  </li>
+                )}
               </ul>
             ) : (
               <EmptyState
                 title="No classes yet."
                 action={
-                  <Link href="/classes#new" className="btn btn-sm">
+                  <Link href="/classes#new" className="btn btn-solid btn-sm">
                     <Icon name="plus" size={15} /> Create a class
                   </Link>
                 }
               >
-                Each class gets a join code. Students type it on any Chromebook,
-                with no account or email.
+                Each class gets a join code. Students type it on any Chromebook, with no account or email.
               </EmptyState>
             )}
           </section>
         )}
 
-        <div className={styles.twoUp}>
-          <section aria-labelledby="recent-title">
-            <div className={styles.sectionHead}>
-              <h2 id="recent-title" className="h3">
-                Pick up where you left off
-              </h2>
-              <Link href="/library" className="text-link">
-                Library <Icon name="arrow" size={14} />
-              </Link>
+        <section className={`${h.tile} ${h.planTile}`} aria-labelledby="plan-title">
+          <div className={h.tileHead}>
+            <h2 id="plan-title" className={h.tileTitle}>
+              <Icon name="key" size={18} /> Plan and kits
+            </h2>
+          </div>
+          <div className={h.planRow}>
+            <div>
+              <p className={h.planName}>{planName}</p>
+              <p className={h.muted}>{access.grants.subscriptionEndsAt ? `Until ${access.grants.subscriptionEndsAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : "Kit lessons are always free"}</p>
             </div>
-            {recent.length ? (
-              <ul className={styles.recent}>
-                {recent.map(({ item, at }) => (
-                  <li key={item.id}>
-                    <Link
-                      href={contentHref(item)}
-                      className={styles.recentLink}
-                    >
-                      <span className={styles.recentIcon} aria-hidden="true">
-                        <Icon name={item.type} size={16} />
-                      </span>
-                      <span className={styles.recentTitle}>{item.title}</span>
-                      <span className={styles.recentMeta}>
-                        {TYPE_LABEL[item.type]}
-                        <time dateTime={at.toISOString()}>
-                          {at.toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                          })}
-                        </time>
-                      </span>
-                    </Link>
+            <Link href="/plans" className={h.tileLink}>
+              {access.grants.subscriptionEndsAt ? "Manage" : "See plans"}
+            </Link>
+          </div>
+          <ul className={h.kitChips}>
+            {kits.map((k) => {
+              const on = owns(k.id);
+              return (
+                <li key={k.id} data-cap={k.accent} data-on={on || undefined}>
+                  <span className={h.kitChipDot} aria-hidden="true">
+                    <Icon name={on ? "check" : "lock"} size={13} />
+                  </span>
+                  <span className={h.kitChipText}>
+                    <strong>{k.shortName}</strong>
+                    <small>{on ? "Active" : k.status === "available" ? "Not activated" : "Coming soon"}</small>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className={h.planActions}>
+            <Link href="/orders" className="btn btn-solid btn-sm">
+              <Icon name="box" size={15} /> Order kits
+            </Link>
+            <Link href="/redeem" className="btn btn-sm">
+              <Icon name="key" size={15} /> Activate a kit
+            </Link>
+          </div>
+          {reasons.length > 0 && (
+            <details className={h.why}>
+              <summary>Why you have access</summary>
+              <ul>
+                {reasons.map((r, i) => (
+                  <li key={i}>
+                    <b>{r.what === "Kit" ? `${kits.find((k) => k.id === r.kitId)?.shortName ?? "Kit"} kit` : r.what}</b>: {r.why}
+                    {r.until ? `, until ${r.until.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : ", for good"}
                   </li>
                 ))}
               </ul>
-            ) : (
-              <EmptyState
-                title="Lessons you open show up here."
-                action={
-                  <Link href="/library" className="btn btn-sm">
-                    Browse the library
-                  </Link>
-                }
-              />
-            )}
-          </section>
-
-          <section aria-labelledby="kits-title">
-            <div className={styles.sectionHead}>
-              <h2 id="kits-title" className="h3">
-                Lessons by kit
-              </h2>
-              <Link href="/redeem" className="text-link">
-                <Icon name="key" size={14} /> Activate a kit
-              </Link>
-            </div>
-            <ul className={styles.kitList}>
-              {[...kitItems]
-                .sort((a, b) => Number(owns(b.kit.id)) - Number(owns(a.kit.id)))
-                .map(({ kit: k, lessons }) => {
-                  const open = owns(k.id);
-                  return (
-                    <li key={k.id} data-cap={k.accent}>
-                      <Link href={`/kits/${k.slug}`} className={styles.kitRow}>
-                        <span className={styles.kitThumb} aria-hidden="true">
-                          <KitArt kit={k.slug} />
-                        </span>
-                        <span className={styles.kitText}>
-                          <strong>{k.name}</strong>
-                          <span>
-                            {k.gradeBand} · {lessons} lesson
-                            {lessons === 1 ? "" : "s"}
-                          </span>
-                        </span>
-                        <span
-                          className={open ? styles.kitOpen : styles.kitClosed}
-                        >
-                          <Icon name={open ? "unlock" : "lock"} size={14} />{" "}
-                          {open ? "Active" : "Not activated"}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-            </ul>
-          </section>
-        </div>
-
-        <section
-          className={`card ${styles.school}`}
-          id="school"
-          aria-labelledby="school-title"
-        >
-          <div>
-            <h2 id="school-title" className="h4">
-              {v.org.name}
-            </h2>
-            <p className="hint">
-              {colleagues} teacher{colleagues === 1 ? "" : "s"}
-              {access.grants.subscription
-                ? ` · subscription ${access.grants.subscriptionEndsAt ? `until ${access.grants.subscriptionEndsAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : "active"}`
-                : ""}
-            </p>
-          </div>
-          <div className={styles.join}>
-            <span className="hint">
-              Colleagues join your school with this code
-              {v.teacher.isOrgAdmin ? "; you approve each one" : ""}.
-            </span>
-            <CopyCode code={v.org.joinCode} />
-          </div>
+            </details>
+          )}
         </section>
-      </div>
-    </div>
-  );
-}
 
-/** What this teacher has: their plan, and which kits are activated. Always at the top of home. */
-const QUOTE_STATUS: Record<string, string> = { sent: "Quote ready", po_received: "PO sent", approved: "Approved", cancelled: "Cancelled", refunded: "Refunded" };
-
-function AccessStrip({ planName, planEnds, kits, school, quotes, reasons }: { reasons: { what: string; why: string; until: Date | null }[]; planName: string; planEnds: Date | null; kits: { slug: string; name: string; on: boolean; available: boolean }[]; school: string; quotes: { id: string; number: string; total: string; qty: number; status: string }[] }) {
-  return (
-    <section className={styles.access} aria-label="Your plan and kits">
-      <div className={styles.accessPlan}>
-        <span className={styles.accessLabel}>Your plan</span>
-        <b>{planName}</b>
-        <span className={styles.accessSub}>{planEnds ? `Until ${planEnds.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}` : "Kit lessons are always free"}</span>
-        <Link href="/plans" className="text-link">
-          {planEnds ? "Manage" : "See plans"}
-        </Link>
-        {reasons.length > 0 && (
-          <details className={styles.why}>
-            <summary>Why you have access</summary>
-            <ul>
-              {reasons.map((r, i) => (
-                <li key={i}>
-                  <b>{r.what}</b>: {r.why}
-                  {r.until ? `, until ${r.until.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : ", for good"}
+        <section className={`${h.tile} ${h.recentTile}`} aria-labelledby="recent-title">
+          <div className={h.tileHead}>
+            <h2 id="recent-title" className={h.tileTitle}>
+              <Icon name="clock" size={18} /> Pick up where you left off
+            </h2>
+            <Link href="/library" className={h.tileLink}>
+              Library <Icon name="arrow" size={14} />
+            </Link>
+          </div>
+          {recent.length ? (
+            <ul className={h.list}>
+              {recent.map(({ item, at }) => (
+                <li key={item.id}>
+                  <Link href={contentHref(item)} className={h.row}>
+                    <span className={h.rowIcon} aria-hidden="true">
+                      <Icon name={item.type} size={16} />
+                    </span>
+                    <span className={h.rowText}>
+                      <strong>{item.title}</strong>
+                      <small>
+                        {TYPE_LABEL[item.type]} · <time dateTime={at.toISOString()}>{at.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</time>
+                      </small>
+                    </span>
+                    <Icon name="arrow" size={15} className={h.rowGo} />
+                  </Link>
                 </li>
               ))}
             </ul>
-          </details>
-        )}
-      </div>
-      <div className={styles.accessKits}>
-        <span className={styles.accessLabel}>Your kits</span>
-        <ul>
-          {kits.map((k) => (
-            <li key={k.slug} data-on={k.on || undefined}>
-              <span className={styles.kitDot} aria-hidden="true">
-                {k.on ? <Icon name="check" size={14} /> : <Icon name="lock" size={13} />}
-              </span>
-              <span>
-                <b>{k.name}</b>
-                <small>{k.on ? "Activated" : k.available ? "Not activated" : "Coming soon"}</small>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <span className={styles.accessActions}>
-          <Link href="/order" className="btn btn-sm btn-solid">
-            Order kits for {school}
-          </Link>
-          <Link href="/redeem" className="btn btn-sm">
-            Activate a kit
-          </Link>
-        </span>
-        {quotes.length > 0 && (
-          <ul className={styles.quotes}>
-            {quotes.map((q) => (
-              <li key={q.id}>
-                <Link href={`/quotes/${q.id}`} className="text-link">
-                  {q.number}
-                </Link>{" "}
-                · {q.qty} kits · {q.total} · <b>{QUOTE_STATUS[q.status] ?? q.status}</b>
-              </li>
-            ))}
+          ) : (
+            <EmptyState
+              title="Lessons you open show up here."
+              action={
+                <Link href="/library" className="btn btn-sm">
+                  Browse the library
+                </Link>
+              }
+            />
+          )}
+        </section>
+
+        <section className={`${h.tile} ${h.kitsTile}`} aria-labelledby="kits-title">
+          <div className={h.tileHead}>
+            <h2 id="kits-title" className={h.tileTitle}>
+              <Icon name="lab" size={18} /> Lessons by kit
+            </h2>
+          </div>
+          <ul className={h.list}>
+            {[...kitItems]
+              .sort((a, b) => Number(owns(b.kit.id)) - Number(owns(a.kit.id)))
+              .map(({ kit: k, lessons }) => {
+                const open = owns(k.id);
+                return (
+                  <li key={k.id} data-cap={k.accent}>
+                    <Link href={`/kits/${k.slug}`} className={h.row}>
+                      <span className={h.kitThumb} aria-hidden="true">
+                        <KitArt kit={k.slug} />
+                      </span>
+                      <span className={h.rowText}>
+                        <strong>{k.name}</strong>
+                        <small>
+                          {k.gradeBand} · {lessons} lesson{lessons === 1 ? "" : "s"}
+                        </small>
+                      </span>
+                      <span className={open ? h.badgeOn : h.badgeOff}>
+                        <Icon name={open ? "unlock" : "lock"} size={13} /> {open ? "Active" : k.status === "available" ? "Locked" : "Soon"}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
           </ul>
-        )}
+        </section>
+
+        <section className={`${h.tile} ${h.ordersTile}`} aria-labelledby="orders-title">
+          <div className={h.tileHead}>
+            <h2 id="orders-title" className={h.tileTitle}>
+              <Icon name="inbox" size={18} /> School orders
+            </h2>
+            <Link href="/orders" className={h.tileLink}>
+              Open <Icon name="arrow" size={14} />
+            </Link>
+          </div>
+          <p className={h.cartLine}>
+            <strong>{cart.length ? `${cart.reduce((n, l) => n + l.quantity, 0)} items` : "Cart is empty"}</strong>
+            <span className={h.muted}>{cart.length ? ` in the school cart (${cart.length} ${cart.length === 1 ? "line" : "lines"})` : " · anyone at your school can add to it"}</span>
+          </p>
+          {orders.length ? (
+            <ul className={h.list}>
+              {orders.slice(0, 3).map((o) => (
+                <li key={o.id}>
+                  <Link href="/orders" className={h.row}>
+                    <span className={h.rowText}>
+                      <strong>
+                        {o.quantity} × {o.item}
+                      </strong>
+                      <small>{o.number}</small>
+                    </span>
+                    <span className={h.status} data-status={o.status}>
+                      {o.status}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className={h.muted}>Nothing ordered yet. Orders your school places show up here for everyone.</p>
+          )}
+        </section>
+
+        <section className={`${h.tile} ${h.schoolTile}`} id="school" aria-labelledby="school-title">
+          <div className={h.tileHead}>
+            <h2 id="school-title" className={h.tileTitle}>
+              <Icon name="school" size={18} /> {v.org.name}
+            </h2>
+            <span className={h.tileMeta}>
+              {colleagues} teacher{colleagues === 1 ? "" : "s"}
+            </span>
+          </div>
+          <p className={h.muted}>Colleagues join your school with this code{v.teacher.isOrgAdmin ? "; you approve each one" : ""}.</p>
+          <CopyCode code={v.org.joinCode} />
+        </section>
       </div>
-    </section>
+    </div>
   );
 }

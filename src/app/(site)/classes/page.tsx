@@ -9,6 +9,7 @@ import { assignedCounts, classesFor } from "@/lib/classes";
 import { createClassAction } from "./actions";
 import { ClassCard } from "./ClassCard";
 import styles from "./classes.module.css";
+import { CurieForTeachers } from "@/components/curie/CurieForTeachers";
 
 export const metadata: Metadata = { title: "Classes" };
 
@@ -21,6 +22,7 @@ export default async function ClassesPage(props: PageProps<"/classes">) {
   const atLimit = rows.length >= MAX_CLASSES_PER_TEACHER;
   return (
     <div className="container-wide">
+      <CurieForTeachers />
       <PageHead eyebrow={`${rows.length} of ${MAX_CLASSES_PER_TEACHER} classes used`} size="h1" title="Your classes" lead={`Each class has its own join code and seats up to ${MAX_STUDENTS_PER_CLASS} students. Students never need an account, a name or an email.`} />
       <Notice sp={sp} />
       <div className={styles.listLayout}>

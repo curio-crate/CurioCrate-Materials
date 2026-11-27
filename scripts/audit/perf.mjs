@@ -14,7 +14,7 @@ const PAGES = [
   { name: "Home", path: "/", tap: "button[aria-label*='Next'], [data-kit-card] button, main button" },
   { name: "Kit page", path: "/kits/luminol", tap: "main button, main summary" },
   { name: "Demo lab", path: "/demo", tap: "main button" },
-  { name: "Teach", path: "/teach", tap: "main button, main summary", signedIn: true },
+  { name: "Teacher home", path: "/dashboard", tap: "main button, main summary", signedIn: true },
   { name: "Order", path: "/order/luminol", tap: "button[aria-label*='more'], button[aria-label*='More'], main button", signedIn: true },
 ];
 

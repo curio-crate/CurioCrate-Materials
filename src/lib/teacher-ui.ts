@@ -4,7 +4,8 @@ import type { TeacherViewer } from "./auth/viewer";
 import { pilotForOrg } from "./pilot";
 
 /*
- * teacher_v2: the simple teacher side (Teach · Orders · Curie). TEACHER_V2 = all (default) | pilot | off.
+ * teacher_v2: the experimental one-screen teacher side (Teach · Orders · Curie). Off by default since 27 Nov 2026:
+ * the founders preferred the original layout, redesigned (design-system/MASTER.md). TEACHER_V2 = off (default) | pilot | all.
  * For two weeks after launch a teacher can switch back with "Use the old view" (cookie cc_ui=old); after
  * TEACHER_V2_OLD_UNTIL the old view is gone and the link disappears.
  */
@@ -16,7 +17,7 @@ export const oldViewOffered = (now = new Date()) => now.toISOString().slice(0, 1
 
 export async function teacherV2(v: TeacherViewer | null) {
   if (!v) return false;
-  const mode = (process.env.TEACHER_V2 ?? "all").trim().toLowerCase();
+  const mode = (process.env.TEACHER_V2 ?? "off").trim().toLowerCase();
   if (mode === "off") return false;
   const jar = await cookies();
   if (oldViewOffered() && jar.get(OLD_VIEW_COOKIE)?.value === "old") return false;

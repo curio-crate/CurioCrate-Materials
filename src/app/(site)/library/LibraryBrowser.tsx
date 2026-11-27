@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/ui/Feedback";
 import { Icon } from "@/components/ui/Icon";
-import { LessonCard } from "@/components/ui/LessonCard";
 import styles from "./library.module.css";
 
 export type LibraryItem = {
@@ -34,7 +33,9 @@ const TIME = [
  * the result count is always shown and announced, and "Clear" brings everything back in one click.
  * "/" focuses the search box from anywhere on the page.
  */
-export function LibraryBrowser({ items, kits, initialQuery, initialKit }: { items: LibraryItem[]; kits: { slug: string; name: string; cap: string }[]; initialQuery: string; initialKit: string }) {
+export type LibraryKit = { slug: string; name: string; fullName: string; cap: string; grades: string; owned: boolean; soon: boolean };
+
+export function LibraryBrowser({ items, kits, initialQuery, initialKit }: { items: LibraryItem[]; kits: LibraryKit[]; initialQuery: string; initialKit: string }) {
   const [q, setQ] = useState(initialQuery);
   const [kit, setKit] = useState(kits.some((k) => k.slug === initialKit) ? initialKit : "");
   const [type, setType] = useState("");
@@ -80,69 +81,60 @@ export function LibraryBrowser({ items, kits, initialQuery, initialKit }: { item
 
   return (
     <div className={styles.wrap}>
-      <div className="sx-filters" role="search">
-        <div className="field field-search">
-          <label className="label" htmlFor="lib-q">
-            Search
+      <div className={styles.bar} role="search">
+        <div className={styles.searchBox}>
+          <Icon name="search" size={18} className={styles.searchIcon} />
+          <label className="sr-only" htmlFor="lib-q">
+            Search lessons
           </label>
-          <div className={styles.searchBox}>
-            <Icon name="search" size={18} className={styles.searchIcon} />
-            <input ref={box} id="lib-q" className={`input ${styles.searchInput}`} type="search" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" aria-describedby="lib-q-hint" />
-          </div>
-          <span className="hint" id="lib-q-hint">
-            For example: luminol, circuits, MS-PS1-2. Press / to jump here.
-          </span>
+          <input ref={box} id="lib-q" className={styles.searchInput} type="search" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" placeholder="Search lessons, labs, standards (e.g. luminol, MS-PS1-2)" />
+          <kbd className={styles.kbd} aria-hidden="true">
+            /
+          </kbd>
         </div>
-        <div className="sx-filters-row">
-          <div className="field">
-            <label className="label" htmlFor="lib-kit">
-              Kit
-            </label>
-            <select id="lib-kit" className="select" value={kit} onChange={(e) => setKit(e.target.value)}>
-              <option value="">All kits</option>
-              {kits.map((k) => (
-                <option key={k.slug} value={k.slug}>
-                  {k.name}
-                </option>
-              ))}
-            </select>
+        <div className={styles.filters}>
+          <div className={styles.kitChips} role="group" aria-label="Kit">
+            <button type="button" className={styles.chip} aria-pressed={!kit} onClick={() => setKit("")}>
+              All kits
+            </button>
+            {kits.map((k) => (
+              <button key={k.slug} type="button" className={styles.chip} data-cap={k.cap} aria-pressed={kit === k.slug} onClick={() => setKit(kit === k.slug ? "" : k.slug)}>
+                <span className="sx-dot" aria-hidden="true" /> {k.name}
+              </button>
+            ))}
           </div>
-          <div className="field">
-            <label className="label" htmlFor="lib-type">
-              Type
-            </label>
-            <select id="lib-type" className="select" value={type} onChange={(e) => setType(e.target.value)}>
-              <option value="">Everything</option>
-              {types.map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label className="label" htmlFor="lib-std">
-              Standard
-            </label>
-            <select id="lib-std" className="select" value={standard} onChange={(e) => setStandard(e.target.value)}>
-              <option value="">Any standard</option>
-              {standards.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
-          <fieldset className={styles.time}>
-            <legend className="label">Time</legend>
-            <div className="sx-chips">
-              {TIME.map((t) => (
-                <button key={t.id} type="button" className="sx-chip" aria-pressed={time === t.id} onClick={() => setTime(t.id)}>
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          <label className="sr-only" htmlFor="lib-type">
+            Type
+          </label>
+          <select id="lib-type" className={styles.select} value={type} onChange={(e) => setType(e.target.value)}>
+            <option value="">Every type</option>
+            {types.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <label className="sr-only" htmlFor="lib-std">
+            Standard
+          </label>
+          <select id="lib-std" className={styles.select} value={standard} onChange={(e) => setStandard(e.target.value)}>
+            <option value="">Any standard</option>
+            {standards.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <label className="sr-only" htmlFor="lib-time">
+            Time
+          </label>
+          <select id="lib-time" className={styles.select} value={time} onChange={(e) => setTime(e.target.value)}>
+            {TIME.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -159,27 +151,71 @@ export function LibraryBrowser({ items, kits, initialQuery, initialKit }: { item
       </div>
 
       {results.length ? (
-        <ul className={styles.list}>
-          {results.map((i) => (
-            <li key={i.id}>
-              <LessonCard
-                item={i}
-                state={i.locked ? "locked" : "open"}
-                action={
-                  i.locked ? (
-                    <Link href="/redeem" className="btn btn-sm" aria-label={`Activate the ${i.kitName} kit to open ${i.title}`}>
-                      <Icon name="key" size={14} /> Activate kit
-                    </Link>
-                  ) : (
-                    <Link href={i.href} className="btn btn-sm" aria-label={`Open ${i.title}`}>
-                      Open <Icon name="arrow" size={14} />
-                    </Link>
-                  )
-                }
-              />
-            </li>
-          ))}
-        </ul>
+        <div className={styles.groups}>
+          {[...kits]
+            .sort((a, b) => Number(b.owned) - Number(a.owned) || Number(a.soon) - Number(b.soon))
+            .map((k) => {
+              const mine = results.filter((i) => i.kitSlug === k.slug);
+              if (!mine.length) return null;
+              const locked = mine.filter((i) => i.locked).length;
+              return (
+                <section key={k.slug} className={styles.group} data-cap={k.cap} aria-labelledby={`kit-${k.slug}`}>
+                  <header className={styles.groupHead}>
+                    <span className={styles.groupMark} aria-hidden="true">
+                      <Icon name="lab" size={20} />
+                    </span>
+                    <div className={styles.groupText}>
+                      <h2 id={`kit-${k.slug}`}>{k.fullName}</h2>
+                      <p>
+                        {k.grades} · {mine.length} {mine.length === 1 ? "item" : "items"}
+                        {locked && !k.owned ? ` · ${locked} locked` : ""}
+                      </p>
+                    </div>
+                    {k.owned ? (
+                      <span className={styles.on}>
+                        <Icon name="check" size={14} /> Active
+                      </span>
+                    ) : k.soon ? (
+                      <span className={styles.soon}>Coming soon · preview</span>
+                    ) : (
+                      <Link href="/redeem" className="btn btn-sm btn-solid">
+                        <Icon name="key" size={14} /> Activate the {k.name} kit
+                      </Link>
+                    )}
+                  </header>
+                  <ul className={styles.cards}>
+                    {mine.map((i) => (
+                      <li key={i.id}>
+                        <Link href={i.href} className={styles.card} data-locked={i.locked || undefined}>
+                          <span className={styles.cardTop}>
+                            <span className={styles.typeIcon} data-type={i.type} aria-hidden="true">
+                              <Icon name={i.type} size={18} />
+                            </span>
+                            <span className={styles.typeLabel}>
+                              {i.typeLabel}
+                              {i.minutes ? ` · ${i.minutes} min` : ""}
+                            </span>
+                            <Icon name={i.locked ? "lock" : "arrow"} size={15} className={styles.cardGo} />
+                            {i.locked && <span className="sr-only">Locked</span>}
+                          </span>
+                          <strong className={styles.cardTitle}>{i.title}</strong>
+                          <span className={styles.cardSummary}>{i.summary}</span>
+                          {i.ngss.length > 0 && (
+                            <span className={styles.ngss}>
+                              {i.ngss.slice(0, 3).map((n) => (
+                                <span key={n}>{n}</span>
+                              ))}
+                              {i.ngss.length > 3 && <span>+{i.ngss.length - 3}</span>}
+                            </span>
+                          )}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+        </div>
       ) : (
         <EmptyState
           title="Nothing matches that."

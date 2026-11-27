@@ -1,69 +1,166 @@
-.fab {
+/* Curie: a launcher in the bottom-right corner and a chat card anchored to it (design-system/MASTER.md). */
+.dock {
   position: fixed;
   right: 20px;
-  bottom: 56px;
-  z-index: 50;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 14px;
+  bottom: 20px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+.dock > * {
+  pointer-events: auto;
+}
+
+.launcher {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background: var(--sx-fill, var(--sx-accent));
+  color: var(--sx-on-accent);
+  box-shadow: 0 10px 28px rgba(11, 27, 58, 0.28), 0 2px 6px rgba(11, 27, 58, 0.18);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.launcher:hover {
+  background: var(--sx-fill-hover, var(--sx-accent-hover));
+  box-shadow: 0 14px 34px rgba(11, 27, 58, 0.32), 0 3px 8px rgba(11, 27, 58, 0.2);
+}
+.launcher:focus-visible {
+  outline: 3px solid var(--sx-accent-ring);
+  outline-offset: 3px;
+}
+/* A small label beside the button until Curie has been opened once. */
+.hint {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  padding: 7px 12px;
   border-radius: 999px;
-  border: 1px solid var(--sx-border-strong);
   background: var(--sx-surface);
   color: var(--sx-heading);
-  font: inherit;
-  font-weight: 700;
-  font-size: 14px;
-  box-shadow: 0 6px 20px rgba(11, 27, 58, 0.14);
-  cursor: pointer;
-}
-.kbd {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  padding: 1px 6px;
-  border-radius: 6px;
   border: 1px solid var(--sx-border);
-  color: var(--sx-muted);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(11, 27, 58, 0.12);
 }
-.panel {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 70;
-  width: min(420px, 100vw);
-  padding: 14px 16px;
-  background: var(--sx-bg);
-  border-left: 1px solid var(--sx-border);
-  box-shadow: -12px 0 40px rgba(11, 27, 58, 0.18);
+
+.card {
+  width: 384px;
+  height: min(600px, calc(100vh - 120px));
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: 10px;
+  border-radius: 20px;
+  border: 1px solid var(--sx-border);
+  background: var(--sx-bg);
+  box-shadow: 0 24px 60px rgba(11, 27, 58, 0.22), 0 4px 14px rgba(11, 27, 58, 0.1);
+  overflow: hidden;
+  transform-origin: bottom right;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    animation: pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.96);
+    }
+  }
 }
 .head {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  color: var(--sx-heading);
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  background: var(--sx-navy);
+  color: var(--sx-on-navy);
+}
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--sx-on-brand-fill);
+  color: var(--sx-on-navy);
+  flex: none;
+}
+.who {
+  display: grid;
+  line-height: 1.2;
+  margin-right: auto;
+}
+.who strong {
+  font-family: var(--font-label);
+  font-size: 16px;
+}
+.who span {
+  font-size: 12px;
+  color: var(--sx-on-navy-muted);
+}
+.headLink {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sx-on-navy);
+  text-decoration: underline;
+  text-decoration-color: var(--sx-navy-line);
+  text-underline-offset: 3px;
 }
 .close {
-  background: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   border: 0;
-  font: inherit;
-  font-weight: 600;
-  color: var(--sx-heading);
-  text-decoration: underline;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--sx-on-navy);
   cursor: pointer;
 }
-@media print {
-  .fab,
-  .panel {
+.close:hover {
+  background: var(--sx-on-brand-fill);
+}
+.close:focus-visible {
+  outline: 2px solid var(--sx-on-navy);
+}
+.body {
+  min-height: 0;
+  padding: 12px 14px 14px;
+}
+
+/* Phones: the card becomes a sheet from the bottom; the button stays small in the corner. */
+@media (max-width: 600px) {
+  .dock {
+    right: 14px;
+    bottom: 14px;
+  }
+  .card {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: 84px;
+    width: auto;
+    height: min(62vh, 560px);
+  }
+  .launcher {
+    width: 52px;
+    height: 52px;
+  }
+  .hint {
     display: none;
   }
 }
-/* On phones Curie is in the menu; a floating button would sit on top of list rows. */
-@media (max-width: 700px) {
-  .fab {
+@media print {
+  .dock {
     display: none;
   }
 }

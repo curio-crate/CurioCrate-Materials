@@ -31,9 +31,17 @@ export function ClassCard({ id, name, code, students, assigned, compact = false,
         </code>
       </Link>
     );
+  // A short badge from the class name: "Period 3 Science" → "P3", "Biology" → "BI".
+  const words = name.trim().split(/\s+/);
+  const num = name.match(/\d+/)?.[0];
+  const badge = (num ? `${words[0][0]}${num}` : words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase().slice(0, 3);
+  const note = finished === undefined ? null : !students ? { text: "Show students the code", tone: "todo" } : !assigned ? { text: "Nothing switched on yet", tone: "todo" } : finished ? { text: `${finished} finished this week`, tone: "good" } : { text: "Nothing finished this week", tone: "quiet" };
   return (
     <Link href={`/classes/${id}`} className={`card card-link ${styles.classCard}`}>
       <span className={styles.classTop}>
+        <span className={styles.classBadge} aria-hidden="true">
+          {badge}
+        </span>
         <span className={styles.className}>{name}</span>
         <Icon name="arrow" size={16} />
       </span>
@@ -43,16 +51,16 @@ export function ClassCard({ id, name, code, students, assigned, compact = false,
       </code>
       <span className={styles.seats}>
         <span>
-          <strong>{students}</strong> of {MAX_STUDENTS_PER_CLASS} students
+          <Icon name="users" size={14} /> <strong>{students}</strong>/{MAX_STUDENTS_PER_CLASS} students
         </span>
         <span>
-          <strong>{assigned}</strong> switched on
+          <Icon name="unlock" size={14} /> <strong>{assigned}</strong> on
         </span>
       </span>
       {meter}
-      {finished !== undefined && (
-        <span className={styles.classNote}>
-          {!students ? "No students yet: show them the code" : !assigned ? "Nothing switched on yet" : finished ? `${finished} finished this week` : "Nothing finished this week yet"}
+      {note && (
+        <span className={styles.classNote} data-tone={note.tone}>
+          {note.text}
         </span>
       )}
     </Link>

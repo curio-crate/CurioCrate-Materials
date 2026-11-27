@@ -20,6 +20,7 @@ import { CURIE_RETENTION_DAYS } from "@/lib/legal";
 import { viewerAccess } from "@/lib/viewer-grants";
 import { assignAction, curieAction, deleteClassAction, namesModeAction, newCodeAction, pauseJoinAction, removeStudentAction, renameClassAction } from "../actions";
 import styles from "../classes.module.css";
+import { CurieForTeachers } from "@/components/curie/CurieForTeachers";
 
 export const metadata: Metadata = { title: "Class" };
 
@@ -44,6 +45,7 @@ export default async function ClassPage(props: PageProps<"/classes/[id]">) {
 
   return (
     <div className="container-wide">
+      <CurieForTeachers />
       <Link href="/classes" className={styles.back}>
         <Icon name="back" size={15} /> All classes
       </Link>

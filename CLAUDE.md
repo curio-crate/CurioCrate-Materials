@@ -38,12 +38,12 @@ tokens (no Tailwind), Drizzle on Neon Postgres (PGlite locally and in tests), Cl
 - Merging to `main` does not deploy (Vercel Hobby blocks this private repo). Deploys are made by hand from a
   `git archive` export of `main`, with the Vercel CLI.
 
-## The teacher side (teacher_v2)
+## The teacher side
 
-Three places only: **Teach · Orders · Curie**; everything else lives in the avatar menu. One primary button per screen;
-everything else is a quiet link. Teacher words (Share with class, Add a kit, Orders), never system words (activate,
-entitlement, SKU). Teach must fit 1366×768 without scrolling: `node scripts/audit/teach-v2.mjs <url> <dir>` runs the
-five-task test and checks it. Decisions: DECISIONS D18 (stock in runs), D19.
+Home · Classes · Library · Orders · Training, styled to `design-system/MASTER.md` (Soft UI, bento grid, CurioCrate
+blue). Before shipping a teacher-page change: `node scripts/audit/teacher-buttons.mjs <url> <dir>` (every link and
+key button) and `e2e/a11y-teacher.spec.ts` (axe, both themes). The one-screen "Teach" layout is off (`TEACHER_V2`,
+DECISIONS D20). Curie for teachers is a corner widget only (`components/curie/CuriePanel.tsx`), never a full page.
 
 **Curie for teachers** (`src/lib/curie-teacher/`): the model proposes, code computes and checks, the teacher confirms.
 Write tools only make action cards; numbers on cards come from code (`compute_materials`), never the model. Hazard

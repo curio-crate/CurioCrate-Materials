@@ -419,3 +419,17 @@
     opacity: 0;
   }
 }
+
+/* Present: the lesson full screen for the projector, above the "Teach this" tools. */
+.present {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--sx-border);
+  background: var(--sx-surface);
+}
+.present button {
+  width: 100%;
+}

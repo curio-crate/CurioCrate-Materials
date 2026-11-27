@@ -19,11 +19,13 @@ import { fileLabel } from "@/lib/files";
 import { isTeacherOnly, MATERIAL, asMaterialKind } from "@/lib/materials";
 import { packageUrl } from "@/lib/packages";
 import { LessonExtras } from "./LessonExtras";
-import { TeacherLesson } from "./TeacherLesson";
+import { slidesFor, TeacherLesson } from "./TeacherLesson";
+import { Presenter } from "./Presenter";
 import { teacherV2 } from "@/lib/teacher-ui";
 import { markDoneAction, undoDoneAction } from "./progress-actions";
 import { LessonToc, type TocItem } from "./LessonToc";
 import styles from "./lesson-page.module.css";
+import { CurieForTeachers } from "@/components/curie/CurieForTeachers";
 
 export async function generateMetadata(props: PageProps<"/lessons/[slug]">): Promise<Metadata> {
   const { slug } = await props.params;
@@ -52,7 +54,7 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
   const header = (
     <header className={styles.head}>
       <nav aria-label="Breadcrumb" className={styles.crumbs}>
-        {viewer ? <Link href="/dashboard">Dashboard</Link> : learner ? <Link href="/student">My learning</Link> : classStudent ? <Link href="/class">My class</Link> : <Link href="/">Home</Link>}
+        {viewer ? <Link href="/dashboard">Home</Link> : learner ? <Link href="/student">My learning</Link> : classStudent ? <Link href="/class">My class</Link> : <Link href="/">Home</Link>}
         <Icon name="chevron" size={14} />
         {kit && viewer ? (
           <Link href={`/kits/${kit.slug}`} className={styles.crumbKit}>
@@ -94,6 +96,7 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
     if (gate.status === 404) notFound();
     return (
       <div className="container" data-cap={kit?.accent}>
+      <CurieForTeachers />
         {header}
         <LockedPanel reason={gate.reason as "sign_in" | "needs_kit" | "needs_subscription" | "not_assigned" | "student_locked"} kitSlug={kit?.slug} kitName={kit?.name} next={`/lessons/${slug}`} tier={item.requiredTier} />
       </div>
@@ -136,6 +139,7 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
 
   return (
     <div className="container" data-cap={kit?.accent}>
+      <CurieForTeachers />
       {header}
       <div className={styles.layout}>
         <article className={styles.article} aria-label={item.title}>
@@ -259,6 +263,12 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
         </article>
 
         <aside className={styles.aside} aria-label="Lesson tools">
+          {viewer && item.type === "instructions" && item.body.length > 0 && (
+            <div className={styles.present}>
+              <Presenter slides={slidesFor(item)} title={item.title} />
+              <span className="hint">Full screen for the projector: steps, questions and safety.</span>
+            </div>
+          )}
           {viewer && (
             <LessonExtras
               slug={item.slug}

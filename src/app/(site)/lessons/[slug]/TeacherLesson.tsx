@@ -27,7 +27,7 @@ const TABS = [
 ] as const;
 
 /** Slides for Present, straight from the lesson: title, safety, each step, each question for the class. */
-function slidesFor(item: ContentItem): Slide[] {
+export function slidesFor(item: Pick<ContentItem, "title" | "summary" | "body">): Slide[] {
   const out: Slide[] = [{ kind: "title", heading: item.title, text: item.summary }];
   for (const b of item.body) {
     if (b.type === "callout" && b.tone === "safety") out.push({ kind: "safety", heading: b.title, text: b.text });

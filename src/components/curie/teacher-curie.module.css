@@ -147,3 +147,11 @@
 .compact .answer {
   font-size: 14px;
 }
+
+/* Inside the corner widget the header already says who Curie is. */
+.compact .helloTitle {
+  display: none;
+}
+.compact .hello {
+  padding: 4px 0;
+}

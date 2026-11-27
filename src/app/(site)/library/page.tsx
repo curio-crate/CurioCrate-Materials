@@ -4,6 +4,7 @@ import { requireSchool } from "@/lib/auth/viewer";
 import { contentHref, isShipped, kitContent, listKits, TYPE_LABEL } from "@/lib/content";
 import { viewerAccess } from "@/lib/viewer-grants";
 import { LibraryBrowser, type LibraryItem } from "./LibraryBrowser";
+import { CurieForTeachers } from "@/components/curie/CurieForTeachers";
 
 export const metadata: Metadata = { title: "Library" };
 
@@ -38,8 +39,9 @@ export default async function LibraryPage(props: PageProps<"/library">) {
   });
   return (
     <div className="container-wide">
+      <CurieForTeachers />
       <PageHead eyebrow="Library" size="h1" title="Find a lesson" lead="Every lesson, lab, video and handout from your kits. Type what you're teaching, or narrow it down below." />
-      <LibraryBrowser items={items} kits={kits.map((k) => ({ slug: k.slug, name: k.shortName, cap: k.accent }))} initialQuery={typeof sp.q === "string" ? sp.q : ""} initialKit={typeof sp.kit === "string" ? sp.kit : ""} />
+      <LibraryBrowser items={items} kits={kits.map((k) => ({ slug: k.slug, name: k.shortName, fullName: k.name, cap: k.accent, grades: k.gradeBand, owned: access.grants.subscription || access.grants.kitIds.has(k.id), soon: k.status !== "available" }))} initialQuery={typeof sp.q === "string" ? sp.q : ""} initialKit={typeof sp.kit === "string" ? sp.kit : ""} />
     </div>
   );
 }
