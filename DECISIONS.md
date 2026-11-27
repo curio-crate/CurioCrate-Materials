@@ -97,3 +97,23 @@ the Luminol lessons by slug. Ids, access tiers, class switches and all student d
 Migration 0014 approved. For the rest of brief v2 (all phases), the founders approved the needed migrations up
 front, without a review per phase. The D9 rules still hold: new tables only, never touching existing tables, rows or
 student features, and the automatic backup (D13) runs before every one. Each is listed in CHANGELOG.md.
+
+
+## D18. School stock is counted in runs (needs founder confirmation)
+One run = one student doing the lab once. One Luminol kit serves one student and comes with that student's first
+run; each refill adds one more run (D11: refills are priced per student per lab). A class uses a run per student
+when its teacher marks the run lesson (A.3, the six-well screen) taught. A school with no kits is offered kits, not
+refills. [CONFIRM] whether a kit box's reusable parts serve the same student only, or one student per period (which
+would change how many kits a teacher with several periods needs).
+
+## D19. Teacher v2: Teach · Orders · Curie (from the "dead simple" brief)
+- The teacher side is three places. Everything else is in the avatar menu. Flag `TEACHER_V2` = all (default) |
+  pilot | off; "Use the old view" until `TEACHER_V2_OLD_UNTIL` (2026-12-11), then the link disappears.
+- A school cart becomes one school order with one quote per product (quotes hold one product each), so the tested
+  quote → PO → invoice flow is unchanged. Only school admins submit; everyone else asks for approval.
+- Curie for teachers is separate from the students' Curie.AI (which is unchanged). It proposes, code computes and
+  checks, and the teacher confirms. Hazard requests are refused in code before any model sees them; student names
+  never reach the model; numbers on action cards come only from code. Model: ANTHROPIC_MODEL (default
+  claude-opus-5-5) with server-side refusal fallback; without a key a local stand-in runs the same tools.
+- Limits: plans and pilot schools 50 questions a day per teacher (CURIE_TEACHER_DAILY); kit-only teachers 10 a month.
+  Chats are deleted after 30 days unless kept; saved plans and handouts stay until deleted.

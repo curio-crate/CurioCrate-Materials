@@ -147,3 +147,23 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
   lab no longer preloads three unused fonts; the demo no longer downloads the full case, its forms, Curie or sound.
 - Fix: the demo and lab bench showed only part of the bench (the rest black) since the speed change earlier today;
   the wall and bench layers are no longer capped at the stage's width. A test guards it.
+
+## 26 Nov 2026: the teacher side made simple; Curie for teachers; School Orders
+
+- **Teach** replaces Home and Classes: class tabs and the class code on top, Up next with one "Teach it" button,
+  the unit's lessons in order (Taught / Shared / Not started, Share on hover), Ask Curie and School kits beside them.
+  Fits one Chromebook screen (1366×768) without scrolling. Results open in a drawer (CSV download). Settings moved
+  to the avatar menu. "Use the old view" for two weeks. Controls on the daily path cut from 64 to 20.
+- **Lesson pages for teachers**: Present (full-screen slides from the lesson's own steps, questions and safety box),
+  then Teach · Prep · Answers. Prep works out what all your classes need from the school's stock and adds it to the
+  school cart in one click. Answers holds the answer key and "Show students the reveal".
+- **Orders**: one shared cart per school (lines from Prep, Curie or here; clashes never double), Ask for approval /
+  Submit order (school admins), On the way (Requested → Approved → Shipped → Arrived), What our school has. Everyone
+  in a school order is emailed when it ships and arrives. Invoices for admins only.
+- **Curie for teachers**: plans around the teacher's own curriculum ("My teaching"), explains, adapts lessons (safety
+  and amount steps locked), makes handouts, shares and schedules lessons and adds to the school cart, always with a
+  Confirm button. On every teacher page with "/". 31 evals (evals/curie/), run in CI against a local stand-in.
+- Migration 0022 (new tables only): class_lesson_plan, school_cart_lines, school_orders, teacher_context,
+  curie_teacher_threads, curie_teacher_messages, curie_teacher_outputs.
+- Fixed on the way: the class "+ Class" form stayed open after adding; Share could share the answer key; the Curie
+  page didn't send a question that came with the link.

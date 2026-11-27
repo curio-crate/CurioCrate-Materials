@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { count, eq } from "drizzle-orm";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { teacherV2 } from "@/lib/teacher-ui";
 import { ClassCard } from "@/app/(site)/classes/ClassCard";
 import { KitArt } from "@/components/kit/KitArt";
 import { Checklist, type ChecklistStep } from "@/components/ui/Checklist";
@@ -16,10 +18,9 @@ import { manageableSubscriptions } from "@/lib/subscriptions";
 import { dollars, quotesForOrg } from "@/lib/store";
 import { pilotForOrg } from "@/lib/pilot";
 import { checkinDue } from "@/lib/pilot-metrics";
-import { checkinAction } from "./checkin-actions";
 import { accessReasons } from "@/lib/plan-sales";
 import { operatorNoticeFor } from "@/lib/separation";
-import { operatorAction } from "./operator-actions";
+import { CheckinForm, OperatorForm } from "./SchoolForms";
 import {
   contentHref,
   isShipped,
@@ -34,7 +35,6 @@ import { recentViews } from "@/lib/views";
 import { CopyCode } from "./CopyCode";
 import { SchoolMembers } from "./SchoolMembers";
 import styles from "./dashboard.module.css";
-import { brand } from "@/config/brand";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -48,6 +48,11 @@ export const metadata: Metadata = { title: "Home" };
 export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const sp = await props.searchParams;
   const v = await requireSchool("/dashboard");
+  if (await teacherV2(v)) {
+    const pass = new URLSearchParams();
+    for (const k of ["ok", "err"]) if (typeof sp[k] === "string") pass.set(k, sp[k] as string);
+    redirect(`/teach${pass.size ? `?${pass}` : ""}`);
+  }
   const [kits, access, recent, myClasses, d] = await Promise.all([
     listKits(),
     viewerAccess(),
@@ -162,22 +167,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
       <SchoolMembers v={v} />
 
       {notice && (
-        <form action={operatorAction} className={styles.checkin} aria-label="Operator change">
-          <p className="eyebrow">For school admins</p>
-          <h2 className="h3">{notice.legalName} now runs {brand.shortName}.</h2>
-          <p style={{ margin: 0 }}>
-            Your access continues to the end of what you paid for. Your school&rsquo;s data moves to {notice.legalName} only if you accept their{" "}
-            <Link href="/terms">terms</Link>. If you decline, you can export your data first.
-          </p>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button type="submit" name="decision" value="accept" className="btn btn-solid">
-              Accept
-            </button>
-            <button type="submit" name="decision" value="decline" className="btn">
-              Decline
-            </button>
-          </div>
-        </form>
+        <OperatorForm notice={notice} />
       )}
       {pilot && (
         <section className={styles.pilot} aria-label="Your pilot">
@@ -200,36 +190,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
         </section>
       )}
       {due && (
-        <form action={checkinAction} id="checkin" className={styles.checkin} aria-label="Pilot check-in">
-          <p className="eyebrow">Pilot check-in · 4 quick questions</p>
-          <h2 className="h3">Your class ran the Luminol lab. How did it go?</h2>
-          <fieldset>
-            <legend>1. Did you run it?</legend>
-            <label>
-              <input type="radio" name="ran" value="yes" defaultChecked /> Yes
-            </label>
-            <label>
-              <input type="radio" name="ran" value="no" /> Not yet
-            </label>
-          </fieldset>
-          <label>
-            2. Setup took (minutes) <input name="minutes" type="number" min={0} max={600} className="input" style={{ maxWidth: 100 }} />
-          </label>
-          <label>
-            3. Anything broken or missing? <input name="broke" className="input" maxLength={1000} />
-          </label>
-          <fieldset>
-            <legend>4. Would you buy refills or more kits?</legend>
-            {["yes", "maybe", "no"].map((x) => (
-              <label key={x}>
-                <input type="radio" name="buy" value={x} required /> {x[0].toUpperCase() + x.slice(1)}
-              </label>
-            ))}
-          </fieldset>
-          <button type="submit" className="btn btn-solid">
-            Send
-          </button>
-        </form>
+        <CheckinForm />
       )}
       <AccessStrip
         reasons={reasons.map((r) => ({ what: r.what === "Kit" ? (kits.find((k) => k.id === r.kitId)?.shortName ?? "Kit") + " kit" : r.what, why: r.why, until: r.until }))}

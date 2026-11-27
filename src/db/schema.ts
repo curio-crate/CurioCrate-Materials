@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  date,
   bigserial,
   boolean,
   index,
@@ -1389,3 +1390,115 @@ export const adminMfa = pgTable("admin_mfa", {
   lastStep: integer("last_step").notNull().default(0),
   createdAt: createdAt(),
 });
+
+// ---------- Teacher v2 (docs/TEACHER_AUDIT.md): the Teach screen, School Orders, Curie for teachers ----------
+
+/** Where a class is in a unit: when the teacher plans to teach a lesson, and when they marked it taught. */
+export const classLessonPlan = pgTable(
+  "class_lesson_plan",
+  {
+    classId: uuid("class_id").notNull().references(() => classes.id, { onDelete: "cascade" }),
+    contentId: uuid("content_id").notNull().references(() => contentItems.id, { onDelete: "cascade" }),
+    scheduledFor: date("scheduled_for"),
+    taughtAt: timestamp("taught_at", { withTimezone: true }),
+    updatedByTeacherId: uuid("updated_by_teacher_id").references(() => teachers.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.classId, t.contentId] })],
+);
+
+/**
+ * The school's shared cart. Anyone at the school adds lines (from a lesson's Prep tab, from Curie, from the kit
+ * page); an admin submits the whole cart as one school order. Lines are never deleted: removing one marks it removed.
+ */
+export const schoolCartLines = pgTable(
+  "school_cart_lines",
+  {
+    id: id(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    skuId: uuid("sku_id").notNull().references(() => skus.id),
+    quantity: integer("quantity").notNull(),
+    note: text("note"),
+    addedByTeacherId: uuid("added_by_teacher_id").references(() => teachers.id, { onDelete: "set null" }),
+    source: text("source").notNull().default("orders"), // orders | lesson | curie | kit
+    status: text("status").notNull().default("open"), // open | submitted | removed
+    schoolOrderId: uuid("school_order_id"),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("school_cart_org_idx").on(t.orgId, t.status)],
+);
+
+/** One submitted school cart. It becomes one quote per product (quotes hold one product each), all under this order. */
+export const schoolOrders = pgTable(
+  "school_orders",
+  {
+    id: id(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    submittedByTeacherId: uuid("submitted_by_teacher_id").references(() => teachers.id, { onDelete: "set null" }),
+    payment: text("payment").notNull(), // po | card
+    quoteIds: uuid("quote_ids").array().notNull(),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("school_orders_org_idx").on(t.orgId)],
+);
+
+/** "My teaching": what a teacher tells Curie about their own teaching. Private to the teacher; editable and deletable. */
+export const teacherContext = pgTable("teacher_context", {
+  teacherId: uuid("teacher_id").primaryKey().references(() => teachers.id, { onDelete: "cascade" }),
+  grade: text("grade"),
+  periodMinutes: integer("period_minutes"),
+  classCount: integer("class_count"),
+  classSize: integer("class_size"),
+  curriculumName: text("curriculum_name"),
+  curriculum: text("curriculum"),
+  notes: text("notes"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** A teacher's conversation with Curie. Deleted after 30 days unless saved. */
+export const curieTeacherThreads = pgTable(
+  "curie_teacher_threads",
+  {
+    id: id(),
+    teacherId: uuid("teacher_id").notNull().references(() => teachers.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    saved: boolean("saved").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("curie_teacher_threads_teacher_idx").on(t.teacherId)],
+);
+
+/** One turn: the teacher's message, or Curie's answer with its tool calls and action cards. Token cost per message. */
+export const curieTeacherMessages = pgTable(
+  "curie_teacher_messages",
+  {
+    id: id(),
+    threadId: uuid("thread_id").notNull().references(() => curieTeacherThreads.id, { onDelete: "cascade" }),
+    teacherId: uuid("teacher_id").notNull().references(() => teachers.id, { onDelete: "cascade" }),
+    role: text("role").notNull(), // teacher | curie
+    text: text("text").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>(),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("curie_teacher_messages_thread_idx").on(t.threadId), index("curie_teacher_messages_teacher_idx").on(t.teacherId, t.createdAt)],
+);
+
+/** What Curie made that the teacher kept: an adapted plan or a handout. Kept until the teacher deletes it. */
+export const curieTeacherOutputs = pgTable(
+  "curie_teacher_outputs",
+  {
+    id: id(),
+    teacherId: uuid("teacher_id").notNull().references(() => teachers.id, { onDelete: "cascade" }),
+    contentId: uuid("content_id").references(() => contentItems.id, { onDelete: "set null" }),
+    kind: text("kind").notNull(), // plan | handout
+    title: text("title").notNull(),
+    body: jsonb("body").$type<Block[]>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("curie_teacher_outputs_teacher_idx").on(t.teacherId)],
+);

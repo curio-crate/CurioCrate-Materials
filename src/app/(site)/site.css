@@ -943,3 +943,8 @@ html[data-reveal="on"] .site .reveal:not(.is-in) {
 html:has(.site) {
   scroll-padding-top: 16px;
 }
+
+/* The new teacher side's pages end close to the one-line footer, so Teach fits one Chromebook screen. */
+.site:has(footer[data-compact]) .page {
+  padding-bottom: var(--sx-4, 16px);
+}

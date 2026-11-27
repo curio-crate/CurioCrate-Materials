@@ -210,7 +210,10 @@ const notify = async (quoteId: string, subject: string, text: string) => {
   const d = await db();
   const [q] = await d.select().from(quotes).where(eq(quotes.id, quoteId));
   const [t] = q?.teacherId ? await d.select().from(teachers).where(eq(teachers.id, q.teacherId)) : [];
-  if (t) await sendEmail({ to: t.email, subject, text });
+  // The teacher who made the quote, and everyone whose cart lines went into this school order.
+  const { orderParticipants } = await import("./school-orders");
+  const to = new Set([...(t ? [t.email] : []), ...(await orderParticipants(quoteId))]);
+  for (const email of to) await sendEmail({ to: email, subject, text });
 };
 
 /** Packing: staff scan or type each box's serial; those boxes are linked to this order and school. */

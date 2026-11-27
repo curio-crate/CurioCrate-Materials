@@ -1,0 +1,251 @@
+/* The teacher's lesson page: one primary button (Present), quiet links, three tabs. */
+.wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px 24px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.head {
+  margin-bottom: 14px;
+}
+.kicker {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--sx-muted);
+}
+.kicker a {
+  color: var(--sx-muted);
+}
+.classPick a {
+  margin-right: 10px;
+  color: var(--sx-muted);
+}
+.classPick a[aria-current="true"] {
+  color: var(--sx-heading);
+  font-weight: 700;
+}
+.title {
+  margin: 0 0 14px;
+  font-size: 30px;
+  line-height: 1.15;
+  color: var(--sx-heading);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.quiet {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sx-heading);
+  text-decoration: underline;
+  text-decoration-color: var(--sx-border-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.quiet:hover {
+  text-decoration-color: currentColor;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--sx-border);
+}
+.tab {
+  padding: 10px 16px;
+  border-bottom: 2px solid transparent;
+  color: var(--sx-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+.tab[aria-selected="true"] {
+  color: var(--sx-heading);
+  border-bottom-color: var(--sx-heading);
+}
+.panel {
+  padding: 18px 0;
+}
+.h {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-family: var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sx-muted);
+}
+.h3 {
+  margin: 18px 0 8px;
+  font-size: 15px;
+  color: var(--sx-heading);
+}
+
+.teach {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 28px;
+}
+.say {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--sx-surface-2);
+  border: 1px solid var(--sx-border);
+  align-self: start;
+}
+.lab {
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+.prepGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.price {
+  font-size: 13px;
+  color: var(--sx-muted);
+  margin-left: 8px;
+}
+.ok {
+  color: var(--sx-success);
+  font-weight: 600;
+}
+.oneClass {
+  margin-top: 8px;
+}
+.check {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.check label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.answers {
+  display: grid;
+  gap: 18px;
+  max-width: 760px;
+}
+.reveal {
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--sx-border);
+  background: var(--sx-surface);
+}
+.reveal p {
+  margin: 0 0 10px;
+}
+
+.more {
+  border-top: 1px solid var(--sx-border);
+  padding-top: 8px;
+  display: grid;
+  gap: 4px;
+}
+.more summary {
+  cursor: pointer;
+  padding: 8px 0;
+  font-weight: 600;
+  color: var(--sx-heading);
+}
+.more ul {
+  margin: 0 0 8px;
+}
+
+/* ---------- Present ---------- */
+.present {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--sx-navy);
+  color: var(--sx-on-navy);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  outline: none;
+}
+.slide {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 6vh 8vw;
+  max-width: 1400px;
+}
+.slideKicker {
+  margin: 0 0 2vh;
+  font-family: var(--font-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: clamp(14px, 1.6vw, 22px);
+  color: var(--sx-on-navy-muted);
+}
+.slide[data-kind="safety"] .slideKicker {
+  color: var(--sx-on-navy);
+  text-decoration: underline;
+}
+.slideHeading {
+  margin: 0;
+  font-size: clamp(28px, 4.6vw, 72px);
+  line-height: 1.15;
+  color: var(--sx-on-navy);
+}
+.slideText {
+  margin: 3vh 0 0;
+  font-size: clamp(18px, 2.4vw, 34px);
+  line-height: 1.4;
+  color: var(--sx-on-navy-muted);
+}
+.presentBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 14px;
+  font-size: 15px;
+}
+.presentBar button {
+  background: var(--sx-on-brand-fill);
+  color: var(--sx-on-navy);
+  border: 1px solid var(--sx-navy-line);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font: inherit;
+  cursor: pointer;
+}
+.presentBar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (max-width: 800px) {
+  .teach,
+  .prepGrid {
+    grid-template-columns: 1fr;
+  }
+  .title {
+    font-size: 24px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .slide {
+    animation: slide-in 0.25s ease-out;
+  }
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}

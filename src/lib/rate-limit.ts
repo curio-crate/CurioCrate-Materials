@@ -11,6 +11,7 @@ export const LIMITS = {
   redeem: { max: 30, windowSec: 600 },
   checkout: { max: 20, windowSec: 600 },
   studentLogin: { max: 60, windowSec: 600 },
+  curieTeacher: { max: 20, windowSec: 60 }, // per teacher: a burst guard on top of the daily message limit
 } as const;
 export type Bucket = keyof typeof LIMITS;
 

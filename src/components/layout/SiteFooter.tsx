@@ -33,7 +33,35 @@ const THEMES: { value: SiteTheme; label: string; icon: string }[] = [
   { value: "auto", label: "Match device", icon: "grid" },
 ];
 
-export function SiteFooter({ theme }: { theme: SiteTheme }) {
+export function SiteFooter({ theme, compact = false }: { theme: SiteTheme; compact?: boolean }) {
+  // On the new teacher side the footer is one quiet line, so the Teach screen fits a Chromebook without scrolling.
+  if (compact)
+    return (
+      <footer className={`${styles.footer} ${styles.compact}`} data-compact>
+        <div className={styles.compactRow}>
+          <span>© {new Date().getFullYear()} {brand.shortName}</span>
+          <Link href="/privacy" className={styles.link}>
+            Privacy
+          </Link>
+          <Link href="/terms" className={styles.link}>
+            Terms
+          </Link>
+          <Link href="/accessibility" className={styles.link}>
+            Accessibility
+          </Link>
+          <a href="mailto:contact@curiocrate.org" className={styles.link}>
+            Help
+          </a>
+          <form action="/api/theme" method="post" className={styles.compactTheme} aria-label="Appearance">
+            {THEMES.map((t) => (
+              <button key={t.value} name="theme" value={t.value} className={styles.themeBtn} aria-pressed={theme === t.value} title={t.label}>
+                <Icon name={t.icon} size={14} /> <span className="sr-only">{t.label}</span>
+              </button>
+            ))}
+          </form>
+        </div>
+      </footer>
+    );
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>

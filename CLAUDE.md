@@ -38,6 +38,20 @@ tokens (no Tailwind), Drizzle on Neon Postgres (PGlite locally and in tests), Cl
 - Merging to `main` does not deploy (Vercel Hobby blocks this private repo). Deploys are made by hand from a
   `git archive` export of `main`, with the Vercel CLI.
 
+## The teacher side (teacher_v2)
+
+Three places only: **Teach · Orders · Curie**; everything else lives in the avatar menu. One primary button per screen;
+everything else is a quiet link. Teacher words (Share with class, Add a kit, Orders), never system words (activate,
+entitlement, SKU). Teach must fit 1366×768 without scrolling: `node scripts/audit/teach-v2.mjs <url> <dir>` runs the
+five-task test and checks it. Decisions: DECISIONS D18 (stock in runs), D19.
+
+**Curie for teachers** (`src/lib/curie-teacher/`): the model proposes, code computes and checks, the teacher confirms.
+Write tools only make action cards; numbers on cards come from code (`compute_materials`), never the model. Hazard
+requests are refused in code first; student names never go to the model (counts only). Add every new capability to
+`evals/curie/cases.json`; `tests/curie-evals.test.ts` runs them against the local stand-in, and before a release run
+them live: `npx tsx --conditions=react-server scripts/curie-evals.mts`. Students' Curie.AI (`src/lib/curie.ts`) is a
+separate, unchanged feature.
+
 ## Online labs: the CurioCrate look
 
 Every CurioCrate online lab works the same way: **a real-looking night bench, and one person telling you what to do.**

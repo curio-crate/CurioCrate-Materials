@@ -1,0 +1,212 @@
+/* School Orders: the cart and what we have side by side, what's on the way underneath. */
+.wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 24px 8px;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  gap: 16px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.card {
+  padding: 16px 20px;
+  border: 1px solid var(--sx-border);
+  border-radius: 14px;
+  background: var(--sx-surface);
+}
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.h {
+  margin: 0 0 10px;
+  font-size: 16px;
+  color: var(--sx-heading);
+}
+.hint {
+  font-size: 13px;
+  color: var(--sx-muted);
+}
+.quiet {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sx-heading);
+  text-decoration: underline;
+  text-decoration-color: var(--sx-border-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  list-style: none;
+}
+.quiet::-webkit-details-marker {
+  display: none;
+}
+.money {
+  font-weight: 600;
+  color: var(--sx-heading);
+  text-align: right;
+  min-width: 80px;
+}
+
+.lines {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--sx-border);
+}
+.lineMain {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.qty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.qty input {
+  width: 84px;
+}
+.totalRow {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0 0;
+  font-weight: 700;
+  color: var(--sx-heading);
+}
+
+.addDetails {
+  margin: 6px 0 4px;
+}
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.add input[type="number"] {
+  width: 90px;
+}
+.note {
+  flex: 1;
+  min-width: 180px;
+}
+.note input {
+  width: 100%;
+}
+.submit {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.pay {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 14px;
+  font-size: 14px;
+}
+
+.have {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--sx-border);
+}
+.have:last-child {
+  border-bottom: 0;
+}
+.have p {
+  margin: 0 0 2px;
+}
+.haveName {
+  font-weight: 700;
+  color: var(--sx-heading);
+}
+
+.orders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(140px, auto);
+  gap: 16px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--sx-border);
+}
+.order:last-child {
+  border-bottom: 0;
+}
+.orderMain {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.orderEnd {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  align-items: center;
+  font-size: 13px;
+  color: var(--sx-muted);
+}
+.track {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 4px;
+  font-size: 12px;
+}
+.track li {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--sx-border);
+  color: var(--sx-muted);
+}
+.track li[data-on] {
+  border-color: var(--sx-heading);
+  color: var(--sx-heading);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .order {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .orderEnd {
+    justify-content: flex-start;
+  }
+  .line {
+    grid-template-columns: 1fr auto;
+  }
+  .line .qty {
+    grid-column: 1 / -1;
+  }
+}

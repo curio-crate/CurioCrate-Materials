@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Notice } from "@/app/admin/Notice";
 import { PageHead } from "@/components/ui/PageHead";
+import { redirect } from "next/navigation";
 import { requireSchool } from "@/lib/auth/viewer";
+import { teacherV2 } from "@/lib/teacher-ui";
 import { MAX_CLASSES_PER_TEACHER, MAX_STUDENTS_PER_CLASS } from "@/lib/class-limits";
 import { assignedCounts, classesFor } from "@/lib/classes";
 import { createClassAction } from "./actions";
@@ -13,6 +15,7 @@ export const metadata: Metadata = { title: "Classes" };
 export default async function ClassesPage(props: PageProps<"/classes">) {
   const sp = await props.searchParams;
   const v = await requireSchool("/classes");
+  if (await teacherV2(v)) redirect("/teach");
   const rows = await classesFor(v.teacher.id);
   const counts = await assignedCounts(rows.map((r) => r.c.id));
   const atLimit = rows.length >= MAX_CLASSES_PER_TEACHER;
