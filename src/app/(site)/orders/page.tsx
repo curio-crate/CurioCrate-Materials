@@ -200,9 +200,17 @@ export default async function OrdersPage(props: PageProps<"/orders">) {
       </div>
 
       <section className={`${styles.card} ${styles.way}`} aria-labelledby="way-title">
-        <h2 id="way-title" className={styles.h}>
-          On the way
-        </h2>
+        <div className={styles.cardHead}>
+          <h2 id="way-title" className={styles.h}>
+            On the way
+          </h2>
+          {history.length > 0 && (
+            <span className={styles.hint}>
+              {history.filter((o) => o.status !== "Cancelled" && o.status !== "Refunded").length} orders ·{" "}
+              <strong className={styles.cost}>{dollars(history.filter((o) => o.status !== "Cancelled" && o.status !== "Refunded").reduce((n, o) => n + o.totalCents, 0))}</strong> in total
+            </span>
+          )}
+        </div>
         {history.length || pilot ? (
           <ul className={styles.orders}>
             {history.map((o) => (
@@ -211,6 +219,13 @@ export default async function OrdersPage(props: PageProps<"/orders">) {
                   <strong>
                     {o.quantity} × {o.item}
                   </strong>
+                  <span className={styles.cost}>
+                    {dollars(o.totalCents)}
+                    <span className={styles.hint}>
+                      {" "}
+                      ({dollars(o.unitCents)} each · {o.payment === "po" ? "school PO" : "card"})
+                    </span>
+                  </span>
                   <span className={styles.hint}>
                     {o.number} · asked by {o.requestedBy ?? "someone at your school"} on {day(o.createdAt)}
                     {o.forWho.length ? ` · for ${o.forWho.join("; ")}` : ""}
@@ -242,6 +257,7 @@ export default async function OrdersPage(props: PageProps<"/orders">) {
               <li className={styles.order}>
                 <span className={styles.orderMain}>
                   <strong>{pilot.school.freeUnits} × Luminol Forensics Kit</strong>
+                  <span className={styles.cost}>Free</span>
                   <span className={styles.hint}>Included with the pilot</span>
                 </span>
               </li>

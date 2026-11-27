@@ -34,6 +34,7 @@ import { recentViews } from "@/lib/views";
 import { CopyCode } from "./CopyCode";
 import { SchoolMembers } from "./SchoolMembers";
 import h from "./home.module.css";
+import { dollars } from "@/lib/store";
 import { cartLines, schoolOrderHistory } from "@/lib/school-orders";
 import { CurieForTeachers } from "@/components/curie/CurieForTeachers";
 
@@ -414,7 +415,9 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                       <strong>
                         {o.quantity} × {o.item}
                       </strong>
-                      <small>{o.number}</small>
+                      <small>
+                        {dollars(o.totalCents)} · {o.number}
+                      </small>
                     </span>
                     <span className={h.status} data-status={o.status}>
                       {o.status}

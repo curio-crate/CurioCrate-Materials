@@ -249,6 +249,7 @@ export async function schoolOrderHistory(orgId: string) {
       kind: r.sku.kind,
       quantity: r.q.quantity,
       totalCents: r.q.totalCents,
+      unitCents: r.q.unitCents,
       payment: r.q.payment,
       status: orderStatus(r.q),
       requestedBy: r.by,

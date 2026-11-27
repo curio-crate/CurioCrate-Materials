@@ -84,6 +84,18 @@ await p.waitForURL(/\/library\?q=luminol/);
 await p.goto("/classes#new");
 if (!(await p.locator("#new").count())) problems.push(`/classes#new: no element with id "new"`);
 
+// ---------- the Curie button stays in the corner while the page scrolls ----------
+await p.goto("/library", { waitUntil: "networkidle" });
+const fab = p.getByRole("button", { name: /Ask Curie/ });
+await fab.waitFor();
+const before = await fab.boundingBox();
+await p.mouse.wheel(0, 1500);
+await p.waitForTimeout(600);
+const after = await fab.boundingBox();
+if (!before || !after || Math.abs(before.y - after.y) > 1 || Math.abs(before.x - after.x) > 1) problems.push(`Curie button moved when scrolling: ${JSON.stringify(before)} → ${JSON.stringify(after)}`);
+const vp = p.viewportSize();
+if (after && (after.x + after.width < vp.width - 60 || after.y + after.height < vp.height - 60)) problems.push(`Curie button isn't in the bottom-right corner: ${JSON.stringify(after)}`);
+
 // ---------- the Curie corner widget ----------
 await p.goto("/dashboard", { waitUntil: "networkidle" });
 const launcher = p.getByRole("button", { name: /Ask Curie/ });

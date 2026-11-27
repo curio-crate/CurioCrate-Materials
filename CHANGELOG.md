@@ -182,3 +182,13 @@ first), and the webhook endpoint `https://materials.curiocrate.org/api/stripe/en
   card, never the whole screen.
 - `scripts/audit/teacher-buttons.mjs` follows every link and checks the key buttons; axe passes on every teacher
   page and the open widget in both themes; speed budgets pass.
+
+## 27 Nov 2026: Curie stays put; order costs; kit box labels
+
+- Curie's corner button no longer scrolls with the page (it renders at the top level, like the catalog popup).
+- Orders shows each order's total and price each (school PO or card), the school's running total, and "Free" for the
+  pilot's included kits; Home's School orders card shows totals too.
+- **Kit box labels** (Studio → Quotes → Kit box labels): making a batch prints labels, 10 per Letter page (4" × 2",
+  Avery 5163). Each has the serial as a Code 128 barcode (scanned when packing), a QR that opens the activation
+  page with the code filled in, and the code. Serial-only labels can be reprinted for any batch. New dependency:
+  bwip-js (barcodes, server-side SVG).

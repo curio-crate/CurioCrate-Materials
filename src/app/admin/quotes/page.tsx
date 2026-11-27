@@ -33,15 +33,26 @@ export default async function QuotesPage(props: PageProps<"/admin/quotes">) {
       <h1 className={`h2 ${styles.title}`}>Quotes and POs</h1>
       <p className="muted">Approve a PO: the kit is attached to the whole school and an invoice goes out from the seller&rsquo;s Stripe. Then pack (scan serials), ship (tracking emails the teacher) and mark delivered.</p>
       <details style={{ margin: "12px 0 20px" }}>
-        <summary>Make a batch of kit boxes (lid codes)</summary>
-        <form action="/api/admin/kit-units" method="post" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+        <summary>Kit box labels: make a batch, or reprint serial barcodes</summary>
+        <form action="/api/admin/kit-units" method="post" target="_blank" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 10 }}>
           <input type="hidden" name="sku" value="LMN-KIT" />
           <input name="count" type="number" min={1} max={2000} defaultValue={100} className="input" style={{ maxWidth: 120 }} aria-label="How many boxes" />
           <input name="batch" className="input" placeholder="Batch name, e.g. 2027-01" style={{ maxWidth: 220 }} aria-label="Batch name" />
-          <button type="submit" className="btn btn-solid">
-            Make boxes and download labels (CSV)
+          <button type="submit" name="output" value="labels" className="btn btn-solid">
+            Make boxes and print labels
           </button>
-          <span className="muted">The codes are in this download only. They are stored hashed and can&rsquo;t be shown again.</span>
+          <button type="submit" name="output" value="csv" className="btn">
+            Make boxes, CSV instead
+          </button>
+        </form>
+        <p className="muted" style={{ margin: "6px 0 0" }}>
+          Each label: the serial as a barcode (scan it when packing), a QR that opens the activation page with the code filled in, and the code. Print them when you make the batch: the codes are stored hashed and can&rsquo;t be shown again. 10 labels per Letter page (4&Prime; × 2&Prime;, Avery 5163).
+        </p>
+        <form action="/api/admin/kit-units" method="get" target="_blank" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 12 }}>
+          <input name="batch" className="input" placeholder="Batch name" style={{ maxWidth: 220 }} aria-label="Batch to reprint" required />
+          <button type="submit" className="btn">
+            Reprint serial labels (no codes)
+          </button>
         </form>
       </details>
       <div className="table-wrap">

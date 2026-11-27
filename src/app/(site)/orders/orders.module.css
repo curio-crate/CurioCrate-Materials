@@ -210,3 +210,9 @@
     grid-column: 1 / -1;
   }
 }
+
+.cost {
+  font-weight: 700;
+  color: var(--sx-heading);
+  font-size: 14px;
+}

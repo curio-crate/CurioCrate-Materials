@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { CHIPS } from "@/lib/curie-teacher/chips";
 import { TeacherCurie } from "./TeacherCurie";
 import styles from "./curie-panel.module.css";
@@ -32,6 +33,13 @@ export function CuriePanel() {
   const [seen, setSeen] = useState(false);
   const [classId, setClassId] = useState<string | null>(null);
   const launcher = useRef<HTMLButtonElement>(null);
+  // Rendered into the site's top-level element, not where it's placed in the page: a page-transition transform on an
+  // ancestor would otherwise make "position: fixed" scroll with the page. Only after hydration (no server markup).
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const card = useRef<HTMLDivElement>(null);
 
   const classFromPage = () => params.get("class") ?? path.match(/^\/classes\/([0-9a-f-]{36})/)?.[1] ?? lastClass();
@@ -63,11 +71,11 @@ export function CuriePanel() {
     if (open) card.current?.querySelector("textarea")?.focus();
   }, [open]);
 
-  if (path.startsWith("/curie")) return null;
+  if (path.startsWith("/curie") || !mounted) return null;
   const chips = path.startsWith("/lessons") ? CHIPS.lesson : path.startsWith("/order") ? CHIPS.orders : path.startsWith("/classes") ? CHIPS.teach : CHIPS.general;
   const page = path.startsWith("/lessons/") ? `lesson ${path.slice(9)}` : path.slice(1) || "home";
 
-  return (
+  return createPortal(
     <div className={styles.dock}>
       {open && (
         <div ref={card} id="curie-card" className={styles.card} role="dialog" aria-label="Curie, your teaching assistant" aria-modal="false">
@@ -113,6 +121,7 @@ export function CuriePanel() {
         )}
         {!open && !seen && path === "/dashboard" && <span className={styles.hint}>Ask Curie</span>}
       </button>
-    </div>
+    </div>,
+    document.querySelector(".site") ?? document.body,
   );
 }
