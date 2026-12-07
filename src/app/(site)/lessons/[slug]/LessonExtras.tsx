@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AssignSwitch } from "@/components/ui/AssignSwitch";
 import { Icon } from "@/components/ui/Icon";
 import styles from "./lesson-page.module.css";
@@ -21,7 +21,22 @@ export function LessonExtras({
   lms?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const url = () => `${window.location.origin}/lessons/${slug}`;
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  async function copyLink() {
+    await navigator.clipboard?.writeText(url()).catch(() => {});
+    setCopied(true);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setCopied(false), 2000);
+  }
+
   return (
     <section className={styles.teach} aria-labelledby="teach-h">
       <h2 id="teach-h" className={styles.asideTitle}>
@@ -54,16 +69,20 @@ export function LessonExtras({
         </button>
         <button
           type="button"
-          className="btn btn-sm btn-ghost"
-          aria-label={`Copy link to ${title}`}
+          className={`btn btn-sm btn-ghost ${styles.copyLinkBtn}`}
+          data-copied={copied || undefined}
+          aria-label={copied ? `Link to ${title} copied` : `Copy link to ${title}`}
           title="Paste it into Canvas, Schoology or any LMS"
-          onClick={async () => {
-            await navigator.clipboard?.writeText(url()).catch(() => {});
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          }}
+          onClick={copyLink}
         >
-          <Icon name={copied ? "check" : "share"} size={15} /> {copied ? "Link copied" : "Copy link"}
+          <span className="sx-copy-swap" data-copied={copied || undefined}>
+            <span className="sx-copy-idle">
+              <Icon name="share" size={15} /> Copy link
+            </span>
+            <span className="sx-copy-done" aria-hidden="true">
+              <Icon name="check" size={15} /> Link copied
+            </span>
+          </span>
         </button>
         {lms && (
           <a className="btn btn-sm btn-ghost" href={`https://classroom.google.com/share?url=${encodeURIComponent(`https://materials.curiocrate.org/lessons/${slug}`)}&title=${encodeURIComponent(title)}`} target="_blank" rel="noopener noreferrer">
@@ -71,7 +90,7 @@ export function LessonExtras({
           </a>
         )}
       </div>
-      <p className="sr-only" aria-live="polite">
+      <p className="sr-only" role="status">
         {copied ? "Link copied to clipboard" : ""}
       </p>
     </section>

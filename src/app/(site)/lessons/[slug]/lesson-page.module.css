@@ -1,3 +1,23 @@
+/* ============ Reading progress hairline ============ */
+.readProgress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--cap);
+  transform-origin: left center;
+  transform: scaleX(var(--read-p, 0));
+  pointer-events: none;
+  z-index: 90;
+  transition: transform 80ms linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .readProgress {
+    display: none;
+  }
+}
+
 /* ============ Header ============ */
 .head {
   display: flex;
@@ -205,15 +225,29 @@
   border-radius: var(--sx-r-md);
   border: 2px solid var(--sx-border);
   background: var(--sx-surface);
+  box-shadow: 0 4px 0 var(--sx-border);
+  translate: 0 0;
   font-family: var(--font-label);
   font-size: 1.0625rem;
   font-weight: 700;
   letter-spacing: -0.015em;
   color: var(--sx-heading);
-  transition: border-color var(--sx-t-hover) var(--sx-ease);
+  transition:
+    border-color var(--sx-t-hover) var(--sx-ease),
+    box-shadow var(--sx-t-toggle) var(--sx-spring),
+    translate var(--sx-t-toggle) var(--sx-spring);
 }
-.pagerLink:hover {
-  border-color: var(--sx-border-strong);
+@media (hover: hover) {
+  .pagerLink:hover {
+    border-color: var(--sx-border-strong);
+    translate: 0 -2px;
+    box-shadow: 0 6px 0 var(--sx-border-strong);
+  }
+}
+.pagerLink:active {
+  translate: 0 3px;
+  box-shadow: 0 1px 0 var(--sx-border-strong);
+  transition-duration: 60ms;
 }
 .pagerDir {
   display: inline-flex;
@@ -294,12 +328,14 @@
   gap: 4px;
   margin: var(--sx-3) -8px 0;
 }
+.copyLinkBtn[data-copied="true"] {
+  background: var(--sx-success-soft);
+}
 /* Contents with a sliding position marker on the left rule */
 .tocBlock {
   padding-inline: 4px;
 }
 .toc {
-  --row: 34px;
   position: relative;
   list-style: none;
   padding: 0 0 0 14px;
@@ -312,22 +348,23 @@
   left: -2px;
   top: 0;
   width: 2px;
-  height: var(--row);
+  height: var(--toc-h, 32px);
   border-radius: 2px;
   background: var(--cap);
-  translate: 0 calc(var(--toc-i, 0) * var(--row));
-  transition: translate 420ms var(--sx-spring);
+  translate: 0 var(--toc-y, 0px);
+  transition:
+    translate 420ms var(--sx-spring),
+    height 320ms var(--sx-spring);
 }
 .toc a {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: var(--row);
+  min-height: 32px;
+  padding-block: 5px;
+  line-height: 1.35;
   font-size: 0.875rem;
   color: var(--sx-muted);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   transition: color var(--sx-t-hover) var(--sx-ease);
 }
 .toc a svg {
@@ -399,6 +436,7 @@
   flex: 1 1 260px;
 }
 .finishMark {
+  position: relative;
   display: grid;
   place-items: center;
   flex: none;
@@ -412,11 +450,37 @@
   .finish[data-done] .finishMark {
     animation: pop-in 420ms var(--sx-spring) both;
   }
+  .finish[data-done][data-just-done="true"] .finishMark::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 2px solid var(--sx-success);
+    pointer-events: none;
+    animation: ring-burst 700ms var(--sx-ease) both;
+  }
 }
 @keyframes pop-in {
   from {
     scale: 0.4;
     opacity: 0;
+  }
+}
+@keyframes ring-burst {
+  from {
+    opacity: 0.85;
+    scale: 0.85;
+  }
+  to {
+    opacity: 0;
+    scale: 1.65;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toc::before,
+  .pagerLink {
+    transition: none;
+    translate: none !important;
   }
 }
 

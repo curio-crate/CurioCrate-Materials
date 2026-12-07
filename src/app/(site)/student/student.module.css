@@ -43,6 +43,22 @@
   display: grid;
   gap: 12px;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .account[open] > :not(summary) {
+    animation: account-reveal var(--sx-t-hover) var(--sx-ease) both;
+  }
+}
+@keyframes account-reveal {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account summary::after {
+    transition: none;
+  }
+}
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: 1fr;

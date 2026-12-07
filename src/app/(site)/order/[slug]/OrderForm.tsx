@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { Icon } from "@/components/ui/Icon";
 import { dollars, priceOrder } from "@/lib/pricing";
 import { createQuoteAction } from "./actions";
@@ -20,11 +21,11 @@ export function OrderForm(props: { slug: string; item: "kit" | "refill"; unitCen
         <span>{props.item === "refill" ? "How many refills?" : "How many kits?"}</span>
       </label>
       <div className={styles.stepper}>
-        <button type="button" onClick={() => step(-1)} aria-label="One fewer">
+        <button type="button" onClick={() => step(-1)} aria-label="One fewer" disabled={qty <= 1}>
           −
         </button>
         <input id="qty" name="qty" type="number" inputMode="numeric" min={1} max={props.max} value={raw} onChange={(e) => setRaw(e.target.value)} onBlur={() => setRaw(String(Math.max(1, qty)))} required className="input" />
-        <button type="button" onClick={() => step(1)} aria-label="One more">
+        <button type="button" onClick={() => step(1)} aria-label="One more" disabled={qty >= props.max}>
           +
         </button>
       </div>
@@ -52,7 +53,10 @@ export function OrderForm(props: { slug: string; item: "kit" | "refill"; unitCen
           </span>
         )}
         <span className={styles.grand}>
-          Total <b>{dollars(p.totalCents)}</b>
+          Total{" "}
+          <b>
+            <AnimatedNumber value={p.totalCents} divisor={100} decimals={2} prefix="$" />
+          </b>
         </span>
         {p.capped && <span className={styles.small}>Capped at what your school can still order in the pilot.</span>}
       </div>

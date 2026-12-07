@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { enabledProviders, isTestMode, PROVIDERS } from "@/lib/auth/providers";
 import { MAX_STUDENTS_PER_CLASS } from "@/lib/class-limits";
 import { STUDENT_MIN_AGE } from "@/lib/terms";
+import { ClassCodeInput } from "./ClassCodeInput";
 import styles from "./signin.module.css";
 
 const TEACHER_ERRORS: Record<string, string> = {
@@ -58,20 +59,10 @@ export function SignInPanels({ first, next, error, code, inClass }: { first: "st
           <label htmlFor="class-code" className="label">
             Class code
           </label>
-          <input
-            id="class-code"
-            name="code"
-            className="input input-code"
-            required
-            minLength={6}
-            maxLength={8}
-            pattern="[A-Za-z \-]{6,8}"
-            title="6 letters"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            defaultValue={code}
-            aria-describedby={studentError ? "code-error code-hint" : "code-hint"}
+          <ClassCodeInput
+            initialCode={code}
+            describedBy={studentError ? "code-error code-hint" : "code-hint"}
+            shake={!!studentError}
           />
           <span className="hint" id="code-hint">
             6 letters. Your teacher has it.

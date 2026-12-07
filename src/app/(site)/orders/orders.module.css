@@ -37,7 +37,8 @@
 .quiet {
   background: none;
   border: 0;
-  padding: 4px 0;
+  padding: 4px 8px;
+  border-radius: 8px;
   font: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -47,6 +48,17 @@
   text-underline-offset: 3px;
   cursor: pointer;
   list-style: none;
+  transition:
+    background-color var(--sx-t-hover) var(--sx-ease),
+    color var(--sx-t-hover) var(--sx-ease),
+    scale var(--sx-t-press) var(--sx-ease);
+}
+.quiet:hover {
+  background: var(--sx-sunken);
+  text-decoration-color: currentColor;
+}
+.quiet:active {
+  scale: 0.97;
 }
 .quiet::-webkit-details-marker {
   display: none;
@@ -68,8 +80,14 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 12px;
   align-items: center;
-  padding: 8px 0;
+  padding: 8px 6px;
+  margin-inline: -6px;
+  border-radius: 10px;
   border-bottom: 1px solid var(--sx-border);
+  transition: background-color var(--sx-t-hover) var(--sx-ease);
+}
+.line:hover {
+  background: var(--sx-surface-2);
 }
 .lineMain {
   display: grid;
@@ -124,8 +142,41 @@
   margin: 0;
   padding: 0;
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 8px;
   font-size: 14px;
+}
+.pay label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 2px solid var(--sx-border);
+  background: var(--sx-surface);
+  font-weight: 600;
+  color: var(--sx-text);
+  cursor: pointer;
+  transition:
+    border-color var(--sx-t-hover) var(--sx-ease),
+    background-color var(--sx-t-hover) var(--sx-ease),
+    color var(--sx-t-hover) var(--sx-ease),
+    scale var(--sx-t-press) var(--sx-ease);
+}
+.pay label:hover {
+  border-color: var(--sx-border-strong);
+  background: var(--sx-surface-2);
+}
+.pay label:active {
+  scale: 0.98;
+}
+.pay label:has(input:checked) {
+  border-color: var(--sx-accent);
+  background: var(--sx-accent-soft);
+  color: var(--sx-heading);
+}
+.pay input[type="radio"] {
+  accent-color: var(--sx-accent);
 }
 
 .have {
@@ -191,6 +242,12 @@
   color: var(--sx-heading);
   font-weight: 600;
 }
+ol.track li[data-on]:not(:has(~ li[data-on])) {
+  border-color: var(--sx-accent);
+  background: var(--sx-accent-soft);
+  color: var(--sx-accent-strong);
+  box-shadow: 0 0 0 1px var(--sx-accent-ring);
+}
 
 @media (max-width: 900px) {
   .grid {
@@ -215,4 +272,12 @@
   font-weight: 700;
   color: var(--sx-heading);
   font-size: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .quiet,
+  .line,
+  .pay label {
+    transition: none;
+    scale: none !important;
+  }
 }

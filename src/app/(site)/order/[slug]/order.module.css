@@ -32,21 +32,50 @@
 .pay {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   border: 0;
 }
 .pay legend {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-weight: 600;
   color: var(--sx-heading);
 }
 .pay label {
-  display: flex;
+  display: inline-flex;
   gap: 8px;
   align-items: center;
   min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 2px solid var(--sx-border);
+  background: var(--sx-surface);
+  font-weight: 600;
+  color: var(--sx-text);
+  cursor: pointer;
+  transition:
+    border-color var(--sx-t-hover) var(--sx-ease),
+    background-color var(--sx-t-hover) var(--sx-ease),
+    color var(--sx-t-hover) var(--sx-ease),
+    box-shadow var(--sx-t-hover) var(--sx-ease),
+    scale var(--sx-t-press) var(--sx-ease);
+}
+.pay label:hover {
+  border-color: var(--sx-border-strong);
+  background: var(--sx-surface-2);
+}
+.pay label:active {
+  scale: 0.98;
+}
+.pay label:has(input:checked) {
+  border-color: var(--sx-accent);
+  background: var(--sx-accent-soft);
+  color: var(--sx-heading);
+  box-shadow: 0 0 0 1px var(--sx-accent);
+}
+.pay input[type="radio"] {
+  accent-color: var(--sx-accent);
 }
 .ok {
   display: grid;
@@ -132,10 +161,17 @@
 .stepper {
   display: flex;
   max-width: 220px;
-  border: 1px solid var(--sx-border-strong);
+  border: 2px solid var(--sx-border-strong);
   border-radius: 12px;
   overflow: hidden;
   background: var(--sx-surface);
+  transition:
+    border-color var(--sx-t-hover) var(--sx-ease),
+    box-shadow var(--sx-t-hover) var(--sx-ease);
+}
+.stepper:focus-within {
+  border-color: var(--sx-accent);
+  box-shadow: 0 0 0 4px var(--sx-accent-ring);
 }
 .stepper button {
   width: 48px;
@@ -144,6 +180,21 @@
   color: var(--sx-heading);
   font-size: 22px;
   cursor: pointer;
+  transition:
+    background-color var(--sx-t-hover) var(--sx-ease),
+    color var(--sx-t-hover) var(--sx-ease),
+    scale var(--sx-t-toggle) var(--sx-spring);
+}
+.stepper button:hover:not(:disabled) {
+  background: var(--sx-accent-soft);
+  color: var(--sx-accent-strong);
+}
+.stepper button:active:not(:disabled) {
+  scale: 0.92;
+}
+.stepper button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 .stepper input {
   flex: 1;
@@ -153,6 +204,10 @@
   text-align: center;
   font-size: 20px;
   font-weight: 700;
+}
+.stepper input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 .total {
   display: grid;
@@ -176,4 +231,12 @@
 }
 .grand b {
   font-size: 24px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pay label,
+  .stepper,
+  .stepper button {
+    transition: none;
+    scale: none !important;
+  }
 }

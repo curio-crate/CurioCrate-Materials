@@ -11,6 +11,51 @@
   align-items: center;
   gap: var(--sx-3);
 }
+.site .sx-code .sx-ticket {
+  cursor: pointer;
+  user-select: all;
+  transition:
+    border-color var(--sx-t-hover) var(--sx-ease),
+    box-shadow var(--sx-t-hover) var(--sx-ease),
+    background-color var(--sx-t-hover) var(--sx-ease);
+}
+@media (hover: hover) {
+  .site .sx-code .sx-ticket:hover {
+    border-color: var(--sx-accent);
+  }
+}
+.site .sx-code[data-copied="true"] .sx-ticket {
+  border-color: var(--sx-success);
+  box-shadow: 0 0 0 4px var(--sx-success-soft);
+}
+.site .sx-copy-swap {
+  display: inline-grid;
+  place-items: center;
+}
+.site .sx-copy-idle,
+.site .sx-copy-done {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition:
+    opacity 160ms var(--sx-ease),
+    scale 240ms var(--sx-spring);
+}
+.site .sx-copy-done {
+  opacity: 0;
+  scale: 0.85;
+  color: var(--sx-success);
+}
+.site .sx-copy-swap[data-copied="true"] .sx-copy-idle {
+  opacity: 0;
+  scale: 0.9;
+}
+.site .sx-copy-swap[data-copied="true"] .sx-copy-done {
+  opacity: 1;
+  scale: 1;
+}
 .site .sx-code-lg .sx-ticket {
   padding: 10px 22px;
   font-size: 1.625rem;
@@ -36,10 +81,28 @@
   scrollbar-width: none;
 }
 .site .sx-tabs ul {
+  position: relative;
   display: flex;
   gap: var(--sx-1);
   padding: 0;
   list-style: none;
+}
+.site .sx-tabs ul[data-ready]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: var(--tab-w, 0px);
+  translate: var(--tab-x, 0px) 0;
+  border-radius: 3px 3px 0 0;
+  background: var(--sx-fill);
+  pointer-events: none;
+}
+.site .sx-tabs ul[data-ready="on"]::after {
+  transition:
+    translate 380ms var(--sx-spring),
+    width 380ms var(--sx-spring);
 }
 .site .sx-tabs a {
   display: flex;
@@ -49,19 +112,26 @@
   padding: 0 var(--sx-4);
   margin-bottom: -2px;
   border-bottom: 3px solid transparent;
+  border-radius: var(--sx-r-sm) var(--sx-r-sm) 0 0;
   font-family: var(--font-label);
   font-size: 1.0625rem;
   font-weight: 700;
   color: var(--sx-muted);
   white-space: nowrap;
-  transition: color var(--sx-t-hover) var(--sx-ease);
+  transition:
+    color var(--sx-t-hover) var(--sx-ease),
+    background-color var(--sx-t-hover) var(--sx-ease);
 }
 .site .sx-tabs a:hover {
   color: var(--sx-heading);
+  background: var(--sx-surface-2);
 }
 .site .sx-tabs a[aria-current="page"] {
   color: var(--sx-accent-strong);
   border-bottom-color: var(--sx-fill);
+}
+.site .sx-tabs ul[data-ready] a[aria-current="page"] {
+  border-bottom-color: transparent;
 }
 .site .sx-tab-count {
   min-width: 24px;
@@ -92,17 +162,37 @@
   pointer-events: none;
 }
 .site .sx-toast {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: var(--sx-3);
   padding: 12px 12px 12px 16px;
+  border: 1px solid var(--sx-navy-line);
   border-radius: var(--sx-r-md);
   background: var(--sx-navy);
   color: var(--sx-on-navy);
   font-weight: 600;
   box-shadow: var(--sx-shadow-lg);
   pointer-events: auto;
-  animation: sx-in var(--sx-t-enter) var(--sx-ease) both;
+  animation: sx-toast-in 360ms var(--sx-spring) both;
+}
+.site .sx-toast[data-leaving="true"] {
+  animation: sx-toast-out 160ms var(--sx-ease-exit) both;
+}
+@keyframes sx-toast-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.96;
+  }
+}
+@keyframes sx-toast-out {
+  to {
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.97;
+  }
 }
 .site .sx-toast > span {
   flex: 1;
@@ -114,9 +204,15 @@
   background: var(--sx-on-brand-fill);
   color: var(--sx-on-navy);
   font-weight: 700;
+  transition:
+    background-color var(--sx-t-hover) var(--sx-ease),
+    scale var(--sx-t-press) var(--sx-ease);
 }
 .site .sx-toast-undo:hover {
   background: var(--sx-on-brand-hover);
+}
+.site .sx-toast-undo:active {
+  scale: 0.95;
 }
 .site .sx-toast-x {
   display: grid;
@@ -125,9 +221,39 @@
   height: 36px;
   border-radius: 10px;
   color: var(--sx-on-navy-muted);
+  transition:
+    color var(--sx-t-hover) var(--sx-ease),
+    background-color var(--sx-t-hover) var(--sx-ease),
+    scale var(--sx-t-press) var(--sx-ease);
 }
 .site .sx-toast-x:hover {
   color: var(--sx-on-navy);
+  background: var(--sx-on-brand-fill);
+}
+.site .sx-toast-x:active {
+  scale: 0.92;
+}
+.site .sx-toast-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--sx-on-brand-hover);
+  transform-origin: left center;
+  animation: sx-toast-bar linear forwards;
+}
+.site .sx-toast:hover .sx-toast-bar,
+.site .sx-toast:focus-within .sx-toast-bar {
+  animation-play-state: paused;
+}
+@keyframes sx-toast-bar {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 
 /* ============ Progress and status ============ */
@@ -137,6 +263,7 @@
 }
 .site .sx-progress-text {
   font-size: var(--sx-fs-sm);
+  font-variant-numeric: tabular-nums;
   color: var(--sx-muted);
 }
 .site .sx-progress-text strong {
@@ -154,7 +281,15 @@
   height: 100%;
   border-radius: 10px;
   background: var(--sx-success);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sx-on-accent) 24%, transparent);
+  transform-origin: left center;
+  animation: sx-bar-in 650ms var(--sx-ease) both;
   transition: width 600ms var(--sx-ease);
+}
+@keyframes sx-bar-in {
+  from {
+    transform: scaleX(0);
+  }
 }
 .site .sx-status {
   display: inline-flex;
@@ -190,6 +325,22 @@
   border: 2px solid var(--sx-border);
   border-radius: var(--sx-r-md);
   background: var(--sx-surface);
+  transition:
+    border-color var(--sx-t-hover) var(--sx-ease),
+    background-color var(--sx-t-hover) var(--sx-ease),
+    box-shadow var(--sx-t-hover) var(--sx-ease);
+}
+@media (hover: hover) {
+  .site .sx-lesson:not(.sx-lesson-locked):hover {
+    border-color: var(--sx-border-strong);
+    box-shadow: var(--sx-shadow-sm);
+  }
+  .site .sx-lesson:not(.sx-lesson-locked):hover .sx-lesson-icon {
+    scale: 1.06;
+  }
+  .site .sx-lesson:hover .btn svg:last-child:not(:first-child) {
+    translate: 3px 0;
+  }
 }
 .site .sx-lesson-icon {
   display: grid;
@@ -200,6 +351,7 @@
   border-radius: 12px;
   background: color-mix(in srgb, var(--cap, var(--sx-brand)) 13%, transparent);
   color: var(--cap-ink, var(--sx-accent));
+  transition: scale var(--sx-t-toggle) var(--sx-spring);
 }
 .site .sx-lesson-body {
   display: grid;
@@ -266,6 +418,7 @@
   gap: var(--sx-5);
   padding: var(--sx-6);
   border-radius: var(--sx-r-lg);
+  box-shadow: 0 4px 0 var(--sx-border);
 }
 .site .sx-lesson-big .sx-lesson-icon {
   width: 60px;
@@ -300,12 +453,28 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--sx-4);
-  margin-bottom: var(--sx-4);
+  margin-bottom: var(--sx-3);
 }
 .site .sx-checklist-count {
   font-size: var(--sx-fs-sm);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--sx-text);
+}
+.site .sx-checklist-bar {
+  display: block;
+  height: 6px;
+  margin-bottom: var(--sx-4);
+  border-radius: var(--radius-pill);
+  background: var(--sx-sky-line);
+  overflow: hidden;
+}
+.site .sx-checklist-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--sx-success);
+  transition: width 550ms var(--sx-ease);
 }
 .site .sx-checklist ol {
   display: grid;
@@ -321,9 +490,18 @@
   border-radius: var(--sx-r-md);
   background: var(--sx-surface);
   border: 2px solid transparent;
+  transition:
+    border-color var(--sx-t-hover) var(--sx-ease),
+    box-shadow var(--sx-t-hover) var(--sx-ease);
 }
 .site .sx-checklist li.is-next {
   border-color: var(--sx-fill);
+  box-shadow: var(--sx-shadow-sm);
+}
+.site .sx-checklist li.is-next .sx-checklist-mark {
+  border-color: var(--sx-fill);
+  color: var(--sx-accent-strong);
+  box-shadow: 0 0 0 3px var(--sx-accent-soft);
 }
 .site .sx-checklist-mark {
   display: grid;
@@ -455,10 +633,15 @@
 
 /* ============ Reduced motion ============ */
 @media (prefers-reduced-motion: reduce) {
-  .site .sx-toast {
+  .site .sx-toast,
+  .site .sx-toast[data-leaving="true"],
+  .site .sx-toast-bar,
+  .site .sx-progress-track > span {
     animation: none;
   }
-  .site .sx-progress-track > span {
+  .site .sx-progress-track > span,
+  .site .sx-tabs ul[data-ready="on"]::after,
+  .site .sx-checklist-bar > span {
     transition: none;
   }
 }

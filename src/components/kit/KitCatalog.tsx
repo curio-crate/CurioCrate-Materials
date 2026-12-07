@@ -6,7 +6,7 @@
  * Ordering needs a teacher account, so "Order" goes through sign-in first and comes back to the order form.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/ui/Icon";
 import { KitArt } from "./KitArt";
@@ -136,22 +136,48 @@ export function KitCatalog({ kits, signedIn, open: openSlug }: { kits: CatalogKi
 
 function KitDetail({ kit, signedIn, onClose }: { kit: CatalogKit; signedIn: boolean; onClose: () => void }) {
   const [qty, setQty] = useState(10);
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | null>(null);
   const orderHref = `/order/${kit.slug}?qty=${qty}`;
   const href = signedIn ? orderHref : `/signin?as=teacher&next=${encodeURIComponent(orderHref)}`;
+
+  const requestClose = useCallback(() => {
+    if (closing) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      onClose();
+      return;
+    }
+    setClosing(true);
+    closeTimer.current = window.setTimeout(onClose, 180);
+  }, [closing, onClose]);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    return () => {
+      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && requestClose();
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
-  }, [onClose]);
+  }, [requestClose]);
   // On <body>, so the page's ease-in transform can't pull it off-centre.
   return createPortal(
-    <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="kit-detail-title" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className={styles.modal}
+      data-closing={closing || undefined}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="kit-detail-title"
+      onClick={(e) => e.target === e.currentTarget && requestClose()}
+    >
       <div className={styles.sheet}>
-        <button type="button" className={styles.close} onClick={onClose} aria-label="Close" autoFocus>
+        <button type="button" className={styles.close} onClick={requestClose} aria-label="Close" autoFocus>
           ×
         </button>
         <div className={styles.sheetArt} data-cap={kit.accent}>
@@ -169,20 +195,20 @@ function KitDetail({ kit, signedIn, onClose }: { kit: CatalogKit; signedIn: bool
           </h3>
           <p className={styles.sheetLead}>{kit.description}</p>
           <ul className={styles.facts}>
-            <li>
+            <li style={{ "--i": 0 } as CSSProperties}>
               <b>{kit.lessons || "—"}</b> lessons
             </li>
-            <li>
+            <li style={{ "--i": 1 } as CSSProperties}>
               <b>1</b> online lab
             </li>
-            <li>
+            <li style={{ "--i": 2 } as CSSProperties}>
               <b>{kit.ngss[0] ?? "NGSS"}</b> NGSS
             </li>
           </ul>
           <p className={styles.boxTitle}>In the box</p>
           <ul className={styles.box}>
-            {kit.inTheBox.map((x) => (
-              <li key={x}>
+            {kit.inTheBox.map((x, i) => (
+              <li key={x} style={{ "--i": i } as CSSProperties}>
                 <Icon name="check" size={14} /> {x}
               </li>
             ))}
@@ -192,11 +218,11 @@ function KitDetail({ kit, signedIn, onClose }: { kit: CatalogKit; signedIn: bool
               <label className={styles.qty}>
                 <span>Kits</span>
                 <span className={styles.stepper}>
-                  <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="One fewer">
+                  <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="One fewer">
                     −
                   </button>
                   <input type="number" min={1} max={500} value={qty} onChange={(e) => setQty(Math.max(1, Math.min(500, Number(e.target.value) || 1)))} aria-label="How many kits" />
-                  <button type="button" onClick={() => setQty((q) => Math.min(500, q + 1))} aria-label="One more">
+                  <button type="button" onClick={() => setQty((q) => Math.min(500, q + 1))} disabled={qty >= 500} aria-label="One more">
                     +
                   </button>
                 </span>

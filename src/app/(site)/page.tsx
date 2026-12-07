@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { KitCatalog, type CatalogKit } from "@/components/kit/KitCatalog";
 import { KitArt } from "@/components/kit/KitArt";
@@ -46,7 +47,7 @@ export default async function HomePage(props: PageProps<"/">) {
         <div className={styles.heroInner}>
           <div className={styles.copy}>
             <p className={`${styles.kicker} rise`}>For science teachers, grades 4 to 10</p>
-            <h1 id="hero-title" className={`${styles.display} rise-2`}>
+            <h1 id="hero-title" className={`${styles.display} ${styles.heroHeadline}`}>
               Science kits. Lessons built in.
             </h1>
             <p className={`${styles.lead} rise-3`}>Real labs in a box. Lessons, online labs and results, ready for your class.</p>
@@ -80,9 +81,9 @@ export default async function HomePage(props: PageProps<"/">) {
           <h2 id="how-title" className={styles.sectionTitle}>
             Box to classroom
           </h2>
-          <ol className={styles.flow}>
+          <ol className={`${styles.flow} reveal`}>
             {FLOW.map((f, i) => (
-              <li key={f.title} className={`${styles.node} reveal`}>
+              <li key={f.title} className={`${styles.flowNode} reveal`}>
                 <span className={styles.nodeIcon} aria-hidden="true">
                   <Icon name={f.icon} size={28} />
                 </span>
@@ -96,7 +97,7 @@ export default async function HomePage(props: PageProps<"/">) {
       </section>
 
       <section className={`container-wide ${styles.split}`} aria-label="What teachers and students see">
-        <figure className={`${styles.screen} reveal`}>
+        <figure className={`${styles.screen} reveal`} style={{ "--stagger": 0 } as CSSProperties}>
           <div className={styles.screenTop} aria-hidden="true">
             <i />
             <i />
@@ -107,9 +108,10 @@ export default async function HomePage(props: PageProps<"/">) {
             {["Ava", "Ben", "Cruz", "Dee"].map((n, i) => (
               <span key={n} className={styles.mockRow}>
                 <span>{n}</span>
-                {[0, 1, 2, 3].map((k) => (
-                  <i key={k} data-on={k <= (i + 1) % 4 || undefined} />
-                ))}
+                {[0, 1, 2, 3].map((k) => {
+                  const on = k <= (i + 1) % 4;
+                  return <i key={k} data-on={on || undefined} style={on ? ({ "--i": i + k } as CSSProperties) : undefined} />;
+                })}
               </span>
             ))}
           </div>
@@ -117,7 +119,7 @@ export default async function HomePage(props: PageProps<"/">) {
             <b>Teachers</b> switch lessons on and see who&rsquo;s done.
           </figcaption>
         </figure>
-        <figure className={`${styles.screen} reveal`}>
+        <figure className={`${styles.screen} reveal`} style={{ "--stagger": 1 } as CSSProperties}>
           <div className={styles.screenTop} aria-hidden="true">
             <i />
             <i />
@@ -155,18 +157,18 @@ export default async function HomePage(props: PageProps<"/">) {
 
       <section className={`container-wide ${styles.trust}`} aria-label="Built for schools">
         <ul className={styles.trustGrid}>
-          <li>
+          <li className="reveal" style={{ "--stagger": 0 } as CSSProperties}>
             <Icon name="shield" size={26} />
             <h3>Student data never sold</h3>
             <Link href="/privacy" className="text-link">
               Privacy
             </Link>
           </li>
-          <li>
+          <li className="reveal" style={{ "--stagger": 1 } as CSSProperties}>
             <Icon name="ngss" size={26} />
             <h3>NGSS-aligned</h3>
           </li>
-          <li>
+          <li className="reveal" style={{ "--stagger": 2 } as CSSProperties}>
             <Icon name="wifi" size={26} />
             <h3>Runs on Chromebooks</h3>
             <Link href="/schools/it" className="text-link">
@@ -176,7 +178,7 @@ export default async function HomePage(props: PageProps<"/">) {
         </ul>
       </section>
 
-      <section className={styles.final} aria-labelledby="final-title">
+      <section className={`${styles.final} reveal`} aria-labelledby="final-title">
         <h2 id="final-title" className={styles.finalTitle}>
           Have a kit? Your lessons are waiting.
         </h2>

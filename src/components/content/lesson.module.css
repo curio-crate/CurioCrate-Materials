@@ -11,7 +11,7 @@
 }
 .h {
   margin-top: 18px;
-  scroll-margin-top: calc(var(--header-h) + 24px);
+  scroll-margin-top: 24px;
 }
 .list {
   display: grid;
@@ -36,11 +36,15 @@
   grid-template-columns: 44px 1fr;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: var(--radius-row);
+  border-radius: var(--sx-r-md, var(--radius-row));
   font-size: var(--text-base);
   line-height: 1.65;
   color: var(--color-text);
   border-bottom: 1px solid var(--border-hair);
+  transition: background-color var(--sx-t-hover, 0.18s) var(--sx-ease, ease);
+}
+.steps li:hover {
+  background: var(--sx-surface-2, var(--fill-faint));
 }
 .stepN {
   font-family: var(--font-heading, var(--font-display));
@@ -63,8 +67,8 @@
   grid-template-columns: auto 1fr;
   gap: 14px;
   padding: 18px 20px;
-  border-radius: var(--radius-row);
-  border: 1px solid var(--border-subtle);
+  border-radius: var(--sx-r-md, var(--radius-row));
+  border: 2px solid var(--border-subtle);
   background: var(--fill-active);
 }
 .tone_safety {
@@ -97,8 +101,8 @@
 }
 .explain {
   padding: 20px 22px 8px;
-  border-radius: var(--radius-row);
-  border: 1px solid var(--border-faint);
+  border-radius: var(--sx-r-md, var(--radius-row));
+  border: 2px solid var(--border-faint);
   background: var(--fill-faint);
 }
 .explain p {

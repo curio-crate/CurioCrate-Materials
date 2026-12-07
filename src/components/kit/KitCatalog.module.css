@@ -98,6 +98,10 @@
 }
 .art {
   width: 52%;
+  transition: transform 0.6s var(--sx-ease, ease);
+}
+.slide[data-active] .card:hover .art {
+  transform: scale(1.03) translateY(-4px);
 }
 .soon {
   position: absolute;
@@ -115,6 +119,13 @@
   display: grid;
   gap: 4px;
   justify-items: center;
+  transition:
+    scale 0.4s var(--sx-ease),
+    translate 0.4s var(--sx-ease);
+}
+.slide:not([data-active]) .meta {
+  scale: 0.96;
+  translate: 0 4px;
 }
 .grade {
   margin: 0;
@@ -153,11 +164,16 @@
   color: var(--sx-heading);
   cursor: pointer;
   transition:
-    background 0.2s ease,
-    border-color 0.2s ease;
+    background var(--sx-t-hover) var(--sx-ease),
+    border-color var(--sx-t-hover) var(--sx-ease),
+    transform var(--sx-t-press) var(--sx-ease);
 }
 .arrow:hover:not(:disabled) {
   border-color: var(--sx-accent);
+  background: var(--sx-surface-2);
+}
+.arrow:active:not(:disabled) {
+  transform: scale(0.94);
 }
 .arrow:disabled {
   opacity: 0.35;
@@ -185,8 +201,8 @@
   border-radius: 999px;
   background: var(--sx-border-strong);
   transition:
-    width 0.3s ease,
-    background 0.3s ease;
+    width var(--sx-t-toggle) var(--sx-spring),
+    background var(--sx-t-hover) var(--sx-ease);
 }
 .dot[aria-selected="true"]::before {
   width: 28px;
@@ -205,9 +221,26 @@
   backdrop-filter: blur(4px);
   animation: fade 0.25s ease both;
 }
+.modal[data-closing] {
+  animation: fade-out 180ms var(--sx-ease-exit) both;
+}
+.modal[data-closing] .sheet {
+  animation: sheet-out 180ms var(--sx-ease-exit) both;
+}
 @keyframes fade {
   from {
     opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
   }
 }
 .sheet {
@@ -250,6 +283,15 @@
   line-height: 1;
   cursor: pointer;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  transition:
+    transform var(--sx-t-toggle) var(--sx-spring),
+    box-shadow var(--sx-t-hover) var(--sx-ease);
+}
+.close:hover {
+  transform: scale(1.06);
+}
+.close:active {
+  transform: scale(0.94);
 }
 .sheetArt {
   display: grid;
@@ -287,6 +329,12 @@
   margin: 0;
   font-size: 16.5px;
 }
+@keyframes detail-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
 .facts {
   display: flex;
   gap: 22px;
@@ -295,6 +343,9 @@
   list-style: none;
   color: var(--sx-muted);
   font-size: 14px;
+}
+.facts li {
+  animation: detail-item-in 300ms calc(min(var(--i, 0), 6) * 45ms + 80ms) var(--sx-ease) both;
 }
 .facts b {
   display: block;
@@ -324,6 +375,7 @@
   gap: 6px;
   align-items: baseline;
   color: var(--sx-heading);
+  animation: detail-item-in 280ms calc(min(var(--i, 0), 10) * 32ms + 120ms) var(--sx-ease) both;
 }
 .box li svg {
   flex-shrink: 0;
@@ -369,6 +421,19 @@
   color: var(--sx-heading);
   font-size: 20px;
   cursor: pointer;
+  transition:
+    background-color var(--sx-t-hover) var(--sx-ease),
+    transform var(--sx-t-press) var(--sx-ease);
+}
+.stepper button:hover:not(:disabled) {
+  background: var(--sx-border);
+}
+.stepper button:active:not(:disabled) {
+  transform: scale(0.92);
+}
+.stepper button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .stepper input {
   width: 56px;
@@ -391,11 +456,21 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .slide,
-  .photo {
+  .photo,
+  .art,
+  .meta,
+  .dot::before,
+  .arrow,
+  .close,
+  .stepper button {
     transition: none;
   }
   .sheet,
-  .modal {
+  .modal,
+  .modal[data-closing],
+  .modal[data-closing] .sheet,
+  .facts li,
+  .box li {
     animation: none;
   }
 }

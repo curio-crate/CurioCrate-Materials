@@ -14,7 +14,9 @@ import { classSizes, unitFor } from "@/lib/teach";
 import { LAST_CLASS_COOKIE } from "@/lib/teacher-ui";
 import { viewerAccess } from "@/lib/viewer-grants";
 import { LessonExtras } from "./LessonExtras";
+import { PrepChecklist } from "./PrepChecklist";
 import { Presenter, type Slide } from "./Presenter";
+import { TeacherTabs } from "./TeacherTabs";
 import { CurieOnPage } from "@/components/curie/CurieOnPage";
 import { addRefillsAction } from "./teacher-actions";
 import styles from "./teacher-lesson.module.css";
@@ -106,15 +108,13 @@ export async function TeacherLesson({ item, kit, v, sp }: { item: ContentItem; k
         </div>
       </header>
 
-      <nav className={styles.tabs} role="tablist" aria-label="Lesson">
-        {TABS.map(([k, label]) => (
-          <Link key={k} href={href(k)} role="tab" aria-selected={tab === k} className={styles.tab} scroll={false}>
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <TeacherTabs
+        slug={item.slug}
+        current={tab}
+        tabs={TABS.map(([k, label]) => ({ id: k, label, href: href(k) }))}
+      />
 
-      <div role="tabpanel" className={styles.panel} id={tab}>
+      <div key={tab} role="tabpanel" className={styles.panel} id={tab}>
         {tab === "teach" && (
           <div className={styles.teach}>
             <section>
@@ -258,20 +258,7 @@ async function Prep({ item, kitSlug, v, cls, materials, safety, sp, back }: { it
           ) : (
             <p className="muted">This lesson doesn&apos;t use up any kit supplies.</p>
           )}
-          {materials.length > 0 && (
-            <>
-              <h3 className={styles.h3}>You&apos;ll need</h3>
-              <ul className={styles.check}>
-                {materials.map((m) => (
-                  <li key={m}>
-                    <label>
-                      <input type="checkbox" /> {m}
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+          {materials.length > 0 && <PrepChecklist slug={item.slug} items={materials} />}
         </section>
         {safety.length > 0 && (
           <section>
