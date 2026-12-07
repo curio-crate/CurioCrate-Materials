@@ -1,6 +1,8 @@
+import type { CSSProperties } from "react";
 import { KitArt } from "@/components/kit/KitArt";
 import { StatusPill } from "@/components/ui/Feedback";
 import { Icon } from "@/components/ui/Icon";
+import { BlueprintSwitch } from "./BlueprintSwitch";
 import styles from "./landing.module.css";
 
 /*
@@ -45,7 +47,7 @@ function Thing({ n }: { n: number }) {
                 <strong>{r.t}</strong>
                 <span>{r.m}</span>
               </span>
-              <span className={styles.miniSwitch} data-on={r.on} role="img" aria-label={r.on ? "Switched on" : "Switched off"} />
+              <BlueprintSwitch initial={r.on} label={r.t} />
             </li>
           ))}
         </ul>
@@ -59,7 +61,11 @@ function Thing({ n }: { n: number }) {
         <span className="sx-example">Example code</span>
         <span className={styles.seats} role="img" aria-label="24 of 35 students joined">
           {Array.from({ length: 35 }, (_, i) => (
-            <span key={i} className={i < 24 ? styles.seatOn : undefined} />
+            <span
+              key={i}
+              className={i < 24 ? styles.seatOn : undefined}
+              style={i < 24 ? ({ "--i": i } as CSSProperties) : undefined}
+            />
           ))}
         </span>
       </div>
@@ -100,7 +106,7 @@ function Thing({ n }: { n: number }) {
 
 export function Blueprint() {
   return (
-    <div className={styles.bp}>
+    <div className={`${styles.bp} rise-2`}>
       <p className={styles.bpTitle} id="bp-title">
         <span>How it fits together</span>
         <span className={styles.bpFig} aria-hidden="true">

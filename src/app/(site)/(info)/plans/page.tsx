@@ -30,8 +30,14 @@ export default async function PlansPage(props: PageProps<"/plans">) {
         </p>
       )}
       <ul className={styles.grid3}>
-        {PLANS.map((p) => (
-          <li key={p.id} id={`plan-${p.id}`} className={`card ${styles.plan} ${p.featured ? styles.planFeatured : ""}`} style={sp.plan === p.id ? { outline: "3px solid var(--sx-accent)", outlineOffset: 4 } : undefined}>
+        {PLANS.map((p, idx) => (
+          <li
+            key={p.id}
+            id={`plan-${p.id}`}
+            className={`card ${styles.plan} ${p.featured ? styles.planFeatured : ""}`}
+            data-picked={sp.plan === p.id ? "true" : undefined}
+            style={{ "--i": idx } as React.CSSProperties}
+          >
             {sp.plan === p.id && <p className="eyebrow">You picked this plan</p>}
             <span className="badge badge-sub">{p.name}</span>
             <p className={styles.price}>

@@ -14,11 +14,10 @@
   padding: 18px;
   border-radius: 16px;
   color: var(--sx-muted);
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
-}
-.classCard:hover {
-  border-color: var(--sx-border-strong);
-  box-shadow: 0 12px 32px rgba(11, 27, 58, 0.1);
+  transition:
+    border-color var(--sx-t-hover) var(--sx-ease),
+    box-shadow var(--sx-t-toggle) var(--sx-spring),
+    translate var(--sx-t-toggle) var(--sx-spring);
 }
 .classBadge {
   width: 40px;
@@ -32,6 +31,14 @@
   font-family: var(--font-label);
   font-weight: 800;
   font-size: 14px;
+  transition:
+    scale var(--sx-t-toggle) var(--sx-spring),
+    background-color var(--sx-t-hover) var(--sx-ease);
+}
+@media (hover: hover) {
+  .classCard:hover .classBadge {
+    scale: 1.06;
+  }
 }
 .classTop {
   display: flex;
@@ -50,7 +57,7 @@
     color var(--sx-t-hover) var(--sx-ease);
 }
 .classCard:hover .classTop svg {
-  translate: 3px 0;
+  translate: 4px 0;
   color: var(--sx-accent);
 }
 .className {
@@ -306,7 +313,9 @@
   gap: var(--sx-3);
   padding: 10px 16px;
   border-top: 1px solid var(--sx-border);
-  transition: background-color var(--sx-t-hover) var(--sx-ease);
+  transition:
+    background-color var(--sx-t-hover) var(--sx-ease),
+    box-shadow var(--sx-t-hover) var(--sx-ease);
 }
 .assignRow:first-child {
   border-top: 0;
@@ -316,6 +325,10 @@
 }
 .assignRow:has([aria-pressed="true"]) {
   background: var(--sx-accent-softer);
+  box-shadow: inset 3px 0 0 var(--cap);
+}
+.assignRow:has([aria-pressed="true"]):hover {
+  background: color-mix(in srgb, var(--cap) 7%, var(--sx-surface));
 }
 .assignIcon {
   display: grid;
@@ -325,6 +338,13 @@
   border-radius: 9px;
   background: color-mix(in srgb, var(--cap) 12%, transparent);
   color: var(--cap-ink);
+  transition:
+    scale var(--sx-t-toggle) var(--sx-spring),
+    background-color var(--sx-t-hover) var(--sx-ease);
+}
+.assignRow:has([aria-pressed="true"]) .assignIcon {
+  scale: 1.06;
+  background: color-mix(in srgb, var(--cap) 20%, transparent);
 }
 .assignTitle {
   display: grid;
@@ -360,6 +380,13 @@
   border-radius: var(--sx-r-md);
   border: 2px solid var(--sx-border);
   background: var(--sx-surface);
+  transition:
+    border-color var(--sx-t-hover) var(--sx-ease),
+    background-color var(--sx-t-hover) var(--sx-ease);
+}
+.student:hover {
+  border-color: var(--sx-border-strong);
+  background: var(--sx-surface-2);
 }
 .student strong {
   display: block;
@@ -379,11 +406,16 @@
   color: var(--sx-muted);
   transition:
     background-color var(--sx-t-hover) var(--sx-ease),
-    color var(--sx-t-hover) var(--sx-ease);
+    color var(--sx-t-hover) var(--sx-ease),
+    scale var(--sx-t-toggle) var(--sx-spring);
 }
 .iconBtn:hover {
   background: var(--sx-danger-soft);
   color: var(--sx-danger);
+  scale: 1.06;
+}
+.iconBtn:active {
+  scale: 0.92;
 }
 .empty {
   padding: 20px;
@@ -508,6 +540,12 @@
   font-weight: 400;
   color: var(--sx-muted);
 }
+.grid th[scope="col"] a {
+  transition: color var(--sx-t-hover) var(--sx-ease);
+}
+.grid th[scope="col"] a:hover {
+  color: var(--sx-accent);
+}
 .grid th[scope="row"],
 .grid thead th:first-child {
   position: sticky;
@@ -515,8 +553,15 @@
   z-index: 1;
   background: var(--sx-surface);
   white-space: nowrap;
+  box-shadow:
+    inset -1px 0 0 var(--sx-border),
+    4px 0 12px -6px color-mix(in srgb, var(--sx-heading) 14%, transparent);
+  transition: background-color var(--sx-t-hover) var(--sx-ease);
 }
 .grid thead th:first-child {
+  background: var(--sx-surface-2);
+}
+.grid tbody tr:hover th[scope="row"] {
   background: var(--sx-surface-2);
 }
 .runData {
@@ -672,5 +717,22 @@
   .classHead {
     padding: 20px;
     border-radius: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meter span {
+    animation: none;
+  }
+  .classCard,
+  .classBadge,
+  .classTop svg,
+  .classRow,
+  .assignRow,
+  .assignIcon,
+  .student,
+  .iconBtn {
+    transition: none;
+    translate: none !important;
+    scale: none !important;
   }
 }

@@ -1,6 +1,16 @@
 "use client";
 
 import { useId, useRef, type ReactNode } from "react";
+import { useFormStatus } from "react-dom";
+
+function ConfirmSubmit({ label }: { label: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" className="btn btn-danger-solid" disabled={pending} aria-disabled={pending} aria-busy={pending || undefined}>
+      {pending ? "Working…" : label}
+    </button>
+  );
+}
 
 /**
  * A destructive button that asks first. Place it inside the <form> it should submit: the trigger opens a native modal
@@ -39,9 +49,7 @@ export function ConfirmButton({
           <button type="button" className="btn" autoFocus onClick={() => ref.current?.close()}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-danger-solid">
-            {confirmLabel}
-          </button>
+          <ConfirmSubmit label={confirmLabel} />
         </div>
       </dialog>
     </>

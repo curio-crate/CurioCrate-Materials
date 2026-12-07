@@ -441,6 +441,52 @@
 }
 .code {
   margin-inline: 6px;
+  cursor: pointer;
+  user-select: all;
+  transition:
+    border-color var(--sx-t-hover) var(--sx-ease),
+    box-shadow var(--sx-t-hover) var(--sx-ease);
+}
+@media (hover: hover) {
+  .code:hover {
+    border-color: var(--sx-accent);
+  }
+}
+.copy[data-copied="true"] .code,
+.code[data-copied="true"] {
+  border-color: var(--sx-success);
+  box-shadow: 0 0 0 4px var(--sx-success-soft);
+}
+.copySwap {
+  display: inline-grid;
+  place-items: center;
+}
+.copyIdle,
+.copyDone {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition:
+    opacity 160ms var(--sx-ease),
+    scale 240ms var(--sx-spring);
+}
+.copyDone {
+  opacity: 0;
+  scale: 0.85;
+  color: var(--sx-success);
+}
+.copySwap[data-copied="true"] .copyIdle {
+  opacity: 0;
+  scale: 0.9;
+}
+.copySwap[data-copied="true"] .copyDone {
+  opacity: 1;
+  scale: 1;
+}
+.copySwap[data-copied="true"] .copyCheck {
+  animation: copied 420ms var(--sx-spring) both;
 }
 .copied {
   display: inline-flex;
@@ -451,7 +497,18 @@
 }
 @keyframes copied {
   from {
-    scale: 0.9;
+    scale: 0.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .code,
+  .copyIdle,
+  .copyDone {
+    transition: none;
+  }
+  .copySwap[data-copied="true"] .copyCheck,
+  .copied {
+    animation: none;
   }
 }
 /* Used by the account page */

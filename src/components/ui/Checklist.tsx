@@ -10,6 +10,7 @@ export type ChecklistStep = { title: string; text: string; done: boolean; href: 
 export function Checklist({ title, steps }: { title: string; steps: ChecklistStep[] }) {
   const doneCount = steps.filter((s) => s.done).length;
   const nextIndex = steps.findIndex((s) => !s.done);
+  const pct = steps.length ? Math.round((doneCount / steps.length) * 100) : 0;
   return (
     <section className="sx-checklist" aria-labelledby="checklist-title">
       <div className="sx-checklist-head">
@@ -20,6 +21,9 @@ export function Checklist({ title, steps }: { title: string; steps: ChecklistSte
           {doneCount} of {steps.length} done
         </span>
       </div>
+      <span className="sx-checklist-bar" aria-hidden="true">
+        <span style={{ width: `${pct}%` }} />
+      </span>
       <ol>
         {steps.map((s, i) => (
           <li key={s.title} className={s.done ? "is-done" : i === nextIndex ? "is-next" : ""} aria-current={i === nextIndex ? "step" : undefined}>

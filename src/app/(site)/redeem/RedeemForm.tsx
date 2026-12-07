@@ -57,8 +57,9 @@ export function RedeemForm({ initialCode, isAdmin = false }: { initialCode: stri
   }
 
   const errorId = state && !state.ok ? "redeem-error" : undefined;
+  const ready = code.replace(/[^A-Z0-9]/g, "").length === 15;
   return (
-    <form action={action} className={`card ${styles.form}`}>
+    <form action={action} className={`card ${styles.form}`} data-shake={errorId ? "true" : undefined}>
       <div className="field">
         <label htmlFor="code" className="label">
           Kit code
@@ -66,7 +67,7 @@ export function RedeemForm({ initialCode, isAdmin = false }: { initialCode: stri
         <input
           id="code"
           name="code"
-          className="input input-code"
+          className={`input input-code ${styles.codeInput}`}
           value={code}
           onChange={(e) => setCode(formatTyping(e.target.value))}
           placeholder="LMN-XXXX-XXXX-XXXX"
@@ -74,6 +75,7 @@ export function RedeemForm({ initialCode, isAdmin = false }: { initialCode: stri
           autoCapitalize="characters"
           spellCheck={false}
           required
+          data-ready={ready ? "true" : undefined}
           aria-invalid={!!errorId}
           aria-describedby={["code-hint", errorId].filter(Boolean).join(" ")}
         />

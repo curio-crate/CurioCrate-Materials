@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { CurieChat } from "@/components/curie/CurieChat";
 import { EmptyState, ProgressBar } from "@/components/ui/Feedback";
+import { Icon } from "@/components/ui/Icon";
 import { LessonCard, type LessonCardItem } from "@/components/ui/LessonCard";
 import { assignments, currentStudent, progressFor, studentLabel } from "@/lib/classes";
 import { contentHref, listKits, TYPE_LABEL, type ContentItem } from "@/lib/content";
@@ -50,8 +51,13 @@ export default async function StudentClass(props: PageProps<"/class">) {
         </section>
       ) : (
         <div className={styles.allDone} role="status">
-          <strong>All done!</strong>
-          <span>You finished everything your teacher switched on. Nice work.</span>
+          <span className={styles.allDoneMark} aria-hidden="true">
+            <Icon name="check" size={24} />
+          </span>
+          <div>
+            <strong>All done!</strong>
+            <span>You finished everything your teacher switched on. Nice work.</span>
+          </div>
         </div>
       )}
 
@@ -61,8 +67,8 @@ export default async function StudentClass(props: PageProps<"/class">) {
             Then
           </h2>
           <ul className={styles.list}>
-            {rest.map((i) => (
-              <li key={i.id}>
+            {rest.map((i, idx) => (
+              <li key={i.id} className="sx-item-in" style={{ "--i": idx } as React.CSSProperties}>
                 <LessonCard item={card(i)} state={prog.get(i.id) === "opened" ? "opened" : "open"} cta="Open" />
               </li>
             ))}
@@ -76,8 +82,8 @@ export default async function StudentClass(props: PageProps<"/class">) {
             Done
           </h2>
           <ul className={styles.list}>
-            {done.map((i) => (
-              <li key={i.id}>
+            {done.map((i, idx) => (
+              <li key={i.id} className="sx-item-in" style={{ "--i": idx } as React.CSSProperties}>
                 <LessonCard item={card(i)} state="done" />
               </li>
             ))}

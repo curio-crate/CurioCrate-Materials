@@ -139,6 +139,7 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
 
   return (
     <div className="container" data-cap={kit?.accent}>
+      <div className={styles.readProgress} aria-hidden="true" />
       <CurieForTeachers />
       {header}
       <div className={styles.layout}>
@@ -196,7 +197,7 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
             </section>
           )}
           {finish ? (
-            <section className={styles.finish} id="finish" aria-labelledby="finish-h" data-done={finish.done || undefined}>
+            <section className={styles.finish} id="finish" aria-labelledby="finish-h" data-done={finish.done || undefined} data-just-done={finish.justDone ? "true" : undefined}>
               {finish.done ? (
                 <>
                   <span className={styles.finishMark} aria-hidden="true">

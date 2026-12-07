@@ -7,6 +7,7 @@ import { ClassCard } from "@/app/(site)/classes/ClassCard";
 import { KitArt } from "@/components/kit/KitArt";
 import { Checklist, type ChecklistStep } from "@/components/ui/Checklist";
 import { EmptyState, Flash } from "@/components/ui/Feedback";
+import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { Icon } from "@/components/ui/Icon";
 import { db } from "@/db";
 import { teachers } from "@/db/schema";
@@ -33,6 +34,7 @@ import { viewerAccess } from "@/lib/viewer-grants";
 import { recentViews } from "@/lib/views";
 import { CopyCode } from "./CopyCode";
 import { SchoolMembers } from "./SchoolMembers";
+import { SearchShortcut } from "./SearchShortcut";
 import h from "./home.module.css";
 import { dollars } from "@/lib/store";
 import { cartLines, schoolOrderHistory } from "@/lib/school-orders";
@@ -149,19 +151,27 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
         <dl className={h.stats}>
           <div>
             <dt>Classes</dt>
-            <dd>{myClasses.length}</dd>
+            <dd>
+              <AnimatedNumber value={myClasses.length} animateOnMount />
+            </dd>
           </div>
           <div>
             <dt>Students joined</dt>
-            <dd>{studentsJoined}</dd>
+            <dd>
+              <AnimatedNumber value={studentsJoined} animateOnMount />
+            </dd>
           </div>
           <div>
             <dt>Lessons on</dt>
-            <dd>{lessonsOn}</dd>
+            <dd>
+              <AnimatedNumber value={lessonsOn} animateOnMount />
+            </dd>
           </div>
           <div>
             <dt>Finished this week</dt>
-            <dd>{finishedWeek}</dd>
+            <dd>
+              <AnimatedNumber value={finishedWeek} animateOnMount />
+            </dd>
           </div>
         </dl>
         <div className={h.heroActions}>
@@ -171,6 +181,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             </label>
             <Icon name="search" size={17} className={h.searchIcon} />
             <input id="home-q" name="q" type="search" placeholder="Find a lesson" autoComplete="off" />
+            <SearchShortcut inputId="home-q" className={h.searchKbd} />
           </form>
           {canAdd && (
             <Link href="/classes#new" className={`btn btn-white ${h.heroBtn}`}>

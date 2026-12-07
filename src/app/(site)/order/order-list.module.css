@@ -15,6 +15,22 @@
   border: 1px solid var(--sx-border);
   background: var(--sx-surface);
   box-shadow: var(--sx-shadow-sm);
+  min-width: 0;
+  transition:
+    translate var(--sx-t-toggle) var(--sx-spring),
+    box-shadow var(--sx-t-toggle) var(--sx-spring),
+    border-color var(--sx-t-hover) var(--sx-ease);
+}
+@media (hover: hover) {
+  .card:hover {
+    translate: 0 -3px;
+    box-shadow: var(--sx-shadow);
+    border-color: var(--sx-border-strong);
+  }
+  .card:hover .art img,
+  .card:hover .art svg {
+    scale: 1.04;
+  }
 }
 .card h2 {
   margin: 0;
@@ -36,12 +52,11 @@
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-}
-.card {
-  min-width: 0;
+  transition: scale var(--sx-t-toggle) var(--sx-spring);
 }
 .art svg {
   width: 60%;
+  transition: scale var(--sx-t-toggle) var(--sx-spring);
 }
 .grade {
   margin: 4px 0 0;
@@ -63,4 +78,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .art img,
+  .art svg {
+    transition: none;
+    translate: none !important;
+    scale: none !important;
+  }
 }

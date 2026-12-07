@@ -1,0 +1,114 @@
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: var(--sx-3);
+  margin-bottom: var(--sx-8);
+}
+
+.stat {
+  display: grid;
+  gap: var(--sx-2);
+  padding: var(--sx-5);
+  border-radius: var(--sx-r-md);
+  border: 2px solid var(--sx-border);
+  background: var(--sx-surface);
+  transition:
+    border-color var(--sx-t-hover) var(--sx-ease),
+    box-shadow var(--sx-t-hover) var(--sx-ease),
+    transform var(--sx-t-hover) var(--sx-ease);
+}
+
+@media (hover: hover) {
+  .stat:hover {
+    border-color: var(--sx-border-strong);
+    box-shadow: var(--sx-shadow-sm);
+    transform: translateY(-2px);
+  }
+}
+
+.stat dt {
+  font-size: var(--sx-fs-xs);
+  font-weight: 600;
+  color: var(--sx-muted);
+}
+
+.stat dd {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: clamp(1.75rem, 2.6vw, 2.25rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  color: var(--sx-heading);
+}
+
+.tableSection {
+  --stagger: 5;
+}
+
+.schoolName {
+  font-weight: 700;
+  color: var(--sx-heading);
+}
+
+.kitsCell {
+  color: var(--sx-text);
+  font-size: var(--sx-fs-sm);
+}
+
+.numCell {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--sx-heading);
+}
+
+.metric {
+  display: grid;
+  gap: 5px;
+  min-width: 76px;
+}
+
+.metricVal {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--sx-heading);
+}
+
+.bar {
+  display: block;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--sx-accent-soft);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--sx-accent);
+  transform-origin: left center;
+  animation: bar-grow 520ms var(--sx-ease) both;
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.empty {
+  padding: var(--sx-6);
+  color: var(--sx-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat {
+    transition: none;
+    transform: none;
+  }
+  .bar > span {
+    animation: none;
+  }
+}

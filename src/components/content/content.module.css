@@ -53,14 +53,14 @@
   align-items: start;
   padding: 16px 18px;
   border-radius: var(--sx-r-md, var(--radius-card));
-  border: 1px solid var(--border-card);
+  border: 2px solid var(--border-card);
   background: var(--surface-card);
   transition:
     border-color var(--sx-t-hover, 0.2s) var(--sx-ease, ease),
     background-color var(--sx-t-hover, 0.2s) var(--sx-ease, ease);
 }
 .row:hover {
-  border-color: var(--border-subtle);
+  border-color: var(--sx-border-strong, var(--border-subtle));
   background: var(--surface-card-2);
 }
 .row:has(.rowTitle:focus-visible) {
@@ -72,9 +72,13 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 11px;
+  border-radius: 12px;
   background: var(--fill-active);
   color: var(--color-accent);
+  transition: scale var(--sx-t-toggle, 0.4s) var(--sx-spring, ease);
+}
+.row:not(.rowLocked):hover .typeIcon {
+  scale: 1.06;
 }
 .t_lab,
 .t_interactive {

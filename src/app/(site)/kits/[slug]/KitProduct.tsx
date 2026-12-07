@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { KitArt } from "@/components/kit/KitArt";
 import { Icon } from "@/components/ui/Icon";
@@ -21,15 +22,15 @@ export async function KitProduct({ slug }: { slug: string }) {
           {slug === "luminol" ? <img src="/kits/luminol-flatlay.webp" alt={`Everything in the ${k.name}, laid out`} /> : <KitArt kit={slug} />}
         </div>
         <div className={styles.copy}>
-          <p className="eyebrow">{k.gradeBand}</p>
-          <h1 className="h1">{k.name}</h1>
-          <p className={styles.lead}>{k.description}</p>
+          <p className="eyebrow rise">{k.gradeBand}</p>
+          <h1 className="h1 rise-2">{k.name}</h1>
+          <p className={`${styles.lead} rise-3`}>{k.description}</p>
           {kitOffer ? (
             <>
-              <p className={styles.price}>
+              <p className={`${styles.price} rise-3`}>
                 <b>${(kitOffer.unitCents / 100).toFixed(2)}</b> per kit · {servesLabel(kitOffer.sku.serves, kitOffer.sku.servesSize).toLowerCase()}
               </p>
-              <div className={styles.ctas}>
+              <div className={`${styles.ctas} rise-4`}>
                 <Link href={`/signin?as=teacher&next=${encodeURIComponent(next)}`} className="btn btn-solid btn-lg">
                   Sign in to order <Icon name="arrow" size={16} />
                 </Link>
@@ -39,12 +40,12 @@ export async function KitProduct({ slug }: { slug: string }) {
               </div>
             </>
           ) : (
-            <p className={styles.price}>Coming soon</p>
+            <p className={`${styles.price} rise-3`}>Coming soon</p>
           )}
         </div>
       </section>
       <section className={styles.grid}>
-        <div className="card">
+        <div className="card reveal" style={{ "--stagger": 0 } as CSSProperties}>
           <h2 className="h3">In the box</h2>
           <ul className={styles.ticks}>
             {k.inTheBox.map((x) => (
@@ -54,7 +55,7 @@ export async function KitProduct({ slug }: { slug: string }) {
             ))}
           </ul>
         </div>
-        <div className="card">
+        <div className="card reveal" style={{ "--stagger": 1 } as CSSProperties}>
           <h2 className="h3">Your school provides</h2>
           <ul className={styles.ticks}>
             <li>Safety goggles</li>
@@ -63,7 +64,7 @@ export async function KitProduct({ slug }: { slug: string }) {
           <h2 className="h3">Standards</h2>
           <p>{k.ngss.filter((c) => !c.startsWith("SEP") && !c.startsWith("CCC")).join(" · ")}</p>
         </div>
-        <div className="card">
+        <div className="card reveal" style={{ "--stagger": 2 } as CSSProperties}>
           <h2 className="h3">Safety</h2>
           <p>Goggles, then gloves, before any vial opens. 3% hydrogen peroxide, sodium carbonate, luminol and copper sulfate, in small pre-measured amounts. Used solutions go down the sink with the cold tap running. Safety data sheets come with every order.</p>
           {refillOffer && (
@@ -77,11 +78,11 @@ export async function KitProduct({ slug }: { slug: string }) {
         </div>
       </section>
       {kitOffer && (
-        <section className={styles.calcWrap} aria-labelledby="calc-title">
+        <section className={`${styles.calcWrap} reveal`} aria-labelledby="calc-title">
           <h2 id="calc-title" className="h2">
             What will my class need?
           </h2>
-          <PriceCalc kitCents={kitOffer.unitCents} refillCents={refillOffer?.unitCents ?? null} serves={kitOffer.sku.serves} size={kitOffer.sku.servesSize} />
+          <PriceCalc slug={slug} kitCents={kitOffer.unitCents} refillCents={refillOffer?.unitCents ?? null} serves={kitOffer.sku.serves} size={kitOffer.sku.servesSize} />
           <p className="muted">Schools pay by card or purchase order. Students never pay.</p>
         </section>
       )}

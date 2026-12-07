@@ -43,16 +43,24 @@
   font-weight: 600;
   color: var(--sx-heading);
   transition:
-    translate var(--sx-t-press) var(--sx-ease),
-    box-shadow var(--sx-t-press) var(--sx-ease),
+    translate var(--sx-t-toggle) var(--sx-spring),
+    box-shadow var(--sx-t-toggle) var(--sx-spring),
     border-color var(--sx-t-hover) var(--sx-ease);
 }
 .provider:hover {
   border-color: var(--sx-fill);
 }
+@media (hover: hover) {
+  .provider:hover {
+    translate: 0 -1px;
+    box-shadow: 0 4px 0 var(--sx-border-strong);
+  }
+}
 .provider:active {
   translate: 0 3px;
   box-shadow: 0 0 0 var(--sx-border-strong);
+  transition-duration: 60ms;
+  transition-timing-function: var(--sx-ease);
 }
 .provider img {
   flex: none;
@@ -60,6 +68,13 @@
 .providerArrow {
   margin-left: auto;
   color: var(--sx-muted);
+  transition:
+    translate var(--sx-t-hover) var(--sx-ease),
+    color var(--sx-t-hover) var(--sx-ease);
+}
+.provider:hover .providerArrow {
+  translate: 4px 0;
+  color: var(--sx-accent);
 }
 /* "I have a student account": tucked away, since most students only ever need the code. */
 .more {
@@ -103,7 +118,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .provider {
+  .provider,
+  .providerArrow {
     transition: none;
+    translate: none !important;
   }
 }
