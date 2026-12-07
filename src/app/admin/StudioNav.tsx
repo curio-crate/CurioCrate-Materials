@@ -33,6 +33,7 @@ const GROUPS: { label: string | null; items: Item[] }[] = [
       { href: "/admin/content", label: "Lessons", icon: "interactive", perm: "lessons" },
       { href: "/admin/files", label: "Materials library", icon: "folder", perm: "library" },
       { href: "/admin/kits", label: "Kits", icon: "box", perm: "kits" },
+      { href: "/admin/curie-ai", label: "Curie.AI", icon: "spark", perm: "kits" },
       { href: "/admin/standards", label: "Standards", icon: "ngss", perm: "lessons" },
       { href: "/admin/assets", label: "Asset library", icon: "video" },
     ],

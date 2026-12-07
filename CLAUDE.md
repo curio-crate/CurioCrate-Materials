@@ -5,6 +5,9 @@
 materials.curiocrate.org: CurioCrate's site for teachers and students (kits, lessons, classes, online labs). The same
 Next.js app also serves Studio, the staff back office, at studio.curiocrate.org (`src/proxy.ts` splits the hosts).
 Plans and decisions: [PLAN.md](./PLAN.md), [DECISIONS.md](./DECISIONS.md).
+Curie.AI plan: `docs/curie-ai/plan.pdf`. Never read it whole. Search it first
+(`pdftotext docs/curie-ai/plan.pdf - | grep -n -i "<term>"`), then read only the pages you need (Read with
+`pages`). Grep can't see inside the PDF itself.
 
 Stack: Next.js 16 App Router, React 19 with the React Compiler lint rules, TypeScript strict, CSS modules with design
 tokens (no Tailwind), Drizzle on Neon Postgres (PGlite locally and in tests), Cloudflare R2, Vercel.

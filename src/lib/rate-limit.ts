@@ -12,6 +12,10 @@ export const LIMITS = {
   checkout: { max: 20, windowSec: 600 },
   studentLogin: { max: 60, windowSec: 600 },
   curieTeacher: { max: 20, windowSec: 60 }, // per teacher: a burst guard on top of the daily message limit
+  // Curie.AI gateway (src/lib/curie-ai): burst guards per actor key, on top of the gateway's daily/monthly quotas
+  curieLookup: { max: 15, windowSec: 60 },
+  curieYearPlan: { max: 5, windowSec: 600 },
+  curieTutor: { max: 8, windowSec: 60 },
 } as const;
 export type Bucket = keyof typeof LIMITS;
 

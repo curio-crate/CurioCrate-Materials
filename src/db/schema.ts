@@ -1502,3 +1502,211 @@ export const curieTeacherOutputs = pgTable(
   },
   (t) => [index("curie_teacher_outputs_teacher_idx").on(t.teacherId)],
 );
+
+// =====================================================================================
+// Curie.AI gateway (docs/curie-ai/plan.pdf). Three AI roles behind one server-side gateway: the Teacher Integrator
+// (Gemini), the Student Tutor (NVIDIA) and the home screen question generator (NVIDIA). All NEW tables (DECISIONS D9).
+// No table here holds a student's name, email or school: the Tutor's transcripts go to the existing curie_messages
+// table (its retention purge and teacher transcript view already cover them), and metering stores only an opaque
+// actor key (an HMAC for anyone who is not an adult account).
+// =====================================================================================
+
+/**
+ * The kit catalog the Integrator matches against. Staff edit it in Studio; the model only ever reads it through the
+ * search_kits / get_kit tools, and the server rejects any kit_id that isn't a row here.
+ */
+export const curieKitCatalog = pgTable(
+  "curie_kit_catalog",
+  {
+    kitId: text("kit_id").primaryKey(), // CHEM-014: the only thing the model may cite
+    kitRef: uuid("kit_ref").references(() => kits.id, { onDelete: "set null" }), // the platform kit, for "you own this"
+    name: text("name").notNull(),
+    summary: text("summary").notNull().default(""),
+    subject: text("subject").notNull(), // Chemistry
+    course: text("course").notNull().default(""), // HS Chemistry
+    ngssPe: text("ngss_pe").array().notNull().default(sql`'{}'::text[]`), // HS-PS1-5
+    topics: text("topics").array().notNull().default(sql`'{}'::text[]`),
+    keywords: text("keywords").array().notNull().default(sql`'{}'::text[]`),
+    classPeriods: integer("class_periods").notNull().default(1),
+    groupSize: integer("group_size"),
+    unitsPerKit: integer("units_per_kit"),
+    prerequisites: text("prerequisites").array().notNull().default(sql`'{}'::text[]`), // other kit_ids
+    safetyLevel: text("safety_level").notNull().default(""),
+    safetyNotes: text("safety_notes").notNull().default(""),
+    onlineLabUrl: text("online_lab_url"),
+    teacherGuideUrl: text("teacher_guide_url"),
+    leadTimeDays: integer("lead_time_days").notNull().default(10),
+    status: text("status").notNull().default("active"), // active | retired (retired kits are never recommended)
+    updatedBy: text("updated_by"),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("curie_kit_catalog_subject_idx").on(t.subject, t.status)],
+);
+
+/** Kill switch per role (lookup | planner | tutor | questions), set from Studio. No row = on. */
+export const curieAiSwitches = pgTable("curie_ai_switches", {
+  role: text("role").primaryKey(),
+  enabled: boolean("enabled").notNull().default(true),
+  reason: text("reason"),
+  updatedBy: text("updated_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** A school or district turning every AI feature off for its schools. No row = on. A district's row covers its schools. */
+export const curieAiOrgSettings = pgTable("curie_ai_org_settings", {
+  orgId: uuid("org_id").primaryKey().references(() => organizations.id, { onDelete: "cascade" }),
+  aiEnabled: boolean("ai_enabled").notNull().default(true),
+  updatedBy: text("updated_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Metering: one row per model call (live or local stand-in). Cost per role, per school and per account type, and the
+ * source for quotas. actor_key is "t:<teacherId>" for adult accounts, "s:<staffId>" for staff and an HMAC for
+ * anyone else; never a name or email. No prompt or reply text is stored here.
+ */
+export const curieAiCalls = pgTable(
+  "curie_ai_calls",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    role: text("role").notNull(), // lookup | planner | tutor | questions
+    provider: text("provider").notNull(), // gemini | nvidia | local
+    model: text("model").notNull(),
+    keyName: text("key_name").notNull(), // CURIE_KEY_LOOKUP ...
+    accountType: text("account_type").notNull(),
+    actorKey: text("actor_key").notNull(),
+    orgId: uuid("org_id").references(() => organizations.id, { onDelete: "set null" }),
+    mode: text("mode").notNull(), // live | local
+    ok: boolean("ok").notNull().default(true),
+    error: text("error"),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    latencyMs: integer("latency_ms").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("curie_ai_calls_actor_idx").on(t.role, t.actorKey, t.createdAt), index("curie_ai_calls_org_idx").on(t.orgId, t.createdAt)],
+);
+
+/**
+ * The Tutor's per-class settings beside the existing classes row (on/off stays classes.curie_enabled, off by default).
+ * help_level: hints | concepts | check_work. assessment_lock: the Tutor is closed while a quiz or test is open.
+ */
+export const curieClassTutor = pgTable("curie_class_tutor", {
+  classId: uuid("class_id").primaryKey().references(() => classes.id, { onDelete: "cascade" }),
+  helpLevel: text("help_level").notNull().default("hints"),
+  assessmentLock: boolean("assessment_lock").notNull().default(false),
+  assessmentLockUntil: timestamp("assessment_lock_until", { withTimezone: true }),
+  dailyLimitEach: integer("daily_limit_each").notNull().default(30), // messages per learner per day
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Background work (year-plan extraction and matching, question batches). Picked up by after() and by the cron sweep. */
+export const curieJobs = pgTable(
+  "curie_jobs",
+  {
+    id: id(),
+    kind: text("kind").notNull(), // yearplan_extract | yearplan_match | questions_batch
+    refId: text("ref_id").notNull(),
+    status: text("status").notNull().default("queued"), // queued | running | done | failed
+    attempts: integer("attempts").notNull().default(0),
+    error: text("error"),
+    runAfter: timestamp("run_after", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("curie_jobs_status_idx").on(t.status, t.runAfter)],
+);
+
+/** A teacher's year plan. The source text is sealed (DECISIONS D8) and scanned for pupil names before any model call. */
+export const curieYearPlans = pgTable(
+  "curie_year_plans",
+  {
+    id: id(),
+    teacherId: uuid("teacher_id").notNull().references(() => teachers.id, { onDelete: "cascade" }),
+    orgId: uuid("org_id").references(() => organizations.id, { onDelete: "cascade" }),
+    classId: uuid("class_id").references(() => classes.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    sourceKind: text("source_kind").notNull(), // paste | docx | pdf | gdoc
+    sourceSealed: text("source_sealed").notNull(),
+    // { startDate, endDate, holidays: [{ start, end }], testingWeeks: [weekStart] }
+    calendar: jsonb("calendar").$type<Record<string, unknown>>().notNull().default({}),
+    kitsPerWeek: integer("kits_per_week").notNull().default(1),
+    allowRepeats: boolean("allow_repeats").notNull().default(false),
+    status: text("status").notNull().default("extracting"), // extracting | extracted | matching | ready | failed
+    error: text("error"),
+    readySeenAt: timestamp("ready_seen_at", { withTimezone: true }), // "your schedule is ready" notice shown
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("curie_year_plans_teacher_idx").on(t.teacherId), index("curie_year_plans_org_idx").on(t.orgId)],
+);
+
+/** One week of a year plan: what the teacher teaches (extracted, then checked by the teacher) and the matched kit. */
+export const curieYearPlanWeeks = pgTable(
+  "curie_year_plan_weeks",
+  {
+    id: id(),
+    planId: uuid("plan_id").notNull().references(() => curieYearPlans.id, { onDelete: "cascade" }),
+    weekStart: date("week_start").notNull(),
+    slot: integer("slot").notNull().default(0), // 0 = the week's first kit; more when kits_per_week > 1
+    unit: text("unit").notNull().default(""),
+    topics: text("topics").array().notNull().default(sql`'{}'::text[]`),
+    ngssPe: text("ngss_pe").array().notNull().default(sql`'{}'::text[]`),
+    teachingDays: integer("teaching_days").notNull().default(5),
+    kitId: text("kit_id"), // null = no kit fits this week; always checked against curie_kit_catalog
+    fitReason: text("fit_reason"),
+    periodsNeeded: integer("periods_needed"),
+    owned: boolean("owned"),
+    orderBy: date("order_by"),
+    confidence: text("confidence"), // high | medium | low
+    state: text("state").notNull().default("proposed"), // proposed | accepted | cleared | flagged
+    flag: text("flag"), // why the server dropped the model's pick
+    locked: boolean("locked").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("curie_year_plan_weeks_plan_week_idx").on(t.planId, t.weekStart, t.slot)],
+);
+
+/** One nightly batch of home screen questions for a unit (course + standard) and audience. */
+export const curieQuestionBatches = pgTable(
+  "curie_question_batches",
+  {
+    id: id(),
+    unitKey: text("unit_key").notNull(), // "<course>|<ngss_pe>"
+    audience: text("audience").notNull(), // student | teacher | admin
+    status: text("status").notNull().default("queued"), // queued | running | done | failed
+    requested: integer("requested").notNull().default(0),
+    kept: integer("kept").notNull().default(0),
+    dropped: integer("dropped").notNull().default(0),
+    model: text("model"),
+    reviewState: text("review_state").notNull().default("pending"), // pending | approved | rejected
+    reviewedBy: text("reviewed_by"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("curie_question_batches_unit_idx").on(t.unitKey, t.audience)],
+);
+
+/** The question cache the home screen reads. Never filled by a live call on page load. */
+export const curieQuestions = pgTable(
+  "curie_questions",
+  {
+    id: id(),
+    batchId: uuid("batch_id").references(() => curieQuestionBatches.id, { onDelete: "cascade" }),
+    unitKey: text("unit_key").notNull(),
+    course: text("course").notNull().default(""),
+    ngssPe: text("ngss_pe").notNull().default(""),
+    audience: text("audience").notNull(),
+    qtype: text("qtype").notNull(), // multiple_choice | short_answer | discussion
+    question: text("question").notNull(),
+    choices: jsonb("choices").$type<string[]>(),
+    answerKey: text("answer_key").notNull().default(""),
+    explanation: text("explanation").notNull().default(""),
+    kitId: text("kit_id"),
+    checkStatus: text("check_status").notNull().default("passed"), // passed | failed
+    reviewState: text("review_state").notNull().default("pending"), // pending | approved | rejected
+    createdAt: createdAt(),
+  },
+  (t) => [index("curie_questions_unit_idx").on(t.unitKey, t.audience, t.reviewState)],
+);

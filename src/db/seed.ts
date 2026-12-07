@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { KITS } from "@/content/kits";
 import { CONTENT, cuesFor } from "@/content/lessons";
+import { ensureCurieCatalog } from "@/content/curie-catalog";
 import type { DB } from "./index";
 import { adminUsers, channelMembers, channels, contentItems, entities, kitParts, kits, kitVersions, priceBookPrices, priceBooks, programs, skus } from "./schema";
 import { PUBLIC_CHANNELS } from "@/lib/team/shared";
@@ -71,6 +72,7 @@ export async function ensureSeeded(db: DB) {
     have.set(c.slug, row.id);
   }
   await ensureStoreSeeded(db);
+  await ensureCurieCatalog(db);
 }
 
 /**
