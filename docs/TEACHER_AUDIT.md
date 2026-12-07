@@ -108,7 +108,7 @@ Fresh teacher with one class, Luminol owned, counted by hand on the old view (cl
 
 ## The five-task test: after (26 Nov 2026)
 
-Measured in Chrome by `scripts/audit/teach-v2.mjs` (fresh teacher, three classes, Luminol on a trial), clicks from Teach:
+Measured in Chrome (fresh teacher, three classes, Luminol on a trial), clicks from Teach:
 
 | Task | Target | After | Time |
 | --- | --- | --- | --- |
@@ -119,6 +119,5 @@ Measured in Chrome by `scripts/audit/teach-v2.mjs` (fresh teacher, three classes
 | 5. See what our school has ordered and when it arrives | 1 | **1** (Orders) | 0.6 s |
 
 Teach at 1366×768 with one class and six lessons: **no vertical scroll** (checked by the same script).
-Screens: `docs/screens/teacher/` (Teach, a lesson, Prep, Orders, Curie at 1366, 390, 768 and 1440, light and dark).
 Accessibility: `e2e/a11y-teacher.spec.ts` (axe, WCAG 2.2 AA) passes on every new teacher page in both themes.
 Speed (production build, throttled mid-tier profile): Teach LCP 1.1 s, 149 KB of JavaScript.

@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/db";
-import { adminUsers, notifications, presence, scheduledMessages } from "@/db/schema";
+import { adminUsers, notifications, notifyPrefs, presence, scheduledMessages } from "@/db/schema";
 import { adminLogin, createAdmin, type CompanyAdmin } from "@/lib/auth/admin";
 import { asRole } from "@/lib/auth/roles";
 import { putObject } from "@/lib/storage";
@@ -343,6 +343,8 @@ describe("scheduling, reminders, push and digests", () => {
     const dig = await buildDigest(p.ben.adminId, null);
     expect(dig?.text).toContain("mentioned you");
     await setNotifyPrefs(p.ben.adminId, { digest: "hourly" });
+    // An earlier deliverDue() may already have sent Ben's daily digest (it's due after 8:00 New York time), so start clean.
+    await (await db()).update(notifyPrefs).set({ lastDigestAt: null }).where(eq(notifyPrefs.adminId, p.ben.adminId));
     const r = await deliverDue(new Date());
     expect(r.digests).toBeGreaterThan(0);
     const files = await fs.readdir(outbox);
