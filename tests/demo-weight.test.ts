@@ -15,7 +15,7 @@ describe("the demo's weight", () => {
     }
   });
   it("the full lab does load it up front", () => {
-    expect(readFileSync("src/app/(site)/labs/[slug]/LabRunner.tsx", "utf8")).toMatch(/import "@\/components\/labs\/luminol\/full"/);
+    expect(readFileSync("src/components/labs/LabRunner.tsx", "utf8")).toMatch(/import "@\/components\/labs\/luminol\/full"/);
   });
 });
 

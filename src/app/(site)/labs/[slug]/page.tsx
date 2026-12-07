@@ -9,7 +9,7 @@ import { features } from "@/lib/features";
 import { gateContent } from "@/lib/guard";
 import { labBySlug } from "@/lib/labs";
 import { currentLearner } from "@/lib/students";
-import { LabRunner } from "./LabRunner";
+import { LabRunner } from "@/components/labs/LabRunner";
 import { studentCurieAllowed } from "@/lib/separation";
 
 export async function generateMetadata(props: PageProps<"/labs/[slug]">): Promise<Metadata> {

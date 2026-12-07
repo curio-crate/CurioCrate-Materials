@@ -2,8 +2,22 @@
 
 @AGENTS.md
 
-materials.curiocrate.org: CurioCrate's site for teachers and students (kits, lessons, classes, online labs). The same
-Next.js app also serves Studio, the staff back office, at studio.curiocrate.org (`src/proxy.ts` splits the hosts).
+materials.curiocrate.org: CurioCrate's site for teachers and students (kits, lessons, classes, online labs). Studio, the
+staff back office at studio.curiocrate.org, lives in its own repo, **curio-crate/curiocrate-studio** (checked out next
+to this one as `../curiocrate-studio`).
+
+## Two repos, one shared core, one deployment
+
+- **This repo owns the shared code ("core")**, listed in `core.json`: the database schema and migrations, `src/lib`,
+  content, components, styles and config. After changing core, run `npm run core:sync -- ../curiocrate-studio`,
+  then commit and push both repos. Studio's `core:check` fails if its copy is edited or out of date.
+- **Studio's pages and APIs** (`src/app/admin`, `src/app/company`, `src/app/api/admin`, `src/app/api/company`) live
+  only in curiocrate-studio. Change them there.
+- **Only this repo runs migrations.** Studio never does.
+- **Deploy both together**: `zsh scripts/deploy.sh`. It builds this repo's `main` plus Studio's pages from Studio's
+  `main` as one deployment of the Vercel project curio-crate-materials (`src/proxy.ts` sends each host to its own
+  pages). They share one project because their secrets (database, `SESSION_SECRET`) are stored as sensitive in Vercel
+  and can't be copied to a second project. Push both repos before deploying.
 Plans and decisions: [PLAN.md](./PLAN.md), [DECISIONS.md](./DECISIONS.md).
 Curie.AI plan: `docs/curie-ai/plan.pdf`. Never read it whole. Search it first
 (`pdftotext docs/curie-ai/plan.pdf - | grep -n -i "<term>"`), then read only the pages you need (Read with
@@ -38,8 +52,8 @@ tokens (no Tailwind), Drizzle on Neon Postgres (PGlite locally and in tests), Cl
   Prices come only from price books. See `src/lib/store.ts`, `pilot.ts`, `plan-sales.ts`, `separation.ts`.
 - Curiocrate is **not** a 501(c)(3). Never say it is.
 - Work on a branch. Don't force-push. Don't commit secrets (`vercel link` writes `.env.local`; delete it).
-- Merging to `main` does not deploy (Vercel Hobby blocks this private repo). Deploys are made by hand from a
-  `git archive` export of `main`, with the Vercel CLI.
+- Merging to `main` does not deploy (Vercel Hobby blocks this private repo). Deploy with `zsh scripts/deploy.sh`
+  (both repos' `main`, Vercel CLI).
 
 ## The teacher side
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
-import "@/app/(site)/site.css";
-import "@/app/(site)/components.css";
+import "@/styles/site.css";
+import "@/styles/components.css";
 import { ToastProvider } from "@/components/ui/Toast";
 import { brand } from "@/config/brand";
 import { getViewer } from "@/lib/auth/viewer";

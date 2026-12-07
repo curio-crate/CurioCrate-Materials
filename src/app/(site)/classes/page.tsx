@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Notice } from "@/app/admin/Notice";
+import { Notice } from "@/components/ui/Notice";
 import { PageHead } from "@/components/ui/PageHead";
 import { requireSchool } from "@/lib/auth/viewer";
 import { MAX_CLASSES_PER_TEACHER, MAX_STUDENTS_PER_CLASS } from "@/lib/class-limits";
