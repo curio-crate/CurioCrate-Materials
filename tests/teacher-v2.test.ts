@@ -6,7 +6,7 @@ import { createClass, joinClass } from "@/lib/classes";
 import { addSchoolToProgram } from "@/lib/pilot";
 import { addToCart, askForApproval, cartLines, computeMaterials, schoolOrderHistory, schoolStock, submitCart, updateCartLine } from "@/lib/school-orders";
 import { approveQuote, deliverQuote, shipQuote } from "@/lib/store";
-import { markTaught, resultsGrid, scheduleLesson, shareLesson, showAnswers, unitFor, upNext } from "@/lib/teach";
+import { markTaught, resultsGrid, scheduleLesson, shareLesson, unitFor } from "@/lib/teach";
 import { freshDb } from "./helpers/db";
 import { addColleague, content, kit, makeTeacher } from "./helpers/factory";
 
@@ -21,7 +21,7 @@ async function addStudents(code: string, n: number) {
   for (let i = 0; i < n; i++) await joinClass(code);
 }
 
-describe("the Teach screen", () => {
+describe("teaching a unit", () => {
   beforeAll(async () => {
     await freshDb();
   });
@@ -37,12 +37,11 @@ describe("the Teach screen", () => {
     expect(locked.lessons.find((l) => l.section === "A.2")!.locked).toBe(true);
   });
 
-  it("shares, teaches, schedules and moves Up next, for the teacher's own classes only", async () => {
+  it("shares, teaches and schedules, for the teacher's own classes only", async () => {
     const t = await makeTeacher();
     const other = await makeTeacher();
     const c = await createClass(t.id, t.orgId!, "Period 2");
     let u = await luminolUnit(c.id);
-    expect(upNext(u)?.section).toBe("A.0");
     const a3 = u.lessons.find((l) => l.section === "A.3")!;
     expect(await shareLesson(other.id, c.id, a3.id, true)).toBe(false); // not their class
     expect(await shareLesson(t.id, c.id, a3.id, true)).toBe(true);
@@ -54,15 +53,11 @@ describe("the Teach screen", () => {
     u = await luminolUnit(c.id);
     expect(u.lessons[0].status).toBe("done");
     expect(u.lessons.find((l) => l.section === "A.3")!.status).toBe("shared");
-    expect(upNext(u)?.section).toBe("A.1");
-    // a scheduled lesson whose day has come jumps the queue
     await scheduleLesson(t.id, c.id, u.lessons[4].id, "2026-01-05");
-    expect(upNext(await luminolUnit(c.id), "2026-01-06")?.section).toBe("A.4");
+    expect((await luminolUnit(c.id)).lessons[4].scheduledFor).toBe("2026-01-05");
     expect(await scheduleLesson(t.id, c.id, u.lessons[4].id, "next week")).toBe(false);
-    // the answer key can't be shared as a lesson, only shown with showAnswers
+    // the answer key can't be shared as a lesson
     expect(await shareLesson(t.id, c.id, u.answerKeyId!, true)).toBe(false);
-    expect(await showAnswers(t.id, c.id, u.answerKeyId!, true)).toBe(true);
-    expect(await showAnswers(t.id, c.id, a0.id, true)).toBe(false);
   });
 
   it("builds the results grid and counts without names", async () => {

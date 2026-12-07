@@ -350,20 +350,3 @@ a.me:hover {
     transition: none;
   }
 }
-
-/* The school's name beside the avatar on the new teacher side. */
-.school {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--sx-muted, inherit);
-  margin-right: 10px;
-  max-width: 220px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-@media (max-width: 900px) {
-  .school {
-    display: none;
-  }
-}

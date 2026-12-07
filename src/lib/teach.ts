@@ -7,7 +7,7 @@ import { setAssigned } from "./classes";
 import { isShipped, kitContent, listKits, type ContentItem } from "./content";
 import { ANSWER_KEYS } from "./redeem";
 
-// The Teach screen (docs/TEACHER_AUDIT.md): a kit is a unit, its lessons in order (A.0 to A.5 for Luminol). Each
+// Teaching a unit (used by Curie for teachers and School Orders): a kit is a unit, its lessons in order (A.0 to A.5 for Luminol). Each
 // lesson has one status per class: done (the teacher marked it taught), shared (students can open it) or not started.
 // An online lab belongs to the lesson before it (the Luminol lab to A.3), so sharing a lesson shares its lab too.
 
@@ -67,12 +67,6 @@ export async function unitFor(kit: { id: string; slug: string; name: string }, c
   return { kit, lessons, answerKeyId };
 }
 
-/** The next lesson to teach: the first one not marked taught (a scheduled one wins if its date has come). */
-export function upNext(unit: Unit, today = new Date().toISOString().slice(0, 10)) {
-  const open = unit.lessons.filter((l) => l.status !== "done");
-  return open.find((l) => l.scheduledFor && l.scheduledFor <= today) ?? open[0] ?? null;
-}
-
 /** Shares or unshares a lesson (and its online lab) with a class the teacher owns. */
 export async function shareLesson(teacherId: string, classId: string, lessonId: string, on: boolean) {
   const target = await lessonInClass(teacherId, classId, lessonId);
@@ -125,16 +119,6 @@ async function lessonInClass(teacherId: string, classId: string, lessonId: strin
     else break;
   }
   return { lesson, extraIds };
-}
-
-/** Shows (or hides) the unit's answer key, and with it the reveal in the online lab, for one class. */
-export async function showAnswers(teacherId: string, classId: string, answerKeyId: string, on: boolean) {
-  const d = await db();
-  const [c] = await d.select({ id: classes.id }).from(classes).where(and(eq(classes.id, classId), eq(classes.teacherId, teacherId)));
-  const [key] = await d.select().from(contentItems).where(eq(contentItems.id, answerKeyId));
-  if (!c || !key || !ANSWER_KEYS.has(key.slug)) return false;
-  await setAssigned(classId, answerKeyId, on);
-  return true;
 }
 
 export type Cell = "done" | "started" | "not_started";

@@ -9,7 +9,6 @@ import { currentStudent, studentLabel } from "@/lib/classes";
 import { currentLearner } from "@/lib/students";
 import { siteTheme, THEME_COOKIE } from "@/lib/theme";
 import { siteFontVars } from "@/styles/fonts";
-import { oldViewOffered, teacherV2 } from "@/lib/teacher-ui";
 import { RevealObserver } from "./RevealObserver";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader, type HeaderViewer } from "./SiteHeader";
@@ -19,9 +18,8 @@ export async function SiteChrome({ children }: { children: ReactNode }) {
   // Studio accounts are deliberately not reflected here: the site and Studio are separate products.
   const [teacher, learner, classStudent, jar] = await Promise.all([getViewer(), currentLearner(), currentStudent(), cookies()]);
   const theme = siteTheme(jar.get(THEME_COOKIE)?.value);
-  const v2 = await teacherV2(teacher);
   const viewer: HeaderViewer = teacher
-    ? { kind: "teacher", name: teacher.teacher.name, isDistrictAdmin: teacher.isDistrictAdmin, hasSchool: !!teacher.org, v2, school: teacher.org?.name ?? null, oldView: v2 && oldViewOffered() }
+    ? { kind: "teacher", name: teacher.teacher.name, isDistrictAdmin: teacher.isDistrictAdmin, hasSchool: !!teacher.org }
     : learner
       ? { kind: "learner", name: learner.nickname, inClass: !!classStudent }
       : classStudent
@@ -35,7 +33,7 @@ export async function SiteChrome({ children }: { children: ReactNode }) {
           {children}
         </main>
       </ToastProvider>
-      <SiteFooter theme={theme} compact={v2} />
+      <SiteFooter theme={theme} />
       <RevealObserver />
     </div>
   );

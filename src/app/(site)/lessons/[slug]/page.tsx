@@ -19,9 +19,8 @@ import { fileLabel } from "@/lib/files";
 import { isTeacherOnly, MATERIAL, asMaterialKind } from "@/lib/materials";
 import { packageUrl } from "@/lib/packages";
 import { LessonExtras } from "./LessonExtras";
-import { slidesFor, TeacherLesson } from "./TeacherLesson";
+import { slidesFor } from "./slides";
 import { Presenter } from "./Presenter";
-import { teacherV2 } from "@/lib/teacher-ui";
 import { markDoneAction, undoDoneAction } from "./progress-actions";
 import { LessonToc, type TocItem } from "./LessonToc";
 import styles from "./lesson-page.module.css";
@@ -104,8 +103,6 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
   }
 
   if (viewer) await recordView(viewer.teacher.id, viewer.org?.id ?? null, item.id);
-  // Teachers on the new view get the teaching page: Present, then Teach · Prep · Answers (docs/TEACHER_AUDIT.md).
-  if (viewer && kit && item.type === "instructions" && (await teacherV2(viewer))) return <TeacherLesson item={item} kit={kit} v={viewer} sp={sp} />;
   // A class student opening a lesson that's switched on for their class: it counts as started on the teacher's
   // results, and the end of the page offers "Mark as done" and the next lesson in their class.
   let finish: { done: boolean; next: ContentItem | null; justDone: boolean } | null = null;

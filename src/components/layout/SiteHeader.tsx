@@ -9,19 +9,12 @@ import { greetingName } from "@/lib/names";
 import styles from "./SiteHeader.module.css";
 
 export type HeaderViewer =
-  | { kind: "teacher"; name: string; isDistrictAdmin: boolean; hasSchool: boolean; v2?: boolean; school?: string | null; oldView?: boolean }
+  | { kind: "teacher"; name: string; isDistrictAdmin: boolean; hasSchool: boolean }
   | { kind: "learner"; name: string; inClass: boolean }
   | { kind: "class"; name: string; className: string }
   | null;
 
 type NavLink = { href: string; label: string };
-
-/** The new teacher side has three places, nothing more (docs/TEACHER_AUDIT.md). */
-const V2_NAV: NavLink[] = [
-  { href: "/teach", label: "Teach" },
-  { href: "/orders", label: "Orders" },
-  { href: "/curie", label: "Curie" },
-];
 
 const NAV: Record<"teacher" | "learner" | "class" | "anon", NavLink[]> = {
   teacher: [
@@ -78,8 +71,6 @@ export function SiteHeader({ viewer, brand }: { viewer: HeaderViewer; brand: Hea
   const nav =
     viewer?.kind === "teacher" && !viewer.hasSchool
       ? [{ href: "/", label: "Home" }, { href: "/demo", label: "Try a lab" }, { href: "/onboarding", label: "Finish setup" }]
-      : viewer?.kind === "teacher" && viewer.v2
-        ? V2_NAV
       : [...NAV[kind], ...(viewer?.kind === "learner" && viewer.inClass ? [{ href: "/class", label: "My class" }] : [])];
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
   // The logo always goes to the home page for teachers and visitors; "Home" in the nav is the teacher's dashboard.
@@ -124,54 +115,18 @@ export function SiteHeader({ viewer, brand }: { viewer: HeaderViewer; brand: Hea
           <Icon name="chevron" size={14} className={styles.caret} />
         </summary>
         <ul className={styles.menuList}>
-          {viewer.v2 ? (
-            <>
-              <li>
-                <Link href="/library">All lessons</Link>
-              </li>
-              <li>
-                <Link href="/redeem">Add a kit</Link>
-              </li>
-              <li>
-                <Link href="/curie/teaching">My teaching (for Curie)</Link>
-              </li>
-              <li>
-                <Link href="/teach/school">My school</Link>
-              </li>
-              <li>
-                <Link href="/account#plan">My plan</Link>
-              </li>
-              <li>
-                <Link href="/training">Training</Link>
-              </li>
-              <li>
-                <Link href="/account">Account</Link>
-              </li>
-              {viewer.oldView && (
-                <li>
-                  <form action="/api/ui" method="post">
-                    <input type="hidden" name="view" value="old" />
-                    <button type="submit">Use the old view</button>
-                  </form>
-                </li>
-              )}
-            </>
-          ) : (
-            <>
-              <li>
-                <Link href="/account">My account</Link>
-              </li>
-              <li>
-                <Link href="/redeem">Activate a kit</Link>
-              </li>
-              <li>
-                <Link href="/dashboard#school">School and colleagues</Link>
-              </li>
-              <li>
-                <Link href="/curie/teaching">Curie: my teaching</Link>
-              </li>
-            </>
-          )}
+          <li>
+            <Link href="/account">My account</Link>
+          </li>
+          <li>
+            <Link href="/redeem">Activate a kit</Link>
+          </li>
+          <li>
+            <Link href="/dashboard#school">School and colleagues</Link>
+          </li>
+          <li>
+            <Link href="/curie/teaching">Curie: my teaching</Link>
+          </li>
           {viewer.isDistrictAdmin && (
             <li>
               <Link href="/district">District</Link>
@@ -234,7 +189,6 @@ export function SiteHeader({ viewer, brand }: { viewer: HeaderViewer; brand: Hea
         </ul>
 
         <div className={styles.actions}>
-          {viewer?.kind === "teacher" && viewer.v2 && viewer.school && <span className={styles.school}>{viewer.school}</span>}
           {menu}
         </div>
 

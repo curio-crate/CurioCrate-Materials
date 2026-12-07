@@ -45,8 +45,8 @@ tokens (no Tailwind), Drizzle on Neon Postgres (PGlite locally and in tests), Cl
 
 Home · Classes · Library · Orders · Training, styled to `design-system/MASTER.md` (Soft UI, bento grid, CurioCrate
 blue). Before shipping a teacher-page change: `node scripts/audit/teacher-buttons.mjs <url> <dir>` (every link and
-key button) and `e2e/a11y-teacher.spec.ts` (axe, both themes). The one-screen "Teach" layout is off (`TEACHER_V2`,
-DECISIONS D20). Curie for teachers is a corner widget only (`components/curie/CuriePanel.tsx`), never a full page.
+key button) and `e2e/a11y-teacher.spec.ts` (axe, both themes). The one-screen "Teach" layout was removed
+(DECISIONS D20). Curie for teachers is a corner widget only (`components/curie/CuriePanel.tsx`), never a full page.
 
 **Curie for teachers** (`src/lib/curie-teacher/`): the model proposes, code computes and checks, the teacher confirms.
 Write tools only make action cards; numbers on cards come from code (`compute_materials`), never the model. Hazard

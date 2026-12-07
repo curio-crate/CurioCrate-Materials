@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { count, eq } from "drizzle-orm";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { teacherV2 } from "@/lib/teacher-ui";
 import { ClassCard } from "@/app/(site)/classes/ClassCard";
 import { KitArt } from "@/components/kit/KitArt";
 import { Checklist, type ChecklistStep } from "@/components/ui/Checklist";
@@ -52,11 +50,6 @@ export const metadata: Metadata = { title: "Home" };
 export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const sp = await props.searchParams;
   const v = await requireSchool("/dashboard");
-  if (await teacherV2(v)) {
-    const pass = new URLSearchParams();
-    for (const k of ["ok", "err"]) if (typeof sp[k] === "string") pass.set(k, sp[k] as string);
-    redirect(`/teach${pass.size ? `?${pass}` : ""}`);
-  }
   const [kits, access, recent, myClasses, d] = await Promise.all([
     listKits(),
     viewerAccess(),

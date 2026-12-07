@@ -119,7 +119,7 @@ would change how many kits a teacher with several periods needs).
   Chats are deleted after 30 days unless kept; saved plans and handouts stay until deleted.
 
 ## D20. Back to the original teacher layout, redesigned; Curie as a corner widget (founder decision, 27 Nov 2026)
-The one-screen Teach layout (D19) is switched off (`TEACHER_V2` now defaults to `off`; its code stays behind the
-flag). The original pages (Home, Classes, Library, Orders, Training) are redesigned to `design-system/MASTER.md`:
+The one-screen Teach layout (D19) is switched off. Its code (`/teach`, the teacher lesson view, the `TEACHER_V2` flag
+and "Use the old view") was removed on 6 Dec 2026; its tables stay. The original pages (Home, Classes, Library, Orders, Training) are redesigned to `design-system/MASTER.md`:
 Soft UI on a bento grid in CurioCrate blue. Curie for teachers is a round button in the bottom-right corner that
 opens a small chat card (a sheet on phones), never a full page. School Orders stays, as Orders in the main menu.

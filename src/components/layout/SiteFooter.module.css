@@ -123,22 +123,3 @@
   border-color: var(--sx-on-navy);
   color: var(--sx-navy);
 }
-
-.compact {
-  padding: 0;
-}
-.compactRow {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 8px 24px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  align-items: center;
-  font-size: 13px;
-}
-.compactTheme {
-  margin-left: auto;
-  display: flex;
-  gap: 6px;
-}

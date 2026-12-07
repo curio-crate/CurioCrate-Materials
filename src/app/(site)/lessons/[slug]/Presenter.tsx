@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import styles from "./teacher-lesson.module.css";
+import styles from "./presenter.module.css";
 
 export type Slide = { kind: "title" | "step" | "ask" | "safety"; heading: string; text: string; n?: number };
 
