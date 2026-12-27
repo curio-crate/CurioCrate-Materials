@@ -4,6 +4,7 @@
 // (A.0-A.5) published at curiocrate.org/kits/luminol.
 import type { Block } from "@/db/schema";
 import { brand } from "../config/brand";
+import { CHEM_KIT, CHEM_LABS, chemContentSlug } from "./chem-labs";
 
 export type Tier = "free" | "kit_owner" | "subscription";
 export type ContentKind = "lab" | "instructions" | "video" | "pdf" | "training";
@@ -551,6 +552,43 @@ export const CONTENT: ContentSeed[] = [
       { type: "list", items: ["Require two sketches before any build.", "Make round 2 mandatory, even for teams that 'passed' round 1.", "Grade the reasoning about trade-offs, not the NTU number."] },
     ],
   },
+
+  // =====================================================================================
+  // HIGH SCHOOL CHEMISTRY LABS (grades 9-12): online labs ready, physical kits in development
+  // =====================================================================================
+  {
+    // Everything here is taken from the lab's own guide (its goals, bench notes and safety line).
+    slug: "chem-fuel-calorimetry",
+    kit: CHEM_KIT,
+    type: "instructions",
+    title: "How much energy is in a candle?",
+    summary: "Get ready for the fuel calorimetry lab: heat water with a tea light and work out the energy stored in wax.",
+    tier: "free",
+    sample: true,
+    ngss: ["HS-PS1-4", "HS-PS3-1", "SEP-3", "SEP-5"],
+    body: [
+      { type: "p", text: "Burning wax releases energy. Catch some of it in water, and the temperature rise tells you how much." },
+      { type: "list", items: ["Calculate the heat absorbed by water with q = mcΔT.", "Find the energy released per gram of a fuel from your own data.", "Use an energy model to explain why your value is lower than the accepted one."] },
+      { type: "materials", items: ["2 tea lights", "Foil sheet", "50 mL foil cup", "2 pipettes", "Balance, lighter and fire-safe tile (from your school)"] },
+      { type: "callout", tone: "safety", title: "Open flame", text: "This lab uses an open flame. Tie back hair, wear goggles, keep the tile clear and let the foil cool before touching it." },
+      { type: "callout", tone: "teacher", title: "What to expect", text: "Expect about 10 to 20 kJ/g. Open-air calorimeters lose most of the heat." },
+      { type: "explain", prompt: "Where did the rest of the energy go? Use your own numbers in your answer." },
+    ],
+  },
+  // One free lab per kit, the rest for owners and plans (DECISIONS D14, D21).
+  ...CHEM_LABS.map(
+    (l): ContentSeed => ({
+      slug: chemContentSlug(l.slug),
+      kit: CHEM_KIT,
+      type: "lab",
+      title: l.title,
+      summary: l.blurb,
+      tier: l.number === 1 ? "free" : "kit_owner",
+      sample: l.number === 1,
+      ngss: l.ngss,
+      labSlug: l.slug,
+    }),
+  ),
 
   // =====================================================================================
   // GENERAL TEACHER TRAINING (subscription)

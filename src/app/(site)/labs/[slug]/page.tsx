@@ -10,6 +10,10 @@ import { gateContent } from "@/lib/guard";
 import { labBySlug } from "@/lib/labs";
 import { currentLearner } from "@/lib/students";
 import { LabRunner } from "@/components/labs/LabRunner";
+import { ChemLab } from "@/components/labs/ChemLab";
+import chem from "@/components/labs/chem-lab.module.css";
+import { CHEM_KIT, CHEM_LABS, chemLabBySlug } from "@/content/chem-labs";
+import { labAccess } from "@/lib/chem-lab-access";
 import { studentCurieAllowed } from "@/lib/separation";
 
 export async function generateMetadata(props: PageProps<"/labs/[slug]">): Promise<Metadata> {
@@ -27,6 +31,43 @@ export default async function LabPage(props: PageProps<"/labs/[slug]">) {
   // A class student opening an assigned lab counts as "opened" on their teacher's results grid.
   if (st && item && assigned) await markProgress(st.s.id, st.c.id, item.id, false);
   const mode = st ? "class" : teacher ? "teacher" : learner ? "learner" : "demo";
+  const chemLab = chemLabBySlug(slug);
+  if (chemLab) {
+    const access = await labAccess(slug);
+    const homeHref = st ? "/class" : teacher ? `/library?kit=${CHEM_KIT}` : learner ? "/student" : `/?kit=${CHEM_KIT}#kits`;
+    return (
+      <div className="container-wide" data-cap={kit?.kit.accent}>
+        {access.ok ? (
+          // The lab shows its own title, so the page adds one only for screen readers and gives the lab the whole window.
+          <>
+            <h1 className="sr-only">{chemLab.title}</h1>
+            <ChemLab key={slug} slug={slug} title={chemLab.title} homeHref={homeHref} save={mode === "teacher" || (mode === "class" && assigned)} />
+          </>
+        ) : access.status === 404 ? (
+          notFound()
+        ) : (
+          <>
+            <PageHead eyebrow={`Online lab ${chemLab.number} of ${CHEM_LABS.length}`} size="h1" title={chemLab.title} lead={chemLab.blurb} />
+            <div className={`alert alert-warning ${chem.locked}`} role="status">
+              <span>
+                <b>This lab is locked.</b> {st ? "Ask your teacher to switch it on for your class." : learner ? "Your teacher can open it for your class." : "It opens with the chemistry kit or a plan."}
+              </span>
+              <span className={chem.lockedActions}>
+                <Link href={`/labs/${CHEM_LABS[0].slug}`} className="btn btn-solid btn-sm">
+                  Try the free lab
+                </Link>
+                {!st && !learner && (
+                  <Link href="/plans" className="btn btn-sm">
+                    See plans
+                  </Link>
+                )}
+              </span>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
   // Curie.AI only where it really works: a class whose teacher turned it on, with this lab switched on.
   // Class students see the unit's screen (the answer) only once their teacher switches on that lesson for the class.
   const key = st && slug === "luminol-limit" ? await getContent("luminol-unit-screen") : null;

@@ -42,9 +42,10 @@ export default async function KitPage(props: PageProps<"/kits/[slug]">) {
   const items = allItems.filter(isShipped);
   const top = items.filter((c) => !c.parentId);
   const slugById = new Map(items.map((c) => [c.id, c.slug]));
+  const labs = top.filter((c) => c.type === "lab");
   const groups = [
     { id: "lessons", title: "Lessons", items: top.filter((c) => c.type === "instructions" || c.type === "interactive") },
-    { id: "labs", title: "Online lab", items: top.filter((c) => c.type === "lab") },
+    { id: "labs", title: labs.length > 1 ? "Online labs" : "Online lab", items: labs },
     { id: "manuals", title: "Manuals", items: top.filter((c) => c.type === "manual") },
     { id: "teacher", title: "Teacher resources", items: top.filter((c) => c.type === "pdf") },
     { id: "training", title: "Training", items: top.filter((c) => c.type === "training") },

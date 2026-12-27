@@ -61,6 +61,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/**": ["./drizzle/**/*"],
     "/api/media/**": ["./.media/**/*"],
+    "/api/labs/**": ["./labs/chemistry/**/*"],
   },
   async headers() {
     return [

@@ -123,3 +123,9 @@ The one-screen Teach layout (D19) is switched off. Its code (`/teach`, the teach
 and "Use the old view") was removed on 6 Dec 2026; its tables stay. The original pages (Home, Classes, Library, Orders, Training) are redesigned to `design-system/MASTER.md`:
 Soft UI on a bento grid in CurioCrate blue. Curie for teachers is a round button in the bottom-right corner that
 opens a small chat card (a sheet on phones), never a full page. School Orders stays, as Orders in the main menu.
+
+## D21. The chemistry labs keep their own look (founder decision, 27 Dec 2026)
+The 18 high school chemistry labs came finished, with their own design, and stay exactly as they are: the "CurioCrate
+look" rules for online labs don't apply to them. They are stored as built HTML in `labs/chemistry/` and shown in a frame.
+Access follows D14: lab 1 (fuel calorimetry) is the kit's one free lab, and the other 17 open with the kit or a plan. Because
+of that they are served by a route that checks access, not from `public/`.

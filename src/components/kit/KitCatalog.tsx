@@ -25,6 +25,7 @@ export type CatalogKit = {
   ngss: string[];
   image: string | null;
   lessons: number;
+  labs: number;
   /** "One kit = one student", from the product's setting in Studio. */
   serves: string;
 };
@@ -196,10 +197,10 @@ function KitDetail({ kit, signedIn, onClose }: { kit: CatalogKit; signedIn: bool
           <p className={styles.sheetLead}>{kit.description}</p>
           <ul className={styles.facts}>
             <li style={{ "--i": 0 } as CSSProperties}>
-              <b>{kit.lessons || "—"}</b> lessons
+              <b>{kit.lessons || "—"}</b> {kit.lessons === 1 ? "lesson" : "lessons"}
             </li>
             <li style={{ "--i": 1 } as CSSProperties}>
-              <b>1</b> online lab
+              <b>{kit.labs}</b> online {kit.labs === 1 ? "lab" : "labs"}
             </li>
             <li style={{ "--i": 2 } as CSSProperties}>
               <b>{kit.ngss[0] ?? "NGSS"}</b> NGSS

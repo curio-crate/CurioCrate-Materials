@@ -4,6 +4,8 @@ import styles from "./KitArt.module.css";
 export function KitArt({ kit, className = "" }: { kit: string; className?: string }) {
   if (kit === "circuits") return <CircuitArt className={className} />;
   if (kit === "clean-water") return <WaterArt className={className} />;
+  // eslint-disable-next-line @next/next/no-img-element -- a small picture of the first chemistry lab
+  if (kit === "chemistry-labs") return <img src="/kits/chemistry-labs.webp" alt="" width={720} height={450} loading="lazy" className={`${styles.art} ${styles.photo} ${className}`} />;
   return <TubesArt className={className} />;
 }
 
