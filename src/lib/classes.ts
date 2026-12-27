@@ -9,6 +9,7 @@ import { MAX_CLASSES_PER_TEACHER, MAX_STUDENTS_PER_CLASS } from "./class-limits"
 import { newShortCode } from "./codes";
 import { randomToken, sha256 } from "./crypto";
 import { features } from "./features";
+import { hiddenLabContentIds } from "./lab-studio/link";
 
 // Classes and class-code student sessions. Students never create accounts to join a class. Joining stores a random
 // token hash and a nickname picked from fixed word lists; when student names are switched on (features.studentNames)
@@ -103,7 +104,11 @@ export async function ownedClass(classId: string, teacherId: string) {
 
 export async function assignments(classId: string) {
   const d = await db();
-  return d.select({ item: contentItems }).from(classAssignments).innerJoin(contentItems, eq(contentItems.id, classAssignments.contentId)).where(eq(classAssignments.classId, classId)).orderBy(asc(contentItems.sortOrder));
+  const [rows, hidden] = await Promise.all([
+    d.select({ item: contentItems }).from(classAssignments).innerJoin(contentItems, eq(contentItems.id, classAssignments.contentId)).where(eq(classAssignments.classId, classId)).orderBy(asc(contentItems.sortOrder)),
+    hiddenLabContentIds(), // an unpublished Playground lab leaves the class pages; its switch and progress are kept
+  ]);
+  return hidden.size ? rows.filter((r) => !hidden.has(r.item.id)) : rows;
 }
 
 export async function setAssigned(classId: string, contentId: string, on: boolean) {

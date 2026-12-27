@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { contentItems, curieTeacherOutputs, kits, teacherContext, type Block } from "@/db/schema";
 import { activeGrants } from "@/lib/access";
 import { classProgressCounts } from "./counts";
+import { hiddenLabContentIds } from "@/lib/lab-studio/link";
 import { computeMaterials, RUN_LESSON, schoolOrderHistory, schoolStock } from "@/lib/school-orders";
 import { offerFor } from "@/lib/store";
 import { classSizes, markTaught, scheduleLesson, shareLesson, teachableKits } from "@/lib/teach";
@@ -140,12 +141,13 @@ export async function runTool(me: Me, turn: TurnState, name: string, raw: unknow
       const d = await db();
       const words = query.toLowerCase().split(/\W+/).filter((w) => w.length > 2).slice(0, 6);
       const rows = await d
-        .select({ slug: contentItems.slug, title: contentItems.title, summary: contentItems.summary, section: contentItems.section, minutes: contentItems.minutes, ngss: contentItems.ngss, type: contentItems.type, kit: kits.name, kitStatus: kits.status })
+        .select({ id: contentItems.id, slug: contentItems.slug, title: contentItems.title, summary: contentItems.summary, section: contentItems.section, minutes: contentItems.minutes, ngss: contentItems.ngss, type: contentItems.type, kit: kits.name, kitStatus: kits.status })
         .from(contentItems)
         .leftJoin(kits, eq(kits.id, contentItems.kitId))
         .where(and(or(eq(contentItems.type, "instructions"), eq(contentItems.type, "lab")), words.length ? or(...words.flatMap((w) => [ilike(contentItems.title, `%${w}%`), ilike(contentItems.summary, `%${w}%`)])) : undefined))
         .limit(40);
-      const hits = rows.filter((r) => r.kitStatus === "available" && r.slug !== "luminol-unit-screen" && (!standard || r.ngss.some((n) => n.toUpperCase().startsWith(standard.toUpperCase()))));
+      const hidden = await hiddenLabContentIds(); // unpublished Playground labs
+      const hits = rows.filter((r) => r.kitStatus === "available" && !hidden.has(r.id) && r.slug !== "luminol-unit-screen" && (!standard || r.ngss.some((n) => n.toUpperCase().startsWith(standard.toUpperCase()))));
       return json({ lessons: hits.slice(0, 10).map((r) => ({ slug: r.slug, title: r.title, kit: r.kit, section: r.section, minutes: r.minutes, ngss: r.ngss, summary: r.summary })) });
     }
     case "get_lesson": {

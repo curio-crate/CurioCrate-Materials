@@ -22,7 +22,11 @@ export default async function StudentHome(props: PageProps<"/student">) {
   const sp = await props.searchParams;
   const [kits, all, inClass] = await Promise.all([listKits(), listAllContent(), currentStudent()]);
   const open = all.filter((c) => !c.parentId && isShipped(c) && learnerMayOpen(c));
-  const groups = kits.map((k) => ({ kit: k, items: open.filter((c) => c.kitId === k.id) })).filter((g) => g.items.length);
+  const groups = [
+    ...kits.map((k) => ({ kit: { id: k.id, slug: k.slug, name: k.name, accent: k.accent as string | undefined, gradeBand: k.gradeBand }, items: open.filter((c) => c.kitId === k.id) })),
+    // Published Playground labs that don't belong to a kit
+    { kit: { id: "labs", slug: "labs", name: "Labs without a kit", accent: undefined, gradeBand: "" }, items: open.filter((c) => !c.kitId && c.type === "lab") },
+  ].filter((g) => g.items.length);
 
   return (
     <div className="container">
@@ -43,7 +47,7 @@ export default async function StudentHome(props: PageProps<"/student">) {
                   <span className="sx-dot" aria-hidden="true" />
                   {kit.name}
                 </h2>
-                <span className="badge badge-plain">{kit.gradeBand}</span>
+                {kit.gradeBand && <span className="badge badge-plain">{kit.gradeBand}</span>}
               </div>
               <ContentList>
                 {items.map((c) => (

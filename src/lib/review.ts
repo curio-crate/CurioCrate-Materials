@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { adminUsers, contentItems, contentReviews } from "@/db/schema";
 import { asRole } from "./auth/roles";
 import { LESSON_TYPES, parseBody } from "./cms";
+import { isPlaygroundContent, MANAGED_IN_LABS } from "./lab-studio/link";
 import { allowedMoves, asLessonState, cleanSections, compileSections, isReviewer, STATE_LABEL, type LessonState, type Sections } from "./review-shared";
 import { studioAudit, type StudioActor } from "./studio-audit";
 import { notify } from "./team/notify";
@@ -52,6 +53,7 @@ export async function moveLesson(actor: StudioActor, id: string, to: LessonState
   const c = await itemOr(id);
   if (!c) return { ok: false, error: "That lesson no longer exists." };
   if (c.parentId || (!LESSON_TYPES.includes(c.type) && c.type !== "lab")) return { ok: false, error: "Only lessons and labs go through review." };
+  if (c.type === "lab" && (await isPlaygroundContent(id))) return { ok: false, error: MANAGED_IN_LABS };
   const from = asLessonState(c.state);
   const submitter = await submitterOf(id);
   const self = submitter === actor.adminId;

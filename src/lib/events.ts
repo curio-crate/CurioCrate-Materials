@@ -18,7 +18,10 @@ export type EventName =
   | "subscription_renewed"
   | "kit_redeemed"
   | "school_license_added"
-  | "referral_invite_sent";
+  | "referral_invite_sent"
+  | "playground_lab_created"
+  | "playground_lab_submitted"
+  | "playground_lab_published";
 
 /** Records an event. Never throws: analytics must not break what the teacher is doing. */
 export async function track(name: EventName, who: { teacherId?: string | null; orgId?: string | null }, props: Record<string, string | number | boolean | null> = {}) {

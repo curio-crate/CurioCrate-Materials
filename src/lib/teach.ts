@@ -5,6 +5,7 @@ import { classAssignments, classLessonPlan, classes, contentItems, studentProgre
 import type { Grants } from "./access";
 import { setAssigned } from "./classes";
 import { isShipped, kitContent, listKits, type ContentItem } from "./content";
+import { playgroundContentIds } from "./lab-studio/link";
 import { ANSWER_KEYS } from "./redeem";
 
 // Teaching a unit (used by Curie for teachers and School Orders): a kit is a unit, its lessons in order (A.0 to A.5 for Luminol). Each
@@ -38,7 +39,9 @@ const ownsItem = (c: Pick<ContentItem, "kitId" | "requiredTier">, grants: Grants
 
 /** The unit for one kit, in teaching order, with this class's status for each lesson. */
 export async function unitFor(kit: { id: string; slug: string; name: string }, classId: string | null, grants: Grants): Promise<Unit> {
-  const items = (await kitContent(kit.id)).filter((c) => isShipped(c) && !c.parentId).sort((a, b) => a.sortOrder - b.sortOrder);
+  // Playground labs filed under a kit aren't part of its unit: teaching a lesson must not switch them on.
+  const extra = await playgroundContentIds();
+  const items = (await kitContent(kit.id)).filter((c) => isShipped(c) && !c.parentId && !extra.has(c.id)).sort((a, b) => a.sortOrder - b.sortOrder);
   const lessons: UnitLesson[] = [];
   let answerKeyId: string | null = null;
   for (const c of items) {
@@ -111,7 +114,8 @@ async function lessonInClass(teacherId: string, classId: string, lessonId: strin
   if (!c) return null;
   const [lesson] = await d.select().from(contentItems).where(eq(contentItems.id, lessonId));
   if (!lesson?.kitId || lesson.type !== "instructions" || lesson.parentId || ANSWER_KEYS.has(lesson.slug)) return null;
-  const siblings = (await kitContent(lesson.kitId)).filter((x) => isShipped(x) && !x.parentId).sort((a, b) => a.sortOrder - b.sortOrder);
+  const extra = await playgroundContentIds();
+  const siblings = (await kitContent(lesson.kitId)).filter((x) => isShipped(x) && !x.parentId && !extra.has(x.id)).sort((a, b) => a.sortOrder - b.sortOrder);
   const extraIds: string[] = [];
   const at = siblings.findIndex((x) => x.id === lessonId);
   for (const x of siblings.slice(at + 1)) {

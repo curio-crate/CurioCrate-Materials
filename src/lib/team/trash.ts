@@ -2,6 +2,7 @@ import "server-only";
 import { desc, eq, inArray, lt, or } from "drizzle-orm";
 import { db } from "@/db";
 import { adminUsers, auditLog, chatMessages, classAssignments, classes, contentItems, kits, kitVersions, trash } from "@/db/schema";
+import { isPlaygroundContent, MANAGED_IN_LABS } from "../lab-studio/link";
 import { deleteStoredMedia, slugify } from "../cms";
 import { deleteObject } from "../storage";
 import { messageDTO, TRASH_DAYS } from "./chat";
@@ -39,6 +40,8 @@ export async function trashContent(actor: TrashActor, id: string) {
   const items = await d.select().from(contentItems).where(or(eq(contentItems.id, id), eq(contentItems.parentId, id)));
   const main = items.find((i) => i.id === id);
   if (!main) return { ok: false as const, error: "It was already deleted." };
+  // Deleting would take every class's progress on it too. Unpublishing in Labs hides it and keeps that.
+  if (main.type === "lab" && (await isPlaygroundContent(id))) return { ok: false as const, error: MANAGED_IN_LABS };
   const assignments = await d.select().from(classAssignments).where(inArray(classAssignments.contentId, items.map((i) => i.id)));
   const [kit] = main.kitId ? await d.select({ name: kits.name }).from(kits).where(eq(kits.id, main.kitId)) : [];
   const [parent] = main.parentId ? await d.select({ title: contentItems.title }).from(contentItems).where(eq(contentItems.id, main.parentId)) : [];

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageHead } from "@/components/ui/PageHead";
 import { requireSchool } from "@/lib/auth/viewer";
-import { contentHref, isShipped, kitContent, listKits, TYPE_LABEL } from "@/lib/content";
+import { contentHref, isShipped, kitContent, listAllContent, listKits, TYPE_LABEL } from "@/lib/content";
 import { viewerAccess } from "@/lib/viewer-grants";
 import { LibraryBrowser, type LibraryItem } from "./LibraryBrowser";
 import { CurieForTeachers } from "@/components/curie/CurieForTeachers";
@@ -37,11 +37,18 @@ export default async function LibraryPage(props: PageProps<"/library">) {
         order: c.sortOrder,
       }));
   });
+  // Published Playground labs that don't belong to a kit get a group of their own.
+  const loose = (await listAllContent()).filter((c) => !c.kitId && !c.parentId && c.type === "lab" && isShipped(c));
+  for (const c of loose)
+    items.push({ id: c.id, title: c.title, summary: c.summary, type: c.type, typeLabel: TYPE_LABEL[c.type], minutes: c.minutes, kitSlug: "labs", kitName: "No kit needed", cap: "", ngss: c.ngss, href: contentHref(c), locked: access.state(c) !== "open", order: c.sortOrder });
   return (
     <div className="container-wide">
       <CurieForTeachers />
       <PageHead eyebrow="Library" size="h1" title="Find a lesson" lead="Every lesson, lab, video and handout from your kits. Type what you're teaching, or narrow it down below." />
-      <LibraryBrowser items={items} kits={kits.map((k) => ({ slug: k.slug, name: k.shortName, fullName: k.name, cap: k.accent, grades: k.gradeBand, owned: access.grants.subscription || access.grants.kitIds.has(k.id), soon: k.status !== "available" }))} initialQuery={typeof sp.q === "string" ? sp.q : ""} initialKit={typeof sp.kit === "string" ? sp.kit : ""} />
+      <LibraryBrowser items={items} kits={[
+          ...kits.map((k) => ({ slug: k.slug, name: k.shortName, fullName: k.name, cap: k.accent, grades: k.gradeBand, owned: access.grants.subscription || access.grants.kitIds.has(k.id), soon: k.status !== "available" })),
+          ...(loose.length ? [{ slug: "labs", name: "No kit needed", fullName: "Labs without a kit", cap: "", grades: "", owned: false, soon: false, noKit: true }] : []),
+        ]} initialQuery={typeof sp.q === "string" ? sp.q : ""} initialKit={typeof sp.kit === "string" ? sp.kit : ""} />
     </div>
   );
 }

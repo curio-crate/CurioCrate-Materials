@@ -7,20 +7,23 @@ import { currentStudent, isAssigned, markProgress } from "@/lib/classes";
 import { getContent, getKitById } from "@/lib/content";
 import { features } from "@/lib/features";
 import { gateContent } from "@/lib/guard";
+import { getLiveLab } from "@/lib/lab-studio/publications";
 import { labBySlug } from "@/lib/labs";
 import { currentLearner } from "@/lib/students";
+import { LockedPanel, NgssTags } from "@/components/content/ContentBits";
 import { LabRunner } from "@/components/labs/LabRunner";
 import { studentCurieAllowed } from "@/lib/separation";
+import { PublishedLab } from "./PublishedLab";
 
 export async function generateMetadata(props: PageProps<"/labs/[slug]">): Promise<Metadata> {
-  const lab = labBySlug((await props.params).slug);
-  return { title: lab?.title ?? "Lab" };
+  const { slug } = await props.params;
+  return { title: labBySlug(slug)?.title ?? (await getLiveLab(slug))?.spec.title ?? "Lab" };
 }
 
 export default async function LabPage(props: PageProps<"/labs/[slug]">) {
   const { slug } = await props.params;
   const lab = labBySlug(slug);
-  if (!lab) notFound();
+  if (!lab) return <PlaygroundLab slug={slug} />;
   const [gate, item, st, teacher, learner] = await Promise.all([gateContent(lab.contentSlug), getContent(lab.contentSlug), currentStudent(), getViewer(), currentLearner()]);
   const kit = item?.kitId ? await getKitById(item.kitId) : null;
   const assigned = !!(st && item && (await isAssigned(st.c.id, [item.id])));
@@ -61,5 +64,28 @@ export default async function LabPage(props: PageProps<"/labs/[slug]">) {
         )}
       </div>
     </>
+  );
+}
+
+/** A lab made in the Playground: same address, access rules, progress and results as the built-in ones. */
+async function PlaygroundLab({ slug }: { slug: string }) {
+  const lab = await getLiveLab(slug);
+  if (!lab) notFound();
+  const [gate, item, st, teacher, learner] = await Promise.all([gateContent(lab.contentSlug), getContent(lab.contentSlug), currentStudent(), getViewer(), currentLearner()]);
+  if (!item) notFound();
+  const kit = item.kitId ? await getKitById(item.kitId) : null;
+  const assigned = !!(st && (await isAssigned(st.c.id, [item.id])));
+  if (st && assigned && gate.ok) await markProgress(st.s.id, st.c.id, item.id, false);
+  return (
+    <div className="container-wide" data-cap={kit?.kit.accent}>
+      <PageHead eyebrow="Online lab" size="h1" title={lab.spec.title} lead={lab.spec.summary || undefined}>
+        <NgssTags codes={item.ngss} limit={6} />
+      </PageHead>
+      {gate.ok ? (
+        <PublishedLab key={lab.version} slug={slug} spec={lab.spec} title={lab.spec.title} who={assigned ? "class" : teacher ? "teacher" : learner ? "learner" : "preview"} />
+      ) : (
+        <LockedPanel reason={gate.reason as "sign_in" | "needs_kit" | "needs_subscription" | "not_assigned" | "student_locked"} kitSlug={kit?.kit.slug} kitName={kit?.kit.name} next={`/labs/${slug}`} tier={item.requiredTier} />
+      )}
+    </div>
   );
 }

@@ -14,6 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { Issue, LabSpec } from "../lib/lab-studio/spec";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -1709,4 +1710,173 @@ export const curieQuestions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("curie_questions_unit_idx").on(t.unitKey, t.audience, t.reviewState)],
+);
+
+// =====================================================================================
+// Lab Playground (docs/lab-playground.md): who may design labs, their labs, versions, submissions, reviews, and what is
+// live. All NEW tables (DECISIONS D9). The lab itself is one JSON document (src/lib/lab-studio/spec.ts). No table here
+// holds anything about a pupil: their results go to the existing lab_runs and progress tables, like every other lab.
+// =====================================================================================
+
+/** The permission to design labs, and certification. No row = no permission. Every change is also in audit_log. */
+export const labDesigners = pgTable("lab_designers", {
+  teacherId: uuid("teacher_id")
+    .primaryKey()
+    .references(() => teachers.id, { onDelete: "cascade" }),
+  canDesign: boolean("can_design").notNull().default(false),
+  canDesignById: uuid("can_design_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+  canDesignAt: timestamp("can_design_at", { withTimezone: true }),
+  canDesignNote: text("can_design_note").notNull().default(""),
+  certification: text("certification").notNull().default("none"), // none | certified | revoked
+  certificationById: uuid("certification_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+  certificationAt: timestamp("certification_at", { withTimezone: true }),
+  certificationNote: text("certification_note").notNull().default(""),
+  createdAt: createdAt(),
+});
+
+/** A designer's lab. `rev` goes up by one on every save, so two people can't silently overwrite each other. */
+export const labProjects = pgTable(
+  "lab_projects",
+  {
+    id: id(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    draft: jsonb("draft").$type<LabSpec>().notNull(),
+    rev: integer("rev").notNull().default(1),
+    copiedFrom: text("copied_from"), // "template:<id>" or "lab:<project id>"
+    updatedById: uuid("updated_by_id").references(() => teachers.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("lab_projects_owner_idx").on(t.ownerId, t.updatedAt)],
+);
+
+/** Numbered snapshots. Rows are written once and never changed. */
+export const labProjectVersions = pgTable(
+  "lab_project_versions",
+  {
+    id: id(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => labProjects.id, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+    spec: jsonb("spec").$type<LabSpec>().notNull(),
+    note: text("note").notNull().default(""),
+    authorId: uuid("author_id").references(() => teachers.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("lab_project_versions_number_idx").on(t.projectId, t.number)],
+);
+
+/** Other designers a lab is shared with. */
+export const labCollaborators = pgTable(
+  "lab_collaborators",
+  {
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => labProjects.id, { onDelete: "cascade" }),
+    teacherId: uuid("teacher_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "cascade" }),
+    role: text("role").notNull(), // editor | commenter | viewer
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.teacherId] }), index("lab_collaborators_teacher_idx").on(t.teacherId)],
+);
+
+/** Comments designers leave on a lab, optionally on one thing in it (anchor, e.g. "object:beaker1"). */
+export const labComments = pgTable(
+  "lab_comments",
+  {
+    id: id(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => labProjects.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id").references(() => teachers.id, { onDelete: "set null" }),
+    text: text("text").notNull(),
+    anchor: text("anchor"),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("lab_comments_project_idx").on(t.projectId, t.createdAt)],
+);
+
+/** A frozen version sent to Curiocrate: to get certified, or to be published. "submitted" is the only open state. */
+export const labSubmissions = pgTable(
+  "lab_submissions",
+  {
+    id: id(),
+    kind: text("kind").notNull(), // certification | publish
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => labProjects.id, { onDelete: "cascade" }),
+    versionId: uuid("version_id")
+      .notNull()
+      .references(() => labProjectVersions.id, { onDelete: "cascade" }),
+    submittedById: uuid("submitted_by_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("submitted"), // submitted | changes_requested | approved | rejected | withdrawn
+    report: jsonb("report").$type<Issue[]>().notNull().default([]), // what the checks said when it was submitted
+    decidedById: uuid("decided_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decisionNote: text("decision_note").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("lab_submissions_status_idx").on(t.status, t.createdAt),
+    index("lab_submissions_project_idx").on(t.projectId),
+    uniqueIndex("lab_submissions_one_certification_idx").on(t.submittedById).where(sql`kind = 'certification' and status = 'submitted'`),
+    uniqueIndex("lab_submissions_one_publish_idx").on(t.projectId).where(sql`kind = 'publish' and status = 'submitted'`),
+  ],
+);
+
+/** One Studio reviewer's scores (1-5) and written feedback on a submission. */
+export const labReviews = pgTable(
+  "lab_reviews",
+  {
+    id: id(),
+    submissionId: uuid("submission_id")
+      .notNull()
+      .references(() => labSubmissions.id, { onDelete: "cascade" }),
+    reviewerId: uuid("reviewer_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    accuracy: integer("accuracy").notNull(),
+    safety: integer("safety").notNull(),
+    learning: integer("learning").notNull(),
+    usability: integer("usability").notNull(),
+    feedback: jsonb("feedback").$type<{ accuracy: string; safety: string; learning: string; usability: string; overall: string }>().notNull(),
+    recommendation: text("recommendation").notNull(), // approve | changes | reject
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("lab_reviews_reviewer_idx").on(t.submissionId, t.reviewerId)],
+);
+
+/**
+ * What students open at /labs/<slug>. It holds its own copy of the approved version, so a class keeps its lab even if
+ * the designer edits, archives or deletes theirs. Unpublishing sets live = false and keeps everything else.
+ */
+export const labPublications = pgTable(
+  "lab_publications",
+  {
+    id: id(),
+    slug: text("slug").notNull(),
+    projectId: uuid("project_id").references(() => labProjects.id, { onDelete: "set null" }),
+    designerId: uuid("designer_id").references(() => teachers.id, { onDelete: "set null" }),
+    submissionId: uuid("submission_id").references(() => labSubmissions.id, { onDelete: "set null" }),
+    contentId: uuid("content_id").references(() => contentItems.id, { onDelete: "set null" }),
+    version: integer("version").notNull(),
+    spec: jsonb("spec").$type<LabSpec>().notNull(),
+    live: boolean("live").notNull().default(true),
+    approvedById: uuid("approved_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }).notNull().defaultNow(),
+    unpublishedById: uuid("unpublished_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    unpublishedAt: timestamp("unpublished_at", { withTimezone: true }),
+    unpublishedNote: text("unpublished_note").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("lab_publications_slug_idx").on(t.slug), uniqueIndex("lab_publications_project_idx").on(t.projectId), index("lab_publications_content_idx").on(t.contentId)],
 );

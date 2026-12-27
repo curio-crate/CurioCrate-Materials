@@ -123,3 +123,22 @@ The one-screen Teach layout (D19) is switched off. Its code (`/teach`, the teach
 and "Use the old view") was removed on 6 Dec 2026; its tables stay. The original pages (Home, Classes, Library, Orders, Training) are redesigned to `design-system/MASTER.md`:
 Soft UI on a bento grid in CurioCrate blue. Curie for teachers is a round button in the bottom-right corner that
 opens a small chat card (a sheet on phones), never a full page. School Orders stays, as Orders in the main menu.
+
+## D21. Lab Playground: how it is built (Dec 2026; items marked [CONFIRM] need a founder's yes)
+The brief: designers build, simulate, test and publish chemistry labs inside Materials, with a permission toggle,
+certification by review, and CPO/Admin approval before anything goes live. Full map: `docs/lab-playground.md`.
+- **A lab is data.** One JSON document (`src/lib/lab-studio/spec.ts`) is what the editor writes, the simulation runs,
+  reviewers score and students open. Code mode swaps the visual lab for the designer's own JavaScript.
+- **Labs run in a sealed frame** (opaque origin, no network), because designers can write code. It can't reach a
+  session, a student's data or this site's APIs.
+- **The simulation never invents a number.** Without data or a model it answers "Not modelled" and says why.
+- **Designers are teacher accounts** with the permission switched on. Student accounts can't be designers.
+- **Staff screens live in Studio** (D3): permission, review, decisions, unpublish. Rules are enforced in shared code.
+- **[CONFIRM] "CPO" is Studio's Product Officer role.** Head of Production already does everything a Product Officer
+  does, so Admin, Head of Production and Product Officer approve. The Heads and Directors of Curriculum review and
+  score but don't approve. One line in `src/lib/auth/roles.ts` changes this.
+- **[CONFIRM] Revoking certification doesn't take live labs down.** It blocks new submissions and approval of waiting
+  ones; each live lab has its own Unpublish.
+- **[CONFIRM] Published labs are free tier** unless the approver picks another tier.
+- **Migration 0024: new tables only.** D17's standing approval covers brief v2, not this, so a founder approves the SQL
+  before it is deployed. Preview builds share the production database: don't deploy a preview of this branch first.

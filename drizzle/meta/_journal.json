@@ -169,6 +169,13 @@
       "when": 1796373231746,
       "tag": "0023_curie_ai",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798404989740,
+      "tag": "0024_lab_playground",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { contentItems, kits, kitVersions } from "@/db/schema";
 import { getCompanyAdmin } from "./auth/admin";
 import { features } from "./features";
+import { hiddenLabContentIds } from "./lab-studio/link";
 
 export type ContentItem = typeof contentItems.$inferSelect;
 export type Kit = typeof kits.$inferSelect;
@@ -23,6 +24,7 @@ const unpublishedIds = cache(async () => {
   const d = await db();
   const rows = await d.select({ id: contentItems.id, parentId: contentItems.parentId, state: contentItems.state }).from(contentItems);
   const top = new Set(rows.filter((r) => r.state !== "published").map((r) => r.id));
+  for (const id of await hiddenLabContentIds()) top.add(id); // unpublished Playground labs, whatever the item says
   if (!top.size) return top;
   for (const r of rows) if (r.parentId && top.has(r.parentId)) top.add(r.id);
   return top;

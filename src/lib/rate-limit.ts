@@ -16,6 +16,11 @@ export const LIMITS = {
   curieLookup: { max: 15, windowSec: 60 },
   curieYearPlan: { max: 5, windowSec: 600 },
   curieTutor: { max: 8, windowSec: 60 },
+  // Lab Playground, per designer: autosave every couple of seconds is fine, a runaway script is not
+  labSave: { max: 60, windowSec: 60 },
+  labWrite: { max: 120, windowSec: 600 }, // new labs, versions, comments, submissions
+  labRun: { max: 30, windowSec: 600 }, // results saved for one person from Playground labs
+  labInvite: { max: 20, windowSec: 3600 }, // sharing by email: too few tries to go through a list of addresses
 } as const;
 export type Bucket = keyof typeof LIMITS;
 

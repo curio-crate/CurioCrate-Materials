@@ -33,7 +33,7 @@ const TIME = [
  * the result count is always shown and announced, and "Clear" brings everything back in one click.
  * "/" focuses the search box from anywhere on the page.
  */
-export type LibraryKit = { slug: string; name: string; fullName: string; cap: string; grades: string; owned: boolean; soon: boolean };
+export type LibraryKit = { slug: string; name: string; fullName: string; cap: string; grades: string; owned: boolean; soon: boolean; /** labs that need no kit: nothing to activate */ noKit?: boolean };
 
 export function LibraryBrowser({ items, kits, initialQuery, initialKit }: { items: LibraryItem[]; kits: LibraryKit[]; initialQuery: string; initialKit: string }) {
   const [q, setQ] = useState(initialQuery);
@@ -167,11 +167,12 @@ export function LibraryBrowser({ items, kits, initialQuery, initialKit }: { item
                     <div className={styles.groupText}>
                       <h2 id={`kit-${k.slug}`}>{k.fullName}</h2>
                       <p>
-                        {k.grades} · {mine.length} {mine.length === 1 ? "item" : "items"}
+                        {k.grades && `${k.grades} · `}
+                        {mine.length} {mine.length === 1 ? "item" : "items"}
                         {locked && !k.owned ? ` · ${locked} locked` : ""}
                       </p>
                     </div>
-                    {k.owned ? (
+                    {k.noKit ? null : k.owned ? (
                       <span className={styles.on}>
                         <Icon name="check" size={14} /> Active
                       </span>

@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, gt, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { playgroundContentIds } from "./lab-studio/link";
 import { sendEmail } from "./team/email";
 import { auditLog, classAssignments, classes, contentItems, events, organizations, pilotCheckins, programSchools, programs, quotes, skus, studentProgress, teachers } from "@/db/schema";
 
@@ -128,7 +129,9 @@ export async function checkinDue(teacherId: string) {
   const [ps] = await d.select().from(programSchools).where(eq(programSchools.orgId, t.orgId));
   if (!ps) return null;
   const [last] = await d.select({ at: sql<Date | null>`max(${pilotCheckins.createdAt})` }).from(pilotCheckins).where(eq(pilotCheckins.teacherId, teacherId));
-  const lab = await d.select({ id: contentItems.id }).from(contentItems).where(eq(contentItems.type, "lab"));
+  // Kit labs only: the check-in asks how a kit went, so a Playground lab doesn't start one.
+  const extra = await playgroundContentIds();
+  const lab = (await d.select({ id: contentItems.id }).from(contentItems).where(eq(contentItems.type, "lab"))).filter((l) => !extra.has(l.id));
   if (!lab.length) return null;
   const myClasses = (await d.select({ id: classes.id }).from(classes).where(eq(classes.teacherId, teacherId))).map((c) => c.id);
   if (!myClasses.length) return null;

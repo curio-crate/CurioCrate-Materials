@@ -9,7 +9,7 @@ import { greetingName } from "@/lib/names";
 import styles from "./SiteHeader.module.css";
 
 export type HeaderViewer =
-  | { kind: "teacher"; name: string; isDistrictAdmin: boolean; hasSchool: boolean }
+  | { kind: "teacher"; name: string; isDistrictAdmin: boolean; hasSchool: boolean; playground?: boolean }
   | { kind: "learner"; name: string; inClass: boolean }
   | { kind: "class"; name: string; className: string }
   | null;
@@ -71,7 +71,7 @@ export function SiteHeader({ viewer, brand }: { viewer: HeaderViewer; brand: Hea
   const nav =
     viewer?.kind === "teacher" && !viewer.hasSchool
       ? [{ href: "/", label: "Home" }, { href: "/demo", label: "Try a lab" }, { href: "/onboarding", label: "Finish setup" }]
-      : [...NAV[kind], ...(viewer?.kind === "learner" && viewer.inClass ? [{ href: "/class", label: "My class" }] : [])];
+      : [...NAV[kind], ...(viewer?.kind === "teacher" && viewer.playground ? [{ href: "/playground", label: "Playground" }] : []), ...(viewer?.kind === "learner" && viewer.inClass ? [{ href: "/class", label: "My class" }] : [])];
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
   // The logo always goes to the home page for teachers and visitors; "Home" in the nav is the teacher's dashboard.
   const home = viewer?.kind === "learner" ? "/student" : viewer?.kind === "class" ? "/class" : "/";

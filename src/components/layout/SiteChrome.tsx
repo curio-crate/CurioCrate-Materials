@@ -6,6 +6,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { brand } from "@/config/brand";
 import { getViewer } from "@/lib/auth/viewer";
 import { currentStudent, studentLabel } from "@/lib/classes";
+import { canDesign } from "@/lib/lab-studio/designers";
 import { currentLearner } from "@/lib/students";
 import { siteTheme, THEME_COOKIE } from "@/lib/theme";
 import { siteFontVars } from "@/styles/fonts";
@@ -19,7 +20,7 @@ export async function SiteChrome({ children }: { children: ReactNode }) {
   const [teacher, learner, classStudent, jar] = await Promise.all([getViewer(), currentLearner(), currentStudent(), cookies()]);
   const theme = siteTheme(jar.get(THEME_COOKIE)?.value);
   const viewer: HeaderViewer = teacher
-    ? { kind: "teacher", name: teacher.teacher.name, isDistrictAdmin: teacher.isDistrictAdmin, hasSchool: !!teacher.org }
+    ? { kind: "teacher", name: teacher.teacher.name, isDistrictAdmin: teacher.isDistrictAdmin, hasSchool: !!teacher.org, playground: await canDesign(teacher.teacher.id) }
     : learner
       ? { kind: "learner", name: learner.nickname, inClass: !!classStudent }
       : classStudent
