@@ -3,6 +3,10 @@
   height: auto;
   overflow: visible;
 }
+.photo {
+  overflow: clip; /* a picture only follows its rounded corners when clipped */
+  border-radius: 16px;
+}
 .num {
   font-family: var(--font-mono);
   font-size: 10px;

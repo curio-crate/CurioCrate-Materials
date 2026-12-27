@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-27 · Library: every lab with its own materials
+- One card per lesson or lab, holding its worksheets, videos and prep lesson. Teacher guides and training sit in one
+  "For the whole kit" row.
+- Chemistry lab cards list what the lab needs ("What you need"), taken from each lab's own guide. Search finds labs by
+  supply, too.
+- Kits fold: the first is open, the rest are one line each. Searching or filtering opens every kit with a match.
+
+## 2026-12-27 · High school chemistry labs
+- 18 online chemistry labs as a new kit line, "High School Chemistry Labs" (grades 9–12, physical kits still in
+  development). They keep their own look (DECISIONS D21). Lab 1 is free; the rest open with the kit or a plan.
+- Teachers can switch each lab on for a class. Finishing a lab marks it done and shows in the class results.
+- Landing kit sheet: the real number of online labs, no longer also counted as lessons. The public page of a kit other
+  than Luminol no longer shows Luminol's safety text.
+- No migration. The kit and its lessons are added on the next start, like any new seed content.
+
 ## 2026-11-26 · Phase 0 (part)
 **Shipped**
 - Luminol online lab rebuilt to the Field Manual: copper control, six-well screen, three suspects, Locker 3. Runs as

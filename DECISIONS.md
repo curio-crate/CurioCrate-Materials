@@ -124,7 +124,13 @@ and "Use the old view") was removed on 6 Dec 2026; its tables stay. The original
 Soft UI on a bento grid in CurioCrate blue. Curie for teachers is a round button in the bottom-right corner that
 opens a small chat card (a sheet on phones), never a full page. School Orders stays, as Orders in the main menu.
 
-## D21. Lab Playground: how it is built (Dec 2026; items marked [CONFIRM] need a founder's yes)
+## D21. The chemistry labs keep their own look (founder decision, 27 Dec 2026)
+The 18 high school chemistry labs came finished, with their own design, and stay exactly as they are: the "CurioCrate
+look" rules for online labs don't apply to them. They are stored as built HTML in `labs/chemistry/` and shown in a frame.
+Access follows D14: lab 1 (fuel calorimetry) is the kit's one free lab, and the other 17 open with the kit or a plan. Because
+of that they are served by a route that checks access, not from `public/`.
+
+## D22. Lab Playground: how it is built (Dec 2026; items marked [CONFIRM] need a founder's yes)
 The brief: designers build, simulate, test and publish chemistry labs inside Materials, with a permission toggle,
 certification by review, and CPO/Admin approval before anything goes live. Full map: `docs/lab-playground.md`.
 - **A lab is data.** One JSON document (`src/lib/lab-studio/spec.ts`) is what the editor writes, the simulation runs,
@@ -142,3 +148,5 @@ certification by review, and CPO/Admin approval before anything goes live. Full 
 - **[CONFIRM] Published labs are free tier** unless the approver picks another tier.
 - **Migration 0024: new tables only.** D17's standing approval covers brief v2, not this, so a founder approves the SQL
   before it is deployed. Preview builds share the production database: don't deploy a preview of this branch first.
+- **The 18 chemistry labs stay as D21 says.** The Playground offers copies of their code as starting points; the finished
+  files in `labs/chemistry/` and the way students open them don't change.

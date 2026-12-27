@@ -1,0 +1,31 @@
+/* The frame around a chemistry lab. The labs are drawn for a school laptop's full window, so give them as much height as
+   the window allows. */
+.wrap {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 32px;
+}
+.frame {
+  width: 100%;
+  height: clamp(480px, calc(100dvh - 96px), 820px);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-card);
+  background: var(--print-paper);
+}
+.bar {
+  display: flex;
+  justify-content: flex-end;
+}
+.locked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 32px;
+}
+.lockedActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
