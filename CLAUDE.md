@@ -69,9 +69,15 @@ requests are refused in code first; student names never go to the model (counts 
 them live: `npx tsx --conditions=react-server scripts/curie-evals.mts`. Students' Curie.AI (`src/lib/curie.ts`) is a
 separate, unchanged feature.
 
+## The chemistry labs keep their own look
+
+The 18 high school chemistry labs (`labs/chemistry/*.html`, listed in `src/content/chem-labs.ts`) are finished, built files.
+**Don't restyle or edit them** (DECISIONS D21); the section below doesn't apply to them. `ChemLab.tsx` shows them in a frame,
+and `/api/labs/[slug]/app` serves them after checking access, so never put them in `public/`.
+
 ## Online labs: the CurioCrate look
 
-Every CurioCrate online lab works the same way: **a real-looking night bench, and one person telling you what to do.**
+Every other CurioCrate online lab works the same way: **a real-looking night bench, and one person telling you what to do.**
 Shared pieces: `src/components/labs/fieldkit/`. Reference implementation: `src/components/labs/luminol/`.
 
 **Dumb-proof first.**

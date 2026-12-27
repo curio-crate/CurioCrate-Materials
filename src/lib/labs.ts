@@ -1,8 +1,12 @@
-// Registry of browser labs. Each lab is a React component in src/components/labs.
+import { CHEM_KIT, CHEM_LABS, chemContentSlug } from "@/content/chem-labs";
+
+// Registry of browser labs. The first three are React components in src/components/labs; the chemistry labs are HTML
+// files in labs/chemistry (src/content/chem-labs.ts).
 export const LABS = [
   { slug: "luminol-limit", title: "Case LMN-2026: the luminol screen", kit: "luminol", contentSlug: "luminol-limit-lab", intro: "Run the copper control, screen six swabs from a mopped museum floor in the dark, and work out who fits the evidence." },
   { slug: "circuit-sandbox", title: "Circuit Sandbox", kit: "circuits", contentSlug: "circuits-sandbox-lab", intro: "Build series and parallel circuits and see how energy moves to the bulbs." },
   { slug: "filter-designer", title: "Filter Designer", kit: "clean-water", contentSlug: "water-filter-lab", intro: "Stack filter layers, run a sample, and balance clarity, flow and cost." },
+  ...CHEM_LABS.map((l) => ({ slug: l.slug, title: l.title, kit: CHEM_KIT, contentSlug: chemContentSlug(l.slug), intro: l.blurb })),
 ] as const;
 
 export type LabSlug = (typeof LABS)[number]["slug"];

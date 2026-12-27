@@ -66,7 +66,7 @@ export async function KitProduct({ slug }: { slug: string }) {
         </div>
         <div className="card reveal" style={{ "--stagger": 2 } as CSSProperties}>
           <h2 className="h3">Safety</h2>
-          <p>Goggles, then gloves, before any vial opens. 3% hydrogen peroxide, sodium carbonate, luminol and copper sulfate, in small pre-measured amounts. Used solutions go down the sink with the cold tap running. Safety data sheets come with every order.</p>
+          <p>{slug === "luminol" ? "Goggles, then gloves, before any vial opens. 3% hydrogen peroxide, sodium carbonate, luminol and copper sulfate, in small pre-measured amounts. Used solutions go down the sink with the cold tap running. Safety data sheets come with every order." : "Safety notes and data sheets come with every kit."}</p>
           {refillOffer && (
             <>
               <h2 className="h3">Refills</h2>

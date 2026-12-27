@@ -39,7 +39,9 @@ export default async function HomePage(props: PageProps<"/">) {
     inTheBox: k.inTheBox,
     ngss: k.ngss,
     image: k.slug === "luminol" ? "/kits/luminol-flatlay.webp" : null,
-    lessons: CONTENT.filter((c) => c.kit === k.slug && !("parent" in c && c.parent)).length,
+    // Labs are counted on their own, not as lessons too.
+    lessons: CONTENT.filter((c) => c.kit === k.slug && c.type !== "lab" && !("parent" in c && c.parent)).length,
+    labs: CONTENT.filter((c) => c.kit === k.slug && c.type === "lab").length,
   }));
   return (
     <>
