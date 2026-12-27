@@ -4,23 +4,8 @@ import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/ui/Feedback";
 import { Icon } from "@/components/ui/Icon";
+import { groupItems, matches, unitMatches, type LibraryItem, type Unit } from "./group";
 import styles from "./library.module.css";
-
-export type LibraryItem = {
-  id: string;
-  title: string;
-  summary: string;
-  type: string;
-  typeLabel: string;
-  minutes: number | null;
-  kitSlug: string;
-  kitName: string;
-  cap: string;
-  ngss: string[];
-  href: string;
-  locked: boolean;
-  order: number;
-};
 
 const TIME = [
   { id: "", label: "Any length" },
@@ -32,6 +17,7 @@ const TIME = [
  * Search and filters that answer instantly. Every filter is a plain select or button group (no hidden gestures),
  * the result count is always shown and announced, and "Clear" brings everything back in one click.
  * "/" focuses the search box from anywhere on the page.
+ * Kits fold: the first one starts open, and while searching or filtering every kit with a match is open.
  */
 export type LibraryKit = { slug: string; name: string; fullName: string; cap: string; grades: string; owned: boolean; soon: boolean };
 
@@ -57,19 +43,21 @@ export function LibraryBrowser({ items, kits, initialQuery, initialKit }: { item
 
   const types = useMemo(() => [...new Map(items.map((i) => [i.type, i.typeLabel])).entries()], [items]);
   const standards = useMemo(() => [...new Set(items.flatMap((i) => i.ngss))].sort(), [items]);
-  const results = useMemo(() => {
-    const words = query.split(/\s+/).filter(Boolean);
-    return items
-      .filter((i) => (!kit || i.kitSlug === kit) && (!type || i.type === type) && (!standard || i.ngss.includes(standard)) && (!time || (i.minutes !== null && i.minutes <= Number(time))))
-      .filter((i) => {
-        if (!words.length) return true;
-        const hay = `${i.title} ${i.summary} ${i.kitName} ${i.typeLabel} ${i.ngss.join(" ")}`.toLowerCase();
-        return words.every((w) => hay.includes(w));
-      })
-      .sort((a, b) => Number(a.locked) - Number(b.locked) || a.kitName.localeCompare(b.kitName) || a.order - b.order);
-  }, [items, query, kit, type, standard, time]);
+  const grouped = useMemo(() => kits.map((k) => ({ kit: k, ...groupItems(items.filter((i) => i.kitSlug === k.slug)) })), [items, kits]);
+  const sections = useMemo(() => {
+    const f = { words: query.split(/\s+/).filter(Boolean), type, standard, time };
+    return grouped
+      .filter((g) => !kit || g.kit.slug === kit)
+      .map((g) => ({ kit: g.kit, units: g.units.filter((u) => unitMatches(u, f)).sort((a, b) => Number(a.main.locked) - Number(b.main.locked)), wide: g.wide.filter((i) => matches(i, f)) }))
+      .filter((g) => g.units.length || g.wide.length)
+      .sort((a, b) => Number(b.kit.owned) - Number(a.kit.owned) || Number(a.kit.soon) - Number(b.kit.soon));
+  }, [grouped, query, kit, type, standard, time]);
   const filtering = !!(q || kit || type || standard || time);
-  const lockedCount = results.filter((r) => r.locked).length;
+  const shown = sections.flatMap((s) => [...s.units.map((u) => u.main), ...s.wide]);
+  const lockedCount = shown.filter((i) => i.locked).length;
+  // What the teacher folded or unfolded, remembered per search so a new search never hides its results.
+  const [folds, setFolds] = useState<Record<string, boolean>>({});
+  const view = [query, kit, type, standard, time].join("|");
   const clear = () => {
     setQ("");
     setKit("");
@@ -140,7 +128,7 @@ export function LibraryBrowser({ items, kits, initialQuery, initialKit }: { item
 
       <div className={styles.resultsHead}>
         <p role="status" aria-live="polite">
-          <strong>{results.length}</strong> {results.length === 1 ? "result" : "results"}
+          <strong>{shown.length}</strong> {shown.length === 1 ? "result" : "results"}
           {lockedCount > 0 && <span className="hint"> · {lockedCount} need a kit you haven&apos;t activated</span>}
         </p>
         {filtering && (
@@ -150,71 +138,60 @@ export function LibraryBrowser({ items, kits, initialQuery, initialKit }: { item
         )}
       </div>
 
-      {results.length ? (
+      {sections.length ? (
         <div className={styles.groups}>
-          {[...kits]
-            .sort((a, b) => Number(b.owned) - Number(a.owned) || Number(a.soon) - Number(b.soon))
-            .map((k) => {
-              const mine = results.filter((i) => i.kitSlug === k.slug);
-              if (!mine.length) return null;
-              const locked = mine.filter((i) => i.locked).length;
-              return (
-                <section key={k.slug} className={styles.group} data-cap={k.cap} aria-labelledby={`kit-${k.slug}`}>
-                  <header className={styles.groupHead}>
-                    <span className={styles.groupMark} aria-hidden="true">
-                      <Icon name="lab" size={20} />
+          {sections.map(({ kit: k, units, wide }, idx) => {
+            const key = `${view}|${k.slug}`;
+            const open = folds[key] ?? (filtering || idx === 0);
+            const locked = [...units.map((u) => u.main), ...wide].filter((i) => i.locked).length;
+            return (
+              <section key={k.slug} className={styles.group} data-cap={k.cap} aria-labelledby={`kit-${k.slug}`}>
+                <header className={styles.groupHead}>
+                  <span className={styles.groupMark} aria-hidden="true">
+                    <Icon name="lab" size={20} />
+                  </span>
+                  <div className={styles.groupText}>
+                    <h2 id={`kit-${k.slug}`}>
+                      <button type="button" className={styles.fold} aria-expanded={open} aria-controls={`items-${k.slug}`} onClick={() => setFolds((f) => ({ ...f, [key]: !open }))}>
+                        {k.fullName}
+                      </button>
+                    </h2>
+                    <p>
+                      {[k.grades, ...counts(units)].join(" · ")}
+                      {locked && !k.owned ? ` · ${locked} locked` : ""}
+                    </p>
+                  </div>
+                  {k.owned ? (
+                    <span className={styles.on}>
+                      <Icon name="check" size={14} /> Active
                     </span>
-                    <div className={styles.groupText}>
-                      <h2 id={`kit-${k.slug}`}>{k.fullName}</h2>
-                      <p>
-                        {k.grades} · {mine.length} {mine.length === 1 ? "item" : "items"}
-                        {locked && !k.owned ? ` · ${locked} locked` : ""}
-                      </p>
+                  ) : k.soon ? (
+                    <span className={styles.soon}>Coming soon · preview</span>
+                  ) : (
+                    <Link href="/redeem" className={`btn btn-sm btn-solid ${styles.above}`}>
+                      <Icon name="key" size={14} /> Activate the {k.name} kit
+                    </Link>
+                  )}
+                  <Icon name="chevron" size={18} className={styles.foldMark} />
+                </header>
+                <div id={`items-${k.slug}`} className={styles.groupBody} hidden={!open}>
+                  {wide.length > 0 && (
+                    <div className={styles.wide}>
+                      <span className={styles.wideLabel}>For the whole kit</span>
+                      <PartLinks items={wide} />
                     </div>
-                    {k.owned ? (
-                      <span className={styles.on}>
-                        <Icon name="check" size={14} /> Active
-                      </span>
-                    ) : k.soon ? (
-                      <span className={styles.soon}>Coming soon · preview</span>
-                    ) : (
-                      <Link href="/redeem" className="btn btn-sm btn-solid">
-                        <Icon name="key" size={14} /> Activate the {k.name} kit
-                      </Link>
-                    )}
-                  </header>
-                  <ul className={styles.cards}>
-                    {mine.map((i) => (
-                      <li key={i.id}>
-                        <Link href={i.href} className={styles.card} data-locked={i.locked || undefined}>
-                          <span className={styles.cardTop}>
-                            <span className={styles.typeIcon} data-type={i.type} aria-hidden="true">
-                              <Icon name={i.type} size={18} />
-                            </span>
-                            <span className={styles.typeLabel}>
-                              {i.typeLabel}
-                              {i.minutes ? ` · ${i.minutes} min` : ""}
-                            </span>
-                            <Icon name={i.locked ? "lock" : "arrow"} size={15} className={styles.cardGo} />
-                            {i.locked && <span className="sr-only">Locked</span>}
-                          </span>
-                          <strong className={styles.cardTitle}>{i.title}</strong>
-                          <span className={styles.cardSummary}>{i.summary}</span>
-                          {i.ngss.length > 0 && (
-                            <span className={styles.ngss}>
-                              {i.ngss.slice(0, 3).map((n) => (
-                                <span key={n}>{n}</span>
-                              ))}
-                              {i.ngss.length > 3 && <span>+{i.ngss.length - 3}</span>}
-                            </span>
-                          )}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
+                  )}
+                  {units.length > 0 && (
+                    <ul className={styles.cards}>
+                      {units.map((u) => (
+                        <UnitCard key={u.main.id} unit={u} />
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </section>
+            );
+          })}
         </div>
       ) : (
         <EmptyState
@@ -229,5 +206,96 @@ export function LibraryBrowser({ items, kits, initialQuery, initialKit }: { item
         </EmptyState>
       )}
     </div>
+  );
+}
+
+/** "7 lessons", "1 online lab": what a kit holds, counting lessons that sit on a lab's card too. */
+function counts(units: Unit[]) {
+  const all = units.flatMap((u) => [u.main, ...u.parts]);
+  const say = (n: number, one: string) => (n ? [`${n} ${one}${n === 1 ? "" : "s"}`] : []);
+  return [...say(all.filter((i) => i.type === "instructions" || i.type === "interactive").length, "lesson"), ...say(all.filter((i) => i.type === "lab").length, "online lab")];
+}
+
+/** A lesson or lab with everything that goes with it. The title's link covers the card; the materials sit above it. */
+function UnitCard({ unit: { main: i, parts } }: { unit: Unit }) {
+  const supplies = i.supplies;
+  return (
+    <li>
+      <article className={styles.card} data-locked={i.locked || undefined}>
+        <span className={styles.cardTop}>
+          <span className={styles.typeIcon} data-type={i.type} aria-hidden="true">
+            <Icon name={i.type} size={18} />
+          </span>
+          <span className={styles.typeLabel}>
+            {i.typeLabel}
+            {i.number ? ` ${i.number}` : ""}
+            {i.minutes ? ` · ${i.minutes} min` : ""}
+          </span>
+          <Icon name={i.locked ? "lock" : "arrow"} size={15} className={styles.cardGo} />
+        </span>
+        <h3 className={styles.cardTitle}>
+          <Link href={i.href}>
+            {i.title}
+            {i.locked && <span className="sr-only"> (locked)</span>}
+          </Link>
+        </h3>
+        <span className={styles.cardSummary}>{i.summary}</span>
+        {i.ngss.length > 0 && (
+          <span className={styles.ngss}>
+            {i.ngss.slice(0, 3).map((n) => (
+              <span key={n}>{n}</span>
+            ))}
+            {i.ngss.length > 3 && <span>+{i.ngss.length - 3}</span>}
+          </span>
+        )}
+        {(parts.length > 0 || supplies) && (
+          <div className={styles.materials}>
+            <PartLinks items={parts} />
+            {supplies && (
+              <details className={styles.supplies}>
+                <summary>
+                  What you need<span className="sr-only"> for {i.title}</span>
+                </summary>
+                <ul>
+                  {supplies.kit.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ul>
+                {supplies.school && (
+                  <>
+                    <p>From your school</p>
+                    <ul>
+                      {supplies.school.map((s) => (
+                        <li key={s}>{s}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </details>
+            )}
+          </div>
+        )}
+      </article>
+    </li>
+  );
+}
+
+function PartLinks({ items }: { items: LibraryItem[] }) {
+  if (!items.length) return null;
+  return (
+    <ul className={styles.parts}>
+      {items.map((p) => (
+        <li key={p.id}>
+          <Link href={p.href} className={styles.part} data-locked={p.locked || undefined}>
+            <Icon name={p.locked ? "lock" : p.type} size={15} />
+            <span>
+              <span className="sr-only">{p.typeLabel}: </span>
+              {p.title}
+              {p.locked && <span className="sr-only"> (locked)</span>}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

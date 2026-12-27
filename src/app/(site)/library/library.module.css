@@ -1,4 +1,4 @@
-/* The library: a compact filter bar, then lessons grouped by kit as cards (design-system/MASTER.md). */
+/* The library: a compact filter bar, then one fold per kit with a card per lesson or lab (design-system/MASTER.md). */
 .wrap {
   display: grid;
   gap: 18px;
@@ -134,13 +134,14 @@
 /* ---------- Kit groups ---------- */
 .groups {
   display: grid;
-  gap: 28px;
+  gap: 14px;
 }
 .group {
   display: grid;
   gap: 14px;
 }
 .groupHead {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -173,6 +174,70 @@
   margin: 2px 0 0;
   font-size: 13px;
   color: var(--sx-muted);
+}
+/* The kit's name is the fold button, and the whole bar presses it. */
+.fold {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fold::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+}
+.fold:focus-visible {
+  outline: none;
+}
+.fold:focus-visible::after {
+  outline: 3px solid var(--sx-accent-ring);
+  outline-offset: 2px;
+}
+.groupHead:hover {
+  border-color: var(--sx-border-strong);
+}
+.above {
+  position: relative;
+  z-index: 1;
+}
+.foldMark {
+  flex: none;
+  color: var(--sx-muted);
+  transition: rotate 0.2s ease;
+}
+.groupHead:has(.fold[aria-expanded="true"]) .foldMark {
+  rotate: 90deg;
+}
+.groupBody {
+  display: grid;
+  gap: 14px;
+  padding-bottom: 14px;
+}
+.groupBody[hidden] {
+  display: none;
+}
+.wide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  padding-inline: 18px;
+}
+.wideLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sx-muted);
+}
+.wide .parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
 }
 .on,
 .soon {
@@ -208,6 +273,7 @@
   display: grid;
 }
 .card {
+  position: relative;
   display: grid;
   align-content: start;
   gap: 8px;
@@ -224,7 +290,7 @@
   border-color: var(--sx-border-strong);
   box-shadow: 0 12px 30px rgba(11, 27, 58, 0.1);
 }
-.card:focus-visible {
+.card:has(.cardTitle a:focus-visible) {
   outline: 3px solid var(--sx-accent-ring);
   outline-offset: 2px;
 }
@@ -275,10 +341,28 @@
 .card:hover .cardGo {
   color: var(--sx-accent);
 }
-.cardTitle {
+.card .cardTitle {
+  margin: 0;
+  font-family: var(--font-body);
   font-size: 16px;
+  font-weight: 700;
   line-height: 1.3;
+  letter-spacing: normal;
+  text-wrap: wrap;
   color: var(--sx-heading);
+}
+.cardTitle a {
+  color: inherit;
+  text-decoration: none;
+}
+.cardTitle a:focus-visible {
+  outline: none;
+}
+.cardTitle a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
 }
 .cardSummary {
   font-size: 14px;
@@ -304,6 +388,87 @@
   color: var(--sx-text);
 }
 
+/* ---------- What goes with a lesson or lab ---------- */
+.materials {
+  position: relative; /* above the title link that covers the card */
+  z-index: 1;
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sx-border);
+}
+.parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.part,
+.supplies summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--sx-accent);
+  text-decoration: none;
+  cursor: pointer;
+}
+.part:hover,
+.supplies summary:hover {
+  text-decoration: underline;
+}
+.part:focus-visible,
+.supplies summary:focus-visible {
+  outline: 3px solid var(--sx-accent-ring);
+  outline-offset: 1px;
+}
+.part svg {
+  flex: none;
+}
+.part[data-locked] {
+  color: var(--sx-muted);
+}
+.supplies summary {
+  list-style: none;
+}
+.supplies summary::-webkit-details-marker {
+  display: none;
+}
+.supplies summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: 0 5px 0 3px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  rotate: -45deg;
+  transition: rotate 0.2s ease;
+}
+.supplies[open] summary::before {
+  rotate: 45deg;
+}
+.supplies ul {
+  margin: 2px 0 6px;
+  padding-left: 23px;
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--sx-text);
+}
+.supplies p {
+  margin: 0 0 0 23px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sx-muted);
+}
+
 @media (max-width: 760px) {
   .bar {
     position: static;
@@ -319,7 +484,9 @@
 @media (prefers-reduced-motion: reduce) {
   .card,
   .chip,
-  .cardGo {
+  .cardGo,
+  .foldMark,
+  .supplies summary::before {
     transition: none;
   }
 }

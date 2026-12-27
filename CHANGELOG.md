@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-27 · Library: every lab with its own materials
+- One card per lesson or lab, holding its worksheets, videos and prep lesson. Teacher guides and training sit in one
+  "For the whole kit" row.
+- Chemistry lab cards list what the lab needs ("What you need"), taken from each lab's own guide. Search finds labs by
+  supply, too.
+- Kits fold: the first is open, the rest are one line each. Searching or filtering opens every kit with a match.
+
 ## 2026-12-27 · High school chemistry labs
 - 18 online chemistry labs as a new kit line, "High School Chemistry Labs" (grades 9–12, physical kits still in
   development). They keep their own look (DECISIONS D21). Lab 1 is free; the rest open with the kit or a plan.
