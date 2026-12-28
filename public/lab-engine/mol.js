@@ -1,4 +1,3 @@
-/* eslint-disable */
 /* Pondera particle view. Units: the lens is a circle of radius 100. */
 (function () {
   'use strict';

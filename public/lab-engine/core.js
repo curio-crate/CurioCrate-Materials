@@ -31,7 +31,7 @@
           <h1>${esc(def.title)}</h1>
         </header>
         <div class="task"><div class="say" aria-live="polite"></div><div class="stepper"><button class="ico prev" aria-label="Previous step">${svg('back')}</button><div class="pips"></div><button class="ico next" aria-label="Skip this step" title="Skip this step">${svg('fwd')}</button></div><div class="toast" role="status"></div></div>
-        <nav class="tools"><button class="pill notebtn" aria-expanded="false">${svg('book')}<span>Notebook</span></button><button class="pill about">${svg('info')}<span>Guide</span></button><button class="pill reset">${svg('reset')}<span>Reset</span></button></nav>
+        <nav class="tools"><button class="pill notebtn" aria-label="Notebook" aria-expanded="false">${svg('book')}<span>Notebook</span></button><button class="pill about" aria-label="Guide">${svg('info')}<span>Guide</span></button><button class="pill reset" aria-label="Reset">${svg('reset')}<span>Reset</span></button></nav>
         <div class="dock" hidden></div>
       </div>
       <aside class="notebook" aria-label="Notebook" hidden><div class="nbhead"><h2>Notebook</h2><button class="ico nbclose" aria-label="Close notebook">${svg('close')}</button></div><div class="nbbody"><div class="nbdata"></div><div class="nbcheck"></div></div></aside>
@@ -72,7 +72,7 @@
 
     /* ---------- per-run state (rebuilt on reset) ---------- */
     let R, steps, idx, maxIdx, doneT, S, hooks, viewingOld, stepT, touched;
-    const nbdata = q('.nbdata'), nbcheck = q('.nbcheck'); api.goto = (n) => gotoStep(n); api.stepIndex = () => idx; api.maxStep = () => maxIdx; api.reset = () => reset(); api.toScreen = toScreen; api.root = root; api.held = () => (down && down.moved ? down.e : null); api.sync = () => syncControls();
+    const nbdata = q('.nbdata'), nbcheck = q('.nbcheck'); api.goto = (n) => gotoStep(n); api.stepIndex = () => idx; api.maxStep = () => maxIdx; api.reset = () => reset(); api.toScreen = toScreen; api.root = root; api.held = () => (down && down.moved ? down.e : null); api.sync = () => syncControls(); api.resort = () => R.ents.sort((a, c) => a.z - c.z || a._n - c._n); api.redraw = () => { bgKey = ''; };
     function fresh() {
       R = { ents: [], tweens: [], timers: [], fx: [], controls: [], widgets: [], hover: null, held: null, focus: null, t: 0, lens: null, clock: null, bubbles: [] };
       prox.innerHTML = ''; dockEl.innerHTML = ''; nbdata.innerHTML = ''; nbcheck.innerHTML = ''; idx = 0; maxIdx = 0; doneT = -1; viewingOld = false; stepT = 0; touched = false; q('.toast').className = 'toast'; R.answers = {}; R.right = 0; R.asked = 0; R.did = 0;
@@ -251,10 +251,10 @@
       const mark = (v, ok) => { if (first) { first = false; R.answers[key] = v; if (ok) R.right++; } if (ok) { el.classList.add('solved'); go.hidden = false; } setTimeout(() => el.scrollIntoView({ block: 'end', behavior: calm ? 'auto' : 'smooth' }), 30); };
       if (c.hint) el.querySelector('.hintb').onclick = (e) => e.target.replaceWith($(`<p class="note">${c.hint}</p>`));
       if (c.num) {
-        const f = $(`<form class="numq"><input type="text" inputmode="decimal" autocomplete="off" aria-label="Your answer${c.num.unit ? ' in ' + esc(c.num.unit) : ''}"><span>${esc(c.num.unit || '')}</span><button type="submit" class="pill">Check</button></form>`), inp = f.querySelector('input');
-        f.onsubmit = (e) => { e.preventDefault(); if (el.classList.contains('solved')) return; const v = Number(inp.value.trim().replace(/\u2212/g, '-').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.')); if (!inp.value.trim() || !isFinite(v)) { why.textContent = 'Type a number.'; return; } const r = c.num.check(v);
+        const f = $(`<div class="numq"><input type="text" inputmode="decimal" autocomplete="off" aria-label="Your answer${c.num.unit ? ' in ' + esc(c.num.unit) : ''}"><span>${esc(c.num.unit || '')}</span><button type="button" class="pill">Check</button></div>`), inp = f.querySelector('input');
+        const go1 = () => { if (el.classList.contains('solved')) return; const v = Number(inp.value.trim().replace(/\u2212/g, '-').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.')); if (!inp.value.trim() || !isFinite(v)) { why.textContent = 'Type a number.'; return; } const r = c.num.check(v);
           if (typeof r === 'string') { why.textContent = r; return; } tries++; f.classList.toggle('right', r); f.classList.toggle('wrong', !r); why.innerHTML = (r ? '<strong>Yes.</strong> ' + (c.why || '') : '<strong>Not quite.</strong> Try again.'); mark(v, r); if (r) { inp.readOnly = true; f.querySelector('button').hidden = true; } else if (tries >= 2) { const b = $('<button type="button" class="pill">Show the answer</button>'); b.onclick = () => { why.innerHTML = 'The answer is ' + esc(c.num.answer()) + '. ' + (c.why || ''); el.classList.add('solved'); f.querySelector('button').hidden = true; go.hidden = false; }; why.append(' ', b); } };
-        ops.appendChild(f);
+        f.querySelector('button').onclick = go1; inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go1(); } }; ops.appendChild(f);
       } else c.options.forEach((p, i) => { const b = $(`<button type="button" class="opt"><span class="mk"></span><span>${p.t}</span></button>`); b.onclick = () => { if (el.classList.contains('solved')) return; b.classList.add(p.ok ? 'right' : 'wrong'); b.querySelector('.mk').innerHTML = svg(p.ok ? 'check' : 'close'); why.innerHTML = (p.ok ? '<strong>Yes.</strong> ' : '<strong>Not quite.</strong> ') + (p.why || ''); mark(i, !!p.ok); }; ops.appendChild(b); });
       go.onclick = () => o.done(); nbcheck.appendChild(el); setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }), 60);
     }

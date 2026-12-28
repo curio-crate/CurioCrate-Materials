@@ -1,0 +1,92 @@
+[
+ {
+  "id": "chem-01",
+  "title": "Fuel calorimetry",
+  "summary": "Heat water with a tea light and find how much energy is stored in wax."
+ },
+ {
+  "id": "chem-02",
+  "title": "Conservation of mass",
+  "summary": "Mix a fizzing reaction in a sealed bottle and a zip bag. Does the mass really change?"
+ },
+ {
+  "id": "chem-03",
+  "title": "Evaporation and intermolecular forces",
+  "summary": "Wet three wicks and watch which liquid cools the fastest, and why."
+ },
+ {
+  "id": "chem-04",
+  "title": "Heat flow, mixing and convection",
+  "summary": "Mix hot and cold water, then follow a drop of dye as it rides the currents."
+ },
+ {
+  "id": "chem-05",
+  "title": "Metal reactivity with dilute acid",
+  "summary": "Drop four metals in acid and rank them by how hard they fizz."
+ },
+ {
+  "id": "chem-06",
+  "title": "Evidence of chemical change",
+  "summary": "Mix drops in a well plate and decide which mixtures made something new."
+ },
+ {
+  "id": "chem-07",
+  "title": "Mole ratio by gas volume",
+  "summary": "Collect gas in a syringe and discover which reactant runs out first."
+ },
+ {
+  "id": "chem-08",
+  "title": "Bonding and bulk properties",
+  "summary": "Test salt, sugar, wax and sand to work out how their particles are held together."
+ },
+ {
+  "id": "chem-09",
+  "title": "Paper chromatography",
+  "summary": "Pull an ink apart into its hidden colors and identify each dye."
+ },
+ {
+  "id": "chem-10",
+  "title": "Hot and cold: bond energy",
+  "summary": "Some mixtures heat up and some cool down. Track the energy through the bonds."
+ },
+ {
+  "id": "chem-11",
+  "title": "Phone colorimetry",
+  "summary": "Turn a phone camera into an instrument that measures concentration."
+ },
+ {
+  "id": "chem-12",
+  "title": "Reaction rate",
+  "summary": "Race fizzing tablets by changing temperature and acid concentration."
+ },
+ {
+  "id": "chem-13",
+  "title": "CO₂ capture design challenge",
+  "summary": "Design a scrubber that catches carbon dioxide before it escapes."
+ },
+ {
+  "id": "chem-14",
+  "title": "Le Chatelier with CO₂",
+  "summary": "Push and pull a syringe to shift an equilibrium back and forth."
+ },
+ {
+  "id": "chem-15",
+  "title": "Ocean acidification and buffering",
+  "summary": "Raise the CO₂ in the air and see what happens to seawater and shells."
+ },
+ {
+  "id": "chem-16",
+  "title": "Drop-count titration",
+  "summary": "Count drops until the color flips, then calculate how strong vinegar is."
+ },
+ {
+  "id": "chem-17",
+  "title": "Water quality and treatment",
+  "summary": "Test dirty water, build a filter in layers, and test what comes out."
+ },
+ {
+  "id": "chem-18",
+  "title": "Zinc and copper galvanic cell",
+  "summary": "Build a battery from two metals and light an LED."
+ }
+]

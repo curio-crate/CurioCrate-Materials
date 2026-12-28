@@ -16,6 +16,7 @@
     "src/app/api/video",
     "src/app/api/quotes",
     "src/app/api/health",
+    "src/app/api/lab-frame",
     "drizzle",
     "drizzle.config.ts",
     "public",

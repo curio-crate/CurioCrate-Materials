@@ -204,7 +204,7 @@ export default function LabEditor({ data }: { data: EditorData }) {
             <div className={styles.panel}>
               {testing ? (
                 <>
-                  <div className={styles.actions}>
+                  <div className={styles.actions} style={{ marginBottom: 16 }}>
                     <button
                       type="button"
                       className="btn btn-sm"

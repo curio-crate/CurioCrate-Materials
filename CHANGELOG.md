@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-27 · Lab Playground (needs migration 0024; not deployed)
+- Designers build, simulate, test and publish chemistry labs at `/playground`: bench, chemistry, controls and data, steps,
+  questions, safety, standards, versions, sharing, comments, and a code mode. 3 visual templates, plus the 18 chemistry labs
+  as editable code (DECISIONS D22, `docs/lab-playground.md`).
+- Studio turns lab design on per teacher, scores submissions, certifies, revokes, publishes and unpublishes.
+- Labs run in a sealed frame with no network. Instruments say "Not modelled" when the simulation can't give a number.
+- Migration 0024 only adds 8 tables. A founder approves it and a backup is taken first. Deploy Materials before Studio:
+  Studio's lesson pages read one of the new tables.
+
 ## 2026-12-27 · Library: every lab with its own materials
 - One card per lesson or lab, holding its worksheets, videos and prep lesson. Teacher guides and training sit in one
   "For the whole kit" row.

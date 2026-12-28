@@ -68,7 +68,7 @@ export async function setCanDesign(actor: StudioActor, teacherId: string, on: bo
     await logStaff(tx, actor, on ? "labs.permission_on" : "labs.permission_off", "lab_designer", teacherId, why ? { note: why } : {});
     return { ok: true, changed: true };
   });
-  if (r.ok && r.changed && on) await emailDesigner(teacherId, "You can now design labs on Curiocrate", "The Lab Playground is turned on for your account. Open it to start a lab.");
+  if (r.ok && r.changed && on) await emailDesigner(teacherId, "You can now design labs", "The Lab Playground is turned on for your account. Open it to start a lab.");
   return r.ok ? { ok: true } : r;
 }
 

@@ -17,6 +17,7 @@
     "db:seed": "tsx --conditions=react-server scripts/seed.mts",
     "media:generate": "tsx scripts/generate-media.mts",
     "media:upload": "tsx scripts/upload-media.mts",
+    "labs:build": "node scripts/labs/build-engine.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "core:sync": "node scripts/split/core-sync.mjs",

@@ -5,7 +5,7 @@ import { MAX_CODE_CHARS, parseSpec } from "@/lib/lab-studio/spec";
 import { useEditor } from "./context";
 import styles from "./editor.module.css";
 
-export const STARTER_CODE = `// A lab written in JavaScript on the Curiocrate lab engine.
+export const STARTER_CODE = `// A lab written in JavaScript on the lab engine.
 // It runs in a sealed frame: no network, no accounts, no page access.
 // To see full examples, start a new lab from any "Code" template.
 Pondera.lab({

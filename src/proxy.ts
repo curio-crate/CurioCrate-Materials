@@ -86,5 +86,6 @@ export async function proxy(req: NextRequest) {
   return NextResponse.next();
 }
 
-// Everything except build assets and static brand files.
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|icons/).*)"] };
+// Everything except build assets, static brand files and the lab engine. A lab's sandboxed page never sends the Studio
+// cookie, so on the Studio host the engine files would otherwise be redirected.
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|icons/|lab-engine/).*)"] };

@@ -42,3 +42,7 @@ Studio's lesson and content pages read `lab_publications`, so they fail on a dat
 
 An instrument returns a number only when the model can compute it. Otherwise it returns a reason, and the lab shows
 "Not modelled" with that reason. No default, placeholder or random value ever stands in for a result.
+
+## Going live
+
+Deploy Materials (it runs migration 0024) before Studio: Studio's lesson and content pages read `lab_publications`.

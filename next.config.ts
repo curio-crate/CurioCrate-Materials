@@ -66,8 +66,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // Interactive lesson files carry their own sandboxing policy (src/app/api/lesson-pkg).
-        source: "/((?!api/lesson-pkg/).*)",
+        // Interactive lesson files and Playground labs carry their own sandboxing policy (src/app/api/lesson-pkg, lab-frame).
+        source: "/((?!api/lesson-pkg/|api/lab-frame).*)",
         headers: [
           { key: "Content-Security-Policy", value: csp },
           { key: "X-Content-Type-Options", value: "nosniff" },
@@ -76,6 +76,8 @@ const nextConfig: NextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
         ],
       },
+      // Playground labs run in an opaque origin, which may load fonts only with this.
+      { source: "/lab-engine/:path*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
       ...["/admin/:path*", "/admin"].map((source) => ({
         source,
         headers: [

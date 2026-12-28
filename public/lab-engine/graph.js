@@ -1,4 +1,3 @@
-/* eslint-disable */
 /* Pondera graphs: small, live, readable SVG charts.
    Graph.make({ title, x:{label,unit,min,max,dp}, y:{label,unit,min,max,dp}, series:[{id,label,mode:'line'|'points'|'both', dash:true, color}], fit:'id', marks:[...], height, caption })
    -> { push(id,x,y), set(id,[[x,y]...]), clear(id?), fit(id, {m,b}|null), mark([{x|y,label}]), axis('x',{...}), dirty } */

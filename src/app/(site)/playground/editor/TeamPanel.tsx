@@ -71,7 +71,7 @@ export function TeamPanel({ data, flush, onRestore, onPreview }: Props) {
   return (
     <>
       <section className={styles.block}>
-        <h3>Send to Curiocrate</h3>
+        <h3>Send for review</h3>
         {data.live && (
           <p className={styles.fieldHint}>
             Version {data.live.version} is live. <a href={`/labs/${data.live.slug}`}>Open it</a>
