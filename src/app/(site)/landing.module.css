@@ -60,6 +60,14 @@
   color: var(--sx-bp-ink);
   text-wrap: balance;
 }
+.heroHeadline {
+  animation: hero-glide 360ms var(--sx-ease) both;
+}
+@keyframes hero-glide {
+  from {
+    transform: translateY(8px);
+  }
+}
 .lead {
   max-width: 44ch;
   font-size: var(--sx-fs-lg);
@@ -128,20 +136,43 @@
   color: var(--sx-bp-muted);
 }
 
-/* The rail: four stations joined by a dashed line. Each station is a radio button you can click or arrow between. */
+/* The rail: four stations joined by a dashed line and a gliding active highlight. Each station is a radio button you can click or arrow between. */
 .rail {
   position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--sx-2);
+  background-image: repeating-linear-gradient(90deg, var(--sx-bp-line-strong) 0 6px, transparent 6px 12px);
+  background-position: 50% 27px;
+  background-size: 75% 2px;
+  background-repeat: no-repeat;
 }
 .rail::before {
   content: "";
   position: absolute;
-  top: 27px;
+  top: 26px;
   left: 12.5%;
-  right: 12.5%;
-  border-top: 2px dashed var(--sx-bp-line-strong);
+  width: 75%;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--sx-bp-line-strong), var(--sx-bp-node-on));
+  box-shadow: 0 0 10px var(--sx-bp-glow);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform var(--sx-t-toggle) var(--sx-spring);
+  pointer-events: none;
+}
+.rail:has(.nodeInput[value="1"]:checked)::before {
+  transform: scaleX(0);
+}
+.rail:has(.nodeInput[value="2"]:checked)::before {
+  transform: scaleX(0.3333);
+}
+.rail:has(.nodeInput[value="3"]:checked)::before {
+  transform: scaleX(0.6667);
+}
+.rail:has(.nodeInput[value="4"]:checked)::before {
+  transform: scaleX(1);
 }
 /* A bead travels the line once when the page opens, tracing the path from kit to results. */
 .rail::after {
@@ -253,12 +284,33 @@
   color: var(--sx-text);
   box-shadow: var(--sx-shadow-float);
 }
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes bp-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes seat-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
 @media (min-width: 761px) {
   .bp:has(.nodeInput[value="1"]:checked) .sheet:not([data-n="1"]),
   .bp:has(.nodeInput[value="2"]:checked) .sheet:not([data-n="2"]),
   .bp:has(.nodeInput[value="3"]:checked) .sheet:not([data-n="3"]),
   .bp:has(.nodeInput[value="4"]:checked) .sheet:not([data-n="4"]) {
     display: none;
+  }
+  .sheet {
+    animation: sheet-in 300ms var(--sx-ease) both;
   }
 }
 .sheetCopy {
@@ -323,6 +375,16 @@
   padding: 8px 10px;
   border: 2px solid var(--sx-border);
   border-radius: 12px;
+  animation: bp-item-in 280ms var(--sx-ease) both;
+}
+.miniList li:nth-child(1) {
+  animation-delay: 40ms;
+}
+.miniList li:nth-child(2) {
+  animation-delay: 95ms;
+}
+.miniList li:nth-child(3) {
+  animation-delay: 150ms;
 }
 .miniIcon {
   display: grid;
@@ -354,8 +416,12 @@
   flex: none;
   width: 38px;
   height: 22px;
+  padding: 0;
+  border: 0;
   border-radius: 22px;
   background: var(--sx-border-strong);
+  cursor: pointer;
+  transition: background-color var(--sx-t-hover) var(--sx-ease);
 }
 .miniSwitch::after {
   content: "";
@@ -366,12 +432,32 @@
   height: 16px;
   border-radius: 50%;
   background: var(--sx-on-accent);
+  box-shadow: 0 1px 0 var(--sx-knob-shadow);
+  transition:
+    translate var(--sx-t-toggle) var(--sx-spring),
+    width var(--sx-t-press) var(--sx-ease);
 }
-.miniSwitch[data-on="true"] {
+.miniSwitch:hover {
+  background: var(--sx-muted);
+}
+.miniSwitch:active::after {
+  width: 20px;
+}
+.miniSwitch[aria-pressed="true"] {
   background: var(--sx-fill);
 }
-.miniSwitch[data-on="true"]::after {
-  left: 19px;
+.miniSwitch[aria-pressed="true"]:hover {
+  background: var(--sx-fill-hover);
+}
+.miniSwitch[aria-pressed="true"]::after {
+  translate: 16px 0;
+}
+.miniSwitch[aria-pressed="true"]:active::after {
+  translate: 12px 0;
+}
+.miniSwitch:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--sx-accent-ring);
 }
 .thingJoin {
   justify-items: center;
@@ -397,6 +483,7 @@
 }
 .seats span.seatOn {
   background: var(--sx-brand);
+  animation: seat-pop 340ms calc(var(--i, 0) * 16ms + 80ms) var(--sx-spring) both;
 }
 .miniTable {
   width: 100%;
@@ -412,6 +499,18 @@
 .miniTable thead th {
   font-weight: 600;
   color: var(--sx-muted);
+}
+.miniTable tbody tr {
+  animation: bp-item-in 280ms var(--sx-ease) both;
+}
+.miniTable tbody tr:nth-child(1) {
+  animation-delay: 40ms;
+}
+.miniTable tbody tr:nth-child(2) {
+  animation-delay: 95ms;
+}
+.miniTable tbody tr:nth-child(3) {
+  animation-delay: 150ms;
 }
 .miniTable tbody th {
   font-weight: 600;
@@ -431,109 +530,6 @@
 }
 .how {
   padding-top: var(--sx-24);
-}
-.steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sx-8);
-  margin-top: var(--sx-10);
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-}
-.step {
-  position: relative;
-  padding-top: var(--sx-18);
-  counter-increment: step;
-}
-/* The step number is drawn by CSS (the list is an <ol>, so assistive tech already announces it). */
-.step::before {
-  content: counter(step);
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--sx-sky);
-  border: 2px solid var(--sx-sky-line);
-  font-family: var(--font-label);
-  font-size: 1.375rem;
-  font-weight: 800;
-  color: var(--sx-accent);
-}
-.step:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 25px;
-  left: 68px;
-  right: calc(-1 * var(--sx-8) + 16px);
-  border-top: 2px dashed var(--sx-sky-line);
-}
-.step h3.stepTitle {
-  font-size: var(--sx-fs-xl);
-  font-weight: 750;
-}
-.step p {
-  max-width: 34ch;
-  margin-top: var(--sx-2);
-  color: var(--sx-muted);
-  line-height: 1.6;
-}
-
-.pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sx-6);
-  margin-top: var(--sx-24);
-}
-.tile {
-  display: grid;
-  gap: var(--sx-4);
-  align-content: start;
-  padding: var(--sx-10);
-  border-radius: var(--sx-r-xl);
-  background: var(--sx-sky);
-  border: 2px solid var(--sx-sky-line);
-}
-.tileIcon {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  background: var(--sx-fill);
-  color: var(--sx-on-accent);
-}
-.tile h2.tileTitle {
-  font-size: var(--sx-fs-2xl);
-  font-weight: 800;
-  letter-spacing: -0.025em;
-}
-.ticks {
-  display: grid;
-  gap: var(--sx-3);
-  padding: 0;
-  list-style: none;
-}
-.ticks li {
-  position: relative;
-  padding-left: 30px;
-  line-height: 1.55;
-  color: var(--sx-text);
-}
-.ticks li::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 0.42em;
-  width: 14px;
-  height: 8px;
-  border-left: 3px solid var(--sx-success);
-  border-bottom: 3px solid var(--sx-success);
-  rotate: -45deg;
 }
 
 .demoWrap {
@@ -667,24 +663,14 @@
   .sheetStep::before {
     content: counter(sheet) ". ";
   }
-  .steps,
-  .pair,
   .trustGrid,
   .demo {
     grid-template-columns: 1fr;
   }
-  .step:not(:last-child)::after {
-    display: none;
-  }
-  .steps {
-    gap: var(--sx-10);
-  }
-  .tile,
   .demo {
     padding: var(--sx-8) var(--sx-6);
   }
   .how,
-  .pair,
   .trust,
   .final {
     margin-top: var(--sx-14);
@@ -700,10 +686,232 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rail::after {
+  .rail::after,
+  .sheet,
+  .miniList li,
+  .seats span.seatOn,
+  .miniTable tbody tr {
     animation: none;
   }
-  .nodeNum {
+  .rail::before,
+  .nodeNum,
+  .miniSwitch,
+  .miniSwitch::after,
+  .flow::before,
+  .nodeIcon,
+  .nodeN,
+  .mockRow i[data-on] {
     transition: none;
   }
+}
+
+/* ============ Kit showroom ============ */
+.kits {
+  padding-block: var(--sx-18) var(--sx-10);
+  text-align: center;
+}
+.kits :global(.eyebrow) {
+  justify-content: center;
+}
+
+/* ============ Box-to-classroom flow diagram ============ */
+.flow {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin: var(--sx-8) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.flow::before {
+  content: "";
+  position: absolute;
+  left: 12.5%;
+  right: 12.5%;
+  top: 38px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--sx-accent) 0 10px, transparent 10px 18px);
+  opacity: 0.6;
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 700ms 120ms var(--sx-ease);
+}
+:global(html[data-reveal="on"]) .flow::before {
+  clip-path: inset(0 100% 0 0);
+}
+:global(html[data-reveal="on"]) .flow:global(.is-in)::before {
+  clip-path: inset(0 0 0 0);
+}
+.flowNode {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.nodeIcon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 24px;
+  background: var(--sx-surface);
+  color: var(--sx-accent);
+  border: 1px solid var(--sx-border);
+  box-shadow: var(--sx-shadow);
+  transition:
+    transform var(--sx-t-toggle) var(--sx-spring),
+    border-color var(--sx-t-hover) var(--sx-ease),
+    box-shadow var(--sx-t-hover) var(--sx-ease);
+}
+.nodeN {
+  position: absolute;
+  top: -8px;
+  left: calc(50% + 24px);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--sx-accent);
+  color: var(--sx-bg);
+  font-weight: 700;
+  font-size: 13px;
+  transition: transform var(--sx-t-toggle) var(--sx-spring);
+}
+@media (hover: hover) {
+  .flowNode:hover .nodeIcon {
+    transform: translateY(-4px);
+    border-color: var(--sx-accent);
+    box-shadow: var(--sx-shadow-lg);
+  }
+  .flowNode:hover .nodeN {
+    transform: scale(1.14);
+  }
+}
+.flowNode h3.nodeTitle {
+  margin: 8px 0 0;
+  font-size: 19px;
+  color: var(--sx-heading);
+}
+.nodeText {
+  margin: 0;
+  color: var(--sx-muted);
+  font-size: 15px;
+}
+@media (max-width: 760px) {
+  .flow {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 28px;
+  }
+  .flow::before {
+    display: none;
+  }
+}
+
+/* ============ What teachers and students see (mock screens) ============ */
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  padding-block: var(--sx-10);
+}
+@media (max-width: 760px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+}
+.screen {
+  margin: 0;
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 22px;
+  background: var(--sx-surface-2);
+  border: 1px solid var(--sx-border);
+}
+.screen figcaption {
+  color: var(--sx-muted);
+  font-size: 16px;
+}
+.screen figcaption b {
+  color: var(--sx-heading);
+}
+.screenTop {
+  display: flex;
+  gap: 6px;
+}
+.screenTop i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sx-border-strong);
+}
+.mockTeacher,
+.mockStudent {
+  display: grid;
+  gap: 10px;
+  min-height: 190px;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--sx-surface);
+  box-shadow: var(--sx-shadow-sm);
+}
+.mockTitle {
+  font-family: var(--font-label);
+  font-weight: 700;
+  color: var(--sx-heading);
+}
+.mockRow {
+  display: grid;
+  grid-template-columns: 60px repeat(4, 1fr);
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--sx-text);
+}
+.mockRow i {
+  height: 14px;
+  border-radius: 999px;
+  background: var(--sx-sunken);
+}
+.mockRow i[data-on] {
+  background: var(--sx-success);
+  transform-origin: left center;
+  transition:
+    transform 340ms calc(min(var(--i, 0), 8) * 55ms + 140ms) var(--sx-spring),
+    opacity 260ms calc(min(var(--i, 0), 8) * 55ms + 140ms) var(--sx-ease);
+}
+:global(html[data-reveal="on"]) .screen:not(:global(.is-in)) .mockRow i[data-on] {
+  opacity: 0;
+  transform: scaleX(0.35);
+}
+.mockStudent {
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+.mockCode {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--sx-muted);
+}
+.mockCode b {
+  display: block;
+  font-size: 30px;
+  letter-spacing: 0.18em;
+  color: var(--sx-heading);
+}
+.mockNext {
+  font-weight: 600;
+  color: var(--sx-heading);
+}
+.mockBtn {
+  padding: 8px 26px;
+  border-radius: 999px;
+  background: var(--sx-accent);
+  color: var(--sx-bg);
+  font-weight: 700;
 }

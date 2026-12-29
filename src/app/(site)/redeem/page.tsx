@@ -5,7 +5,7 @@ import { getViewer } from "@/lib/auth/viewer";
 import { RedeemForm } from "./RedeemForm";
 import styles from "./redeem.module.css";
 
-export const metadata: Metadata = { title: "Redeem a kit code" };
+export const metadata: Metadata = { title: "Activate a kit" };
 
 export default async function RedeemPage(props: PageProps<"/redeem">) {
   const sp = await props.searchParams;
@@ -17,15 +17,14 @@ export default async function RedeemPage(props: PageProps<"/redeem">) {
     <div className="container">
       <div className={styles.layout}>
         <div className={styles.intro}>
-          <PageHead eyebrow="Kit code" size="h1" title="Unlock your kit" accent="on your account." lead="Each kit comes with a one-time code. Redeem it once and the full online version is yours for good. Codes are tied to the teacher who redeems them, so they can't be shared." />
+          <PageHead eyebrow="Activate a kit" size="h1" title="Unlock your kit" accent="in one step." lead="Type the code from inside the kit box. Its lessons and full online lab unlock for good." />
           <BoxLid />
         </div>
         <div className={styles.formCol}>
           {v && v.org ? (
-            <RedeemForm initialCode={code} />
+            <RedeemForm initialCode={code} isAdmin={!!v?.teacher.isOrgAdmin} />
           ) : (
             <div className={`card ${styles.form}`}>
-              <span className="eyebrow">Step 1 of 2</span>
               <h2 className="h3">{v ? "Choose your school first" : "Sign in with your school account"}</h2>
               <p className="hint">
                 {v
@@ -69,7 +68,7 @@ function BoxLid() {
           ONLINE KIT CODE
         </text>
         <text x="126" y="106" className={styles.lidCode}>
-          LMN-7K3D-Q9TX-2MPR
+          LMN-XXXX-XXXX-XXXX
         </text>
         <text x="126" y="126" className={styles.lidUrl}>
           materials.curiocrate.org/redeem

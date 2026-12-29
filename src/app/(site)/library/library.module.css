@@ -1,0 +1,492 @@
+/* The library: a compact filter bar, then one fold per kit with a card per lesson or lab (design-system/MASTER.md). */
+.wrap {
+  display: grid;
+  gap: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Filter bar ---------- */
+.bar {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  border: 1px solid var(--sx-border);
+  background: var(--sx-surface);
+  box-shadow: 0 1px 2px rgba(11, 27, 58, 0.05), 0 10px 28px rgba(11, 27, 58, 0.08);
+}
+.searchBox {
+  position: relative;
+}
+.searchIcon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--sx-muted);
+  pointer-events: none;
+}
+.searchInput {
+  width: 100%;
+  height: 50px;
+  padding: 0 48px 0 46px;
+  border-radius: 14px;
+  border: 1px solid var(--sx-border);
+  background: var(--sx-surface-2);
+  color: var(--sx-heading);
+  font: inherit;
+  font-size: 16px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.searchInput::placeholder {
+  color: var(--sx-muted);
+}
+.searchInput:focus-visible {
+  outline: 3px solid var(--sx-accent-ring);
+  outline-offset: 1px;
+  border-color: var(--sx-accent);
+  background: var(--sx-surface);
+}
+.searchInput::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+.kbd {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 1px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--sx-border);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--sx-muted);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.kitChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-right: auto;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--sx-border);
+  background: var(--sx-surface);
+  color: var(--sx-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.chip:hover {
+  border-color: var(--sx-border-strong);
+  color: var(--sx-heading);
+}
+.chip[aria-pressed="true"] {
+  background: var(--sx-heading);
+  border-color: var(--sx-heading);
+  color: var(--sx-bg);
+}
+.chip:focus-visible,
+.select:focus-visible {
+  outline: 3px solid var(--sx-accent-ring);
+  outline-offset: 2px;
+}
+.select {
+  min-height: 38px;
+  padding: 0 32px 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--sx-border);
+  background-color: var(--sx-surface);
+  color: var(--sx-heading);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.resultsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+}
+.resultsHead p {
+  margin: 0;
+  color: var(--sx-text);
+}
+
+/* ---------- Kit groups ---------- */
+.groups {
+  display: grid;
+  gap: 14px;
+}
+.group {
+  display: grid;
+  gap: 14px;
+}
+.groupHead {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--sx-surface-2);
+  border: 1px solid var(--sx-border);
+}
+.groupMark {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--cap, var(--sx-accent));
+  color: var(--sx-on-accent);
+}
+.groupText {
+  flex: 1;
+  min-width: 0;
+}
+.groupText h2 {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 19px;
+  color: var(--sx-heading);
+}
+.groupText p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--sx-muted);
+}
+/* The kit's name is the fold button, and the whole bar presses it. */
+.fold {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fold::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+}
+.fold:focus-visible {
+  outline: none;
+}
+.fold:focus-visible::after {
+  outline: 3px solid var(--sx-accent-ring);
+  outline-offset: 2px;
+}
+.groupHead:hover {
+  border-color: var(--sx-border-strong);
+}
+.above {
+  position: relative;
+  z-index: 1;
+}
+.foldMark {
+  flex: none;
+  color: var(--sx-muted);
+  transition: rotate 0.2s ease;
+}
+.groupHead:has(.fold[aria-expanded="true"]) .foldMark {
+  rotate: 90deg;
+}
+.groupBody {
+  display: grid;
+  gap: 14px;
+  padding-bottom: 14px;
+}
+.groupBody[hidden] {
+  display: none;
+}
+.wide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  padding-inline: 18px;
+}
+.wideLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sx-muted);
+}
+.wide .parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+}
+.on,
+.soon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.on {
+  background: var(--sx-surface);
+  border: 1px solid var(--sx-success);
+  color: var(--sx-success);
+}
+.soon {
+  background: var(--sx-sunken);
+  color: var(--sx-muted);
+}
+
+/* ---------- Cards ---------- */
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 14px;
+}
+.cards > li {
+  display: grid;
+}
+.card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--sx-border);
+  background: var(--sx-surface);
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(11, 27, 58, 0.04);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.card:hover {
+  border-color: var(--sx-border-strong);
+  box-shadow: 0 12px 30px rgba(11, 27, 58, 0.1);
+}
+.card:has(.cardTitle a:focus-visible) {
+  outline: 3px solid var(--sx-accent-ring);
+  outline-offset: 2px;
+}
+.card[data-locked] {
+  background: var(--sx-surface-2);
+}
+.card[data-locked] .cardTitle,
+.card[data-locked] .cardSummary {
+  color: var(--sx-muted);
+}
+.cardTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.typeIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--sx-accent-soft);
+  color: var(--sx-accent);
+}
+.typeIcon[data-type="lab"] {
+  background: var(--sx-success-soft);
+  color: var(--sx-success);
+}
+.typeIcon[data-type="video"] {
+  background: var(--sx-warning-soft);
+  color: var(--sx-warning);
+}
+.card[data-locked] .typeIcon {
+  background: var(--sx-sunken);
+  color: var(--sx-muted);
+}
+.typeLabel {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sx-muted);
+}
+.cardGo {
+  color: var(--sx-muted);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+.card:hover .cardGo {
+  color: var(--sx-accent);
+}
+.card .cardTitle {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: normal;
+  text-wrap: wrap;
+  color: var(--sx-heading);
+}
+.cardTitle a {
+  color: inherit;
+  text-decoration: none;
+}
+.cardTitle a:focus-visible {
+  outline: none;
+}
+.cardTitle a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+.cardSummary {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--sx-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ngss {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.ngss span {
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--sx-border);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--sx-text);
+}
+
+/* ---------- What goes with a lesson or lab ---------- */
+.materials {
+  position: relative; /* above the title link that covers the card */
+  z-index: 1;
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sx-border);
+}
+.parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.part,
+.supplies summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--sx-accent);
+  text-decoration: none;
+  cursor: pointer;
+}
+.part:hover,
+.supplies summary:hover {
+  text-decoration: underline;
+}
+.part:focus-visible,
+.supplies summary:focus-visible {
+  outline: 3px solid var(--sx-accent-ring);
+  outline-offset: 1px;
+}
+.part svg {
+  flex: none;
+}
+.part[data-locked] {
+  color: var(--sx-muted);
+}
+.supplies summary {
+  list-style: none;
+}
+.supplies summary::-webkit-details-marker {
+  display: none;
+}
+.supplies summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: 0 5px 0 3px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  rotate: -45deg;
+  transition: rotate 0.2s ease;
+}
+.supplies[open] summary::before {
+  rotate: 45deg;
+}
+.supplies ul {
+  margin: 2px 0 6px;
+  padding-left: 23px;
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--sx-text);
+}
+.supplies p {
+  margin: 0 0 0 23px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sx-muted);
+}
+
+@media (max-width: 760px) {
+  .bar {
+    position: static;
+  }
+  .groupHead {
+    flex-wrap: wrap;
+  }
+  .kitChips {
+    margin-right: 0;
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .chip,
+  .cardGo,
+  .foldMark,
+  .supplies summary::before {
+    transition: none;
+  }
+}

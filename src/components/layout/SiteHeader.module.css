@@ -64,13 +64,18 @@
   font-size: 0.9375rem;
   font-weight: 600;
   color: var(--sx-text);
+  touch-action: manipulation;
   transition:
     color var(--sx-t-hover) var(--sx-ease),
-    background-color var(--sx-t-hover) var(--sx-ease);
+    background-color var(--sx-t-hover) var(--sx-ease),
+    scale var(--sx-t-press) var(--sx-ease);
 }
 .link:hover {
   color: var(--sx-heading);
   background: var(--sx-sunken);
+}
+.link:active {
+  scale: 0.96;
 }
 .link[aria-current="page"] {
   color: var(--sx-accent-strong);
@@ -157,6 +162,17 @@ a.me:hover {
   border-radius: var(--sx-r-lg, 16px);
   background: var(--sx-surface);
   box-shadow: var(--sx-shadow-lg);
+  transform-origin: top right;
+}
+.menu[open] .menuList {
+  animation: menu-in 190ms var(--sx-ease) both;
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+    scale: 0.97;
+  }
 }
 .menuList a,
 .menuList button {
@@ -170,10 +186,18 @@ a.me:hover {
   font-weight: 600;
   color: var(--sx-heading);
   text-align: left;
+  transition:
+    background-color var(--sx-t-hover) var(--sx-ease),
+    color var(--sx-t-hover) var(--sx-ease),
+    scale var(--sx-t-press) var(--sx-ease);
 }
 .menuList a:hover,
 .menuList button:hover {
   background: var(--sx-sunken);
+}
+.menuList a:active,
+.menuList button:active {
+  scale: 0.98;
 }
 .menuSep {
   margin-top: 6px;
@@ -266,6 +290,15 @@ a.me:hover {
   background: var(--sx-header);
   box-shadow: var(--sx-shadow);
 }
+.mobile[open] .mobilePanel {
+  animation: panel-in 220ms var(--sx-ease) both;
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
 .mobileList {
   list-style: none;
   padding: 0;
@@ -280,6 +313,13 @@ a.me:hover {
   font-size: 1.125rem;
   font-weight: 700;
   color: var(--sx-heading);
+  transition:
+    color var(--sx-t-hover) var(--sx-ease),
+    translate var(--sx-t-hover) var(--sx-ease);
+}
+.mobileLink:hover {
+  color: var(--sx-accent);
+  translate: 4px 0;
 }
 .mobileLink[aria-current="page"] {
   color: var(--sx-accent-strong);

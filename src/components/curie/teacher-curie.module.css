@@ -1,0 +1,157 @@
+.chat {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+}
+.log {
+  overflow-y: auto;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 4px 2px;
+}
+.hello {
+  padding: 12px 0;
+}
+.helloTitle {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--sx-heading);
+}
+.muted {
+  color: var(--sx-muted);
+  font-size: 13px;
+}
+.turn[data-role="teacher"] {
+  justify-self: end;
+  max-width: 85%;
+}
+.mine {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--sx-surface-2);
+  border: 1px solid var(--sx-border);
+  color: var(--sx-heading);
+  white-space: pre-wrap;
+}
+.curie {
+  display: grid;
+  gap: 8px;
+  max-width: 92%;
+}
+.answer {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.55;
+  color: var(--sx-text);
+}
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--sx-border-strong);
+  background: var(--sx-surface);
+  color: var(--sx-heading);
+  font-size: 14px;
+  font-weight: 600;
+}
+.card[data-status="done"] {
+  border-color: var(--sx-success);
+}
+.card[data-status="failed"] {
+  border-color: var(--sx-danger-border);
+}
+.result {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--sx-text);
+}
+.output {
+  margin: 0;
+  font-size: 14px;
+}
+.draft {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--sx-border-strong);
+}
+.draft p {
+  margin: 0 0 4px;
+}
+.draft pre {
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chips button {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--sx-border);
+  background: var(--sx-surface);
+  color: var(--sx-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.chips button:hover {
+  border-color: var(--sx-border-strong);
+  color: var(--sx-heading);
+}
+.ask {
+  display: grid;
+  gap: 6px;
+}
+.ask textarea {
+  width: 100%;
+  resize: none;
+}
+.askRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+.askRow .muted {
+  margin-right: auto;
+}
+.quiet {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sx-heading);
+  text-decoration: underline;
+  text-decoration-color: var(--sx-border-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.compact .answer {
+  font-size: 14px;
+}
+
+/* Inside the corner widget the header already says who Curie is. */
+.compact .helloTitle {
+  display: none;
+}
+.compact .hello {
+  padding: 4px 0;
+}

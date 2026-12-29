@@ -1,0 +1,185 @@
+/* Present: the lesson full screen for the projector, one slide at a time. */
+.present {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--sx-navy);
+  color: var(--sx-on-navy);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  outline: none;
+}
+.presentProgress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--sx-navy-line);
+  pointer-events: none;
+  z-index: 2;
+}
+.presentProgress > span {
+  display: block;
+  height: 100%;
+  background: var(--sx-brand);
+  transform-origin: left center;
+  transition: transform 360ms var(--sx-spring);
+}
+.presentBlackout {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: var(--sx-navy);
+  color: var(--sx-on-navy-muted);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+.presentBlackout > span {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--sx-navy-line);
+  background: var(--sx-on-brand-fill);
+}
+.slide {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 6vh 8vw;
+  max-width: 1400px;
+}
+.slideKicker {
+  margin: 0 0 2vh;
+  font-family: var(--font-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: clamp(14px, 1.6vw, 22px);
+  color: var(--sx-on-navy-muted);
+}
+.slide[data-kind="safety"] .slideKicker {
+  color: var(--sx-on-navy);
+  text-decoration: underline;
+}
+.slideHeading {
+  margin: 0;
+  font-size: clamp(28px, 4.6vw, 72px);
+  line-height: 1.15;
+  color: var(--sx-on-navy);
+}
+.slideText {
+  margin: 3vh 0 0;
+  font-size: clamp(18px, 2.4vw, 34px);
+  line-height: 1.4;
+  color: var(--sx-on-navy-muted);
+}
+.presentBar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  padding: 14px;
+  font-size: 15px;
+  transition: opacity 300ms var(--sx-ease);
+}
+.presentBar[data-quiet="true"] {
+  opacity: 0.35;
+}
+.presentBar:hover,
+.presentBar:focus-within {
+  opacity: 1;
+}
+.presentBar button {
+  background: var(--sx-on-brand-fill);
+  color: var(--sx-on-navy);
+  border: 1px solid var(--sx-navy-line);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--sx-t-hover) var(--sx-ease),
+    scale var(--sx-t-press) var(--sx-ease);
+}
+.presentBar button:hover:not(:disabled) {
+  background: var(--sx-on-brand-hover);
+}
+.presentBar button:active:not(:disabled) {
+  scale: 0.96;
+}
+.presentBar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.presentBar button[aria-pressed="true"] {
+  background: var(--sx-on-brand-hover);
+  border-color: var(--sx-on-navy-muted);
+}
+.presentDots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.presentBar .presentDot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background: var(--sx-navy-line);
+  transition:
+    background-color var(--sx-t-hover) var(--sx-ease),
+    scale var(--sx-t-toggle) var(--sx-spring);
+}
+.presentBar .presentDot[aria-current="true"] {
+  background: var(--sx-on-navy);
+  scale: 1.35;
+}
+.presentCount {
+  min-width: 48px;
+  text-align: center;
+  color: var(--sx-on-navy-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .present {
+    animation: present-in 240ms var(--sx-ease) both;
+  }
+  .slide[data-dir="next"] {
+    animation: slide-next 280ms var(--sx-ease) both;
+  }
+  .slide[data-dir="prev"] {
+    animation: slide-prev 280ms var(--sx-ease) both;
+  }
+  @keyframes present-in {
+    from {
+      opacity: 0;
+      scale: 0.98;
+    }
+  }
+  @keyframes slide-next {
+    from {
+      opacity: 0;
+      translate: 24px 0;
+    }
+  }
+  @keyframes slide-prev {
+    from {
+      opacity: 0;
+      translate: -24px 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .presentProgress > span,
+  .presentBar,
+  .presentBar button,
+  .presentBar .presentDot {
+    transition: none;
+    scale: none !important;
+  }
+}

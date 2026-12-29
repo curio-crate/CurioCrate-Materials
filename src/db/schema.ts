@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  date,
   bigserial,
   boolean,
   index,
@@ -13,6 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { Issue, LabSpec } from "../lib/lab-studio/spec";
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -1167,4 +1169,714 @@ export const contentReviews = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("content_reviews_content_idx").on(t.contentId, t.createdAt)],
+);
+
+/**
+ * Who a signed-in adult is, from the sign-up personalization page: their role and what kind of organization they're
+ * with. A NEW table beside `teachers` (DECISIONS D9: existing tables are never altered). No student data.
+ */
+export const teacherProfiles = pgTable("teacher_profiles", {
+  teacherId: uuid("teacher_id")
+    .primaryKey()
+    .references(() => teachers.id, { onDelete: "cascade" }),
+  // teacher | principal | district | afterschool | other
+  role: text("role").notNull(),
+  // school | district | afterschool | other
+  orgKind: text("org_kind").notNull(),
+  // free text, only when orgKind is afterschool or other (a school or district comes from the onboarding step)
+  orgName: text("org_name"),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// =====================================================================================
+// Store and pilot (brief v2, Phase 1). All NEW tables beside the existing ones (DECISIONS D9). Money is integer cents.
+// Every quote records its seller entity when it is created; that never changes.
+// =====================================================================================
+
+/** Who sells and who signs: Connect Key Foundation (pilot) and the company (after separation). */
+export const entities = pgTable("entities", {
+  id: id(),
+  key: text("key").notNull(), // ckf | company
+  legalName: text("legal_name").notNull(),
+  displayName: text("display_name").notNull(),
+  address: text("address").notNull().default(""),
+  ein: text("ein").notNull().default(""),
+  taxStatus: text("tax_status").notNull(), // nonprofit | for_profit
+  supportEmail: text("support_email").notNull().default(""),
+  stripeKeyEnv: text("stripe_key_env").notNull().default(""), // name of the env var holding this entity's Stripe key
+  stripeWebhookEnv: text("stripe_webhook_env").notNull().default(""),
+  termsVersion: text("terms_version").notNull().default(""),
+  privacyVersion: text("privacy_version").notNull().default(""),
+  signerName: text("signer_name").notNull().default(""),
+  signerTitle: text("signer_title").notNull().default(""),
+  w9FileKey: text("w9_file_key"),
+  isDefault: boolean("is_default").notNull().default(false),
+  active: boolean("active").notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("entities_key_idx").on(t.key)]);
+
+export const priceBooks = pgTable("price_books", {
+  id: id(),
+  key: text("key").notNull(), // list | pilot-2027 | founding
+  name: text("name").notNull(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("price_books_key_idx").on(t.key)]);
+
+/** Something we sell: a kit, a refill or a subscription. */
+export const skus = pgTable("skus", {
+  id: id(),
+  key: text("key").notNull(), // LMN-KIT, LMN-REFILL
+  kind: text("kind").notNull(), // kit | refill | subscription
+  kitId: uuid("kit_id").references(() => kits.id, { onDelete: "set null" }),
+  name: text("name").notNull(),
+  unit: text("unit").notNull().default("kit"),
+  // Who one unit is for (DECISIONS D11): student | group | class_set, with the group or class size. Set in Studio.
+  serves: text("serves").notNull().default("student"),
+  servesSize: integer("serves_size"),
+  hazardNotes: text("hazard_notes").notNull().default(""),
+  sdsFileKey: text("sds_file_key"),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("skus_key_idx").on(t.key)]);
+
+export const priceBookPrices = pgTable("price_book_prices", {
+  priceBookId: uuid("price_book_id").notNull().references(() => priceBooks.id, { onDelete: "cascade" }),
+  skuId: uuid("sku_id").notNull().references(() => skus.id, { onDelete: "cascade" }),
+  unitCents: integer("unit_cents").notNull(),
+}, (t) => [uniqueIndex("price_book_prices_idx").on(t.priceBookId, t.skuId)]);
+
+/** A pilot or promotion: who sells, which prices, what each school gets free, and when ordering is open. */
+export const programs = pgTable("programs", {
+  id: id(),
+  key: text("key").notNull(),
+  name: text("name").notNull(),
+  entityId: uuid("entity_id").notNull().references(() => entities.id),
+  priceBookId: uuid("price_book_id").notNull().references(() => priceBooks.id),
+  skuId: uuid("sku_id").notNull().references(() => skus.id),
+  freePerSchool: integer("free_per_school").notNull().default(0),
+  maxPaidPerSchool: integer("max_paid_per_school").notNull().default(0),
+  planGrant: text("plan_grant"), // e.g. school
+  // Teachers signing in with this email domain see the program's schools to join (e.g. abcusd.us). [CONFIRM]
+  emailDomain: text("email_domain"),
+  planUntil: timestamp("plan_until", { withTimezone: true }),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  orderOpensAt: timestamp("order_opens_at", { withTimezone: true }).notNull(),
+  orderClosesAt: timestamp("order_closes_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("programs_key_idx").on(t.key)]);
+
+/** A school in a program, with its invite code and its free allocation (and how much of it is used). */
+export const programSchools = pgTable("program_schools", {
+  programId: uuid("program_id").notNull().references(() => programs.id, { onDelete: "cascade" }),
+  orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  inviteCode: text("invite_code").notNull(),
+  freeUnits: integer("free_units").notNull(),
+  freeUsed: integer("free_used").notNull().default(0),
+  paidOrdered: integer("paid_ordered").notNull().default(0),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("program_schools_idx").on(t.programId, t.orgId), uniqueIndex("program_schools_invite_idx").on(t.inviteCode)]);
+
+/** A quote a school can raise a PO against. Lines are fixed once created; status moves forward only. */
+export const quotes = pgTable("quotes", {
+  id: id(),
+  number: text("number").notNull(),
+  entityId: uuid("entity_id").notNull().references(() => entities.id),
+  orgId: uuid("org_id").references(() => organizations.id, { onDelete: "set null" }),
+  programId: uuid("program_id").references(() => programs.id, { onDelete: "set null" }),
+  teacherId: uuid("teacher_id").references(() => teachers.id, { onDelete: "set null" }),
+  skuId: uuid("sku_id").notNull().references(() => skus.id),
+  quantity: integer("quantity").notNull(),
+  freeUnits: integer("free_units").notNull().default(0),
+  unitCents: integer("unit_cents").notNull(),
+  subtotalCents: integer("subtotal_cents").notNull(),
+  shippingCents: integer("shipping_cents").notNull().default(0),
+  taxCents: integer("tax_cents").notNull().default(0),
+  totalCents: integer("total_cents").notNull(),
+  payment: text("payment").notNull(), // po | card
+  status: text("status").notNull().default("sent"), // sent | po_received | approved | cancelled
+  validUntil: timestamp("valid_until", { withTimezone: true }).notNull(),
+  poNumber: text("po_number"),
+  poFileKey: text("po_file_key"),
+  approvedByAdminId: uuid("approved_by_admin_id"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+  // Payment (card via the seller's Stripe Checkout, or a Stripe invoice after a PO) and fulfilment.
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  stripeSessionId: text("stripe_session_id"),
+  invoiceId: text("invoice_id"),
+  invoiceUrl: text("invoice_url"),
+  packedAt: timestamp("packed_at", { withTimezone: true }),
+  shippedAt: timestamp("shipped_at", { withTimezone: true }),
+  carrier: text("carrier"),
+  tracking: text("tracking"),
+  deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("quotes_number_idx").on(t.number), index("quotes_org_idx").on(t.orgId)]);
+
+/**
+ * One physical kit box. Its activation code is stored only as a SHA-256 hash; the code itself is shown once, when
+ * staff export the batch's lid labels. Packing links a box to an order and a school.
+ */
+export const kitUnits = pgTable("kit_units", {
+  id: id(),
+  serial: text("serial").notNull(),
+  codeHash: text("code_hash").notNull(),
+  batch: text("batch").notNull(),
+  skuId: uuid("sku_id").notNull().references(() => skus.id),
+  orgId: uuid("org_id").references(() => organizations.id, { onDelete: "set null" }),
+  quoteId: uuid("quote_id").references(() => quotes.id, { onDelete: "set null" }),
+  status: text("status").notNull().default("in_stock"), // in_stock | packed | shipped | delivered | active
+  activatedByTeacherId: uuid("activated_by_teacher_id").references(() => teachers.id, { onDelete: "set null" }),
+  activatedAt: timestamp("activated_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("kit_units_serial_idx").on(t.serial), uniqueIndex("kit_units_code_idx").on(t.codeHash), index("kit_units_quote_idx").on(t.quoteId)]);
+
+/** A pilot teacher's 4-question check-in after running the lab (brief §4.4). Teacher-level; no student data. */
+export const pilotCheckins = pgTable("pilot_checkins", {
+  id: id(),
+  teacherId: uuid("teacher_id").notNull().references(() => teachers.id, { onDelete: "cascade" }),
+  orgId: uuid("org_id").references(() => organizations.id, { onDelete: "set null" }),
+  programId: uuid("program_id").references(() => programs.id, { onDelete: "set null" }),
+  ran: boolean("ran").notNull(),
+  setupMinutes: integer("setup_minutes"),
+  broke: text("broke").notNull().default(""),
+  wouldBuy: text("would_buy").notNull(), // yes | maybe | no
+  createdAt: createdAt(),
+}, (t) => [index("pilot_checkins_org_idx").on(t.orgId)]);
+
+/** Server-side analytics events (brief §9): teacher and school ids only, never student content. */
+export const events = pgTable("events", {
+  id: id(),
+  name: text("name").notNull(),
+  teacherId: uuid("teacher_id").references(() => teachers.id, { onDelete: "set null" }),
+  orgId: uuid("org_id").references(() => organizations.id, { onDelete: "set null" }),
+  props: jsonb("props").notNull().default({}),
+  createdAt: createdAt(),
+}, (t) => [index("events_name_idx").on(t.name, t.createdAt), index("events_org_idx").on(t.orgId)]);
+
+/**
+ * A school's signed documents with a seller: the pilot agreement, a data privacy agreement (CA-NDPA), or acceptance of
+ * that seller's terms (e.g. the company's, after separation day). Records which version, who signed, and when.
+ */
+export const agreements = pgTable("agreements", {
+  id: id(),
+  orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  entityId: uuid("entity_id").notNull().references(() => entities.id),
+  kind: text("kind").notNull(), // pilot | dpa | terms
+  version: text("version").notNull().default(""),
+  decision: text("decision").notNull().default("accepted"), // accepted | declined
+  signerName: text("signer_name").notNull().default(""),
+  signerTitle: text("signer_title").notNull().default(""),
+  signedByTeacherId: uuid("signed_by_teacher_id").references(() => teachers.id, { onDelete: "set null" }),
+  fileKey: text("file_key"),
+  createdAt: createdAt(),
+}, (t) => [index("agreements_org_idx").on(t.orgId, t.kind)]);
+
+/** Fixed-window rate limits shared by every server instance: key = bucket + client, hits in the current window. */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  hits: integer("hits").notNull().default(0),
+});
+
+/** Studio staff two-step sign-in (TOTP authenticator app). The secret is encrypted; a used code can't be reused. */
+export const adminMfa = pgTable("admin_mfa", {
+  adminId: uuid("admin_id")
+    .primaryKey()
+    .references(() => adminUsers.id, { onDelete: "cascade" }),
+  secretEnc: text("secret_enc").notNull(),
+  enabledAt: timestamp("enabled_at", { withTimezone: true }),
+  lastStep: integer("last_step").notNull().default(0),
+  createdAt: createdAt(),
+});
+
+// ---------- Teacher v2 (docs/TEACHER_AUDIT.md): the Teach screen, School Orders, Curie for teachers ----------
+
+/** Where a class is in a unit: when the teacher plans to teach a lesson, and when they marked it taught. */
+export const classLessonPlan = pgTable(
+  "class_lesson_plan",
+  {
+    classId: uuid("class_id").notNull().references(() => classes.id, { onDelete: "cascade" }),
+    contentId: uuid("content_id").notNull().references(() => contentItems.id, { onDelete: "cascade" }),
+    scheduledFor: date("scheduled_for"),
+    taughtAt: timestamp("taught_at", { withTimezone: true }),
+    updatedByTeacherId: uuid("updated_by_teacher_id").references(() => teachers.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.classId, t.contentId] })],
+);
+
+/**
+ * The school's shared cart. Anyone at the school adds lines (from a lesson's Prep tab, from Curie, from the kit
+ * page); an admin submits the whole cart as one school order. Lines are never deleted: removing one marks it removed.
+ */
+export const schoolCartLines = pgTable(
+  "school_cart_lines",
+  {
+    id: id(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    skuId: uuid("sku_id").notNull().references(() => skus.id),
+    quantity: integer("quantity").notNull(),
+    note: text("note"),
+    addedByTeacherId: uuid("added_by_teacher_id").references(() => teachers.id, { onDelete: "set null" }),
+    source: text("source").notNull().default("orders"), // orders | lesson | curie | kit
+    status: text("status").notNull().default("open"), // open | submitted | removed
+    schoolOrderId: uuid("school_order_id"),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("school_cart_org_idx").on(t.orgId, t.status)],
+);
+
+/** One submitted school cart. It becomes one quote per product (quotes hold one product each), all under this order. */
+export const schoolOrders = pgTable(
+  "school_orders",
+  {
+    id: id(),
+    orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    submittedByTeacherId: uuid("submitted_by_teacher_id").references(() => teachers.id, { onDelete: "set null" }),
+    payment: text("payment").notNull(), // po | card
+    quoteIds: uuid("quote_ids").array().notNull(),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("school_orders_org_idx").on(t.orgId)],
+);
+
+/** "My teaching": what a teacher tells Curie about their own teaching. Private to the teacher; editable and deletable. */
+export const teacherContext = pgTable("teacher_context", {
+  teacherId: uuid("teacher_id").primaryKey().references(() => teachers.id, { onDelete: "cascade" }),
+  grade: text("grade"),
+  periodMinutes: integer("period_minutes"),
+  classCount: integer("class_count"),
+  classSize: integer("class_size"),
+  curriculumName: text("curriculum_name"),
+  curriculum: text("curriculum"),
+  notes: text("notes"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** A teacher's conversation with Curie. Deleted after 30 days unless saved. */
+export const curieTeacherThreads = pgTable(
+  "curie_teacher_threads",
+  {
+    id: id(),
+    teacherId: uuid("teacher_id").notNull().references(() => teachers.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    saved: boolean("saved").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("curie_teacher_threads_teacher_idx").on(t.teacherId)],
+);
+
+/** One turn: the teacher's message, or Curie's answer with its tool calls and action cards. Token cost per message. */
+export const curieTeacherMessages = pgTable(
+  "curie_teacher_messages",
+  {
+    id: id(),
+    threadId: uuid("thread_id").notNull().references(() => curieTeacherThreads.id, { onDelete: "cascade" }),
+    teacherId: uuid("teacher_id").notNull().references(() => teachers.id, { onDelete: "cascade" }),
+    role: text("role").notNull(), // teacher | curie
+    text: text("text").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>(),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("curie_teacher_messages_thread_idx").on(t.threadId), index("curie_teacher_messages_teacher_idx").on(t.teacherId, t.createdAt)],
+);
+
+/** What Curie made that the teacher kept: an adapted plan or a handout. Kept until the teacher deletes it. */
+export const curieTeacherOutputs = pgTable(
+  "curie_teacher_outputs",
+  {
+    id: id(),
+    teacherId: uuid("teacher_id").notNull().references(() => teachers.id, { onDelete: "cascade" }),
+    contentId: uuid("content_id").references(() => contentItems.id, { onDelete: "set null" }),
+    kind: text("kind").notNull(), // plan | handout
+    title: text("title").notNull(),
+    body: jsonb("body").$type<Block[]>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("curie_teacher_outputs_teacher_idx").on(t.teacherId)],
+);
+
+// =====================================================================================
+// Curie.AI gateway (docs/curie-ai/plan.pdf). Three AI roles behind one server-side gateway: the Teacher Integrator
+// (Gemini), the Student Tutor (NVIDIA) and the home screen question generator (NVIDIA). All NEW tables (DECISIONS D9).
+// No table here holds a student's name, email or school: the Tutor's transcripts go to the existing curie_messages
+// table (its retention purge and teacher transcript view already cover them), and metering stores only an opaque
+// actor key (an HMAC for anyone who is not an adult account).
+// =====================================================================================
+
+/**
+ * The kit catalog the Integrator matches against. Staff edit it in Studio; the model only ever reads it through the
+ * search_kits / get_kit tools, and the server rejects any kit_id that isn't a row here.
+ */
+export const curieKitCatalog = pgTable(
+  "curie_kit_catalog",
+  {
+    kitId: text("kit_id").primaryKey(), // CHEM-014: the only thing the model may cite
+    kitRef: uuid("kit_ref").references(() => kits.id, { onDelete: "set null" }), // the platform kit, for "you own this"
+    name: text("name").notNull(),
+    summary: text("summary").notNull().default(""),
+    subject: text("subject").notNull(), // Chemistry
+    course: text("course").notNull().default(""), // HS Chemistry
+    ngssPe: text("ngss_pe").array().notNull().default(sql`'{}'::text[]`), // HS-PS1-5
+    topics: text("topics").array().notNull().default(sql`'{}'::text[]`),
+    keywords: text("keywords").array().notNull().default(sql`'{}'::text[]`),
+    classPeriods: integer("class_periods").notNull().default(1),
+    groupSize: integer("group_size"),
+    unitsPerKit: integer("units_per_kit"),
+    prerequisites: text("prerequisites").array().notNull().default(sql`'{}'::text[]`), // other kit_ids
+    safetyLevel: text("safety_level").notNull().default(""),
+    safetyNotes: text("safety_notes").notNull().default(""),
+    onlineLabUrl: text("online_lab_url"),
+    teacherGuideUrl: text("teacher_guide_url"),
+    leadTimeDays: integer("lead_time_days").notNull().default(10),
+    status: text("status").notNull().default("active"), // active | retired (retired kits are never recommended)
+    updatedBy: text("updated_by"),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("curie_kit_catalog_subject_idx").on(t.subject, t.status)],
+);
+
+/** Kill switch per role (lookup | planner | tutor | questions), set from Studio. No row = on. */
+export const curieAiSwitches = pgTable("curie_ai_switches", {
+  role: text("role").primaryKey(),
+  enabled: boolean("enabled").notNull().default(true),
+  reason: text("reason"),
+  updatedBy: text("updated_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** A school or district turning every AI feature off for its schools. No row = on. A district's row covers its schools. */
+export const curieAiOrgSettings = pgTable("curie_ai_org_settings", {
+  orgId: uuid("org_id").primaryKey().references(() => organizations.id, { onDelete: "cascade" }),
+  aiEnabled: boolean("ai_enabled").notNull().default(true),
+  updatedBy: text("updated_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Metering: one row per model call (live or local stand-in). Cost per role, per school and per account type, and the
+ * source for quotas. actor_key is "t:<teacherId>" for adult accounts, "s:<staffId>" for staff and an HMAC for
+ * anyone else; never a name or email. No prompt or reply text is stored here.
+ */
+export const curieAiCalls = pgTable(
+  "curie_ai_calls",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    role: text("role").notNull(), // lookup | planner | tutor | questions
+    provider: text("provider").notNull(), // gemini | nvidia | local
+    model: text("model").notNull(),
+    keyName: text("key_name").notNull(), // CURIE_KEY_LOOKUP ...
+    accountType: text("account_type").notNull(),
+    actorKey: text("actor_key").notNull(),
+    orgId: uuid("org_id").references(() => organizations.id, { onDelete: "set null" }),
+    mode: text("mode").notNull(), // live | local
+    ok: boolean("ok").notNull().default(true),
+    error: text("error"),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    latencyMs: integer("latency_ms").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("curie_ai_calls_actor_idx").on(t.role, t.actorKey, t.createdAt), index("curie_ai_calls_org_idx").on(t.orgId, t.createdAt)],
+);
+
+/**
+ * The Tutor's per-class settings beside the existing classes row (on/off stays classes.curie_enabled, off by default).
+ * help_level: hints | concepts | check_work. assessment_lock: the Tutor is closed while a quiz or test is open.
+ */
+export const curieClassTutor = pgTable("curie_class_tutor", {
+  classId: uuid("class_id").primaryKey().references(() => classes.id, { onDelete: "cascade" }),
+  helpLevel: text("help_level").notNull().default("hints"),
+  assessmentLock: boolean("assessment_lock").notNull().default(false),
+  assessmentLockUntil: timestamp("assessment_lock_until", { withTimezone: true }),
+  dailyLimitEach: integer("daily_limit_each").notNull().default(30), // messages per learner per day
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Background work (year-plan extraction and matching, question batches). Picked up by after() and by the cron sweep. */
+export const curieJobs = pgTable(
+  "curie_jobs",
+  {
+    id: id(),
+    kind: text("kind").notNull(), // yearplan_extract | yearplan_match | questions_batch
+    refId: text("ref_id").notNull(),
+    status: text("status").notNull().default("queued"), // queued | running | done | failed
+    attempts: integer("attempts").notNull().default(0),
+    error: text("error"),
+    runAfter: timestamp("run_after", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("curie_jobs_status_idx").on(t.status, t.runAfter)],
+);
+
+/** A teacher's year plan. The source text is sealed (DECISIONS D8) and scanned for pupil names before any model call. */
+export const curieYearPlans = pgTable(
+  "curie_year_plans",
+  {
+    id: id(),
+    teacherId: uuid("teacher_id").notNull().references(() => teachers.id, { onDelete: "cascade" }),
+    orgId: uuid("org_id").references(() => organizations.id, { onDelete: "cascade" }),
+    classId: uuid("class_id").references(() => classes.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    sourceKind: text("source_kind").notNull(), // paste | docx | pdf | gdoc
+    sourceSealed: text("source_sealed").notNull(),
+    // { startDate, endDate, holidays: [{ start, end }], testingWeeks: [weekStart] }
+    calendar: jsonb("calendar").$type<Record<string, unknown>>().notNull().default({}),
+    kitsPerWeek: integer("kits_per_week").notNull().default(1),
+    allowRepeats: boolean("allow_repeats").notNull().default(false),
+    status: text("status").notNull().default("extracting"), // extracting | extracted | matching | ready | failed
+    error: text("error"),
+    readySeenAt: timestamp("ready_seen_at", { withTimezone: true }), // "your schedule is ready" notice shown
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("curie_year_plans_teacher_idx").on(t.teacherId), index("curie_year_plans_org_idx").on(t.orgId)],
+);
+
+/** One week of a year plan: what the teacher teaches (extracted, then checked by the teacher) and the matched kit. */
+export const curieYearPlanWeeks = pgTable(
+  "curie_year_plan_weeks",
+  {
+    id: id(),
+    planId: uuid("plan_id").notNull().references(() => curieYearPlans.id, { onDelete: "cascade" }),
+    weekStart: date("week_start").notNull(),
+    slot: integer("slot").notNull().default(0), // 0 = the week's first kit; more when kits_per_week > 1
+    unit: text("unit").notNull().default(""),
+    topics: text("topics").array().notNull().default(sql`'{}'::text[]`),
+    ngssPe: text("ngss_pe").array().notNull().default(sql`'{}'::text[]`),
+    teachingDays: integer("teaching_days").notNull().default(5),
+    kitId: text("kit_id"), // null = no kit fits this week; always checked against curie_kit_catalog
+    fitReason: text("fit_reason"),
+    periodsNeeded: integer("periods_needed"),
+    owned: boolean("owned"),
+    orderBy: date("order_by"),
+    confidence: text("confidence"), // high | medium | low
+    state: text("state").notNull().default("proposed"), // proposed | accepted | cleared | flagged
+    flag: text("flag"), // why the server dropped the model's pick
+    locked: boolean("locked").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("curie_year_plan_weeks_plan_week_idx").on(t.planId, t.weekStart, t.slot)],
+);
+
+/** One nightly batch of home screen questions for a unit (course + standard) and audience. */
+export const curieQuestionBatches = pgTable(
+  "curie_question_batches",
+  {
+    id: id(),
+    unitKey: text("unit_key").notNull(), // "<course>|<ngss_pe>"
+    audience: text("audience").notNull(), // student | teacher | admin
+    status: text("status").notNull().default("queued"), // queued | running | done | failed
+    requested: integer("requested").notNull().default(0),
+    kept: integer("kept").notNull().default(0),
+    dropped: integer("dropped").notNull().default(0),
+    model: text("model"),
+    reviewState: text("review_state").notNull().default("pending"), // pending | approved | rejected
+    reviewedBy: text("reviewed_by"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("curie_question_batches_unit_idx").on(t.unitKey, t.audience)],
+);
+
+/** The question cache the home screen reads. Never filled by a live call on page load. */
+export const curieQuestions = pgTable(
+  "curie_questions",
+  {
+    id: id(),
+    batchId: uuid("batch_id").references(() => curieQuestionBatches.id, { onDelete: "cascade" }),
+    unitKey: text("unit_key").notNull(),
+    course: text("course").notNull().default(""),
+    ngssPe: text("ngss_pe").notNull().default(""),
+    audience: text("audience").notNull(),
+    qtype: text("qtype").notNull(), // multiple_choice | short_answer | discussion
+    question: text("question").notNull(),
+    choices: jsonb("choices").$type<string[]>(),
+    answerKey: text("answer_key").notNull().default(""),
+    explanation: text("explanation").notNull().default(""),
+    kitId: text("kit_id"),
+    checkStatus: text("check_status").notNull().default("passed"), // passed | failed
+    reviewState: text("review_state").notNull().default("pending"), // pending | approved | rejected
+    createdAt: createdAt(),
+  },
+  (t) => [index("curie_questions_unit_idx").on(t.unitKey, t.audience, t.reviewState)],
+);
+
+// =====================================================================================
+// Lab Playground (docs/lab-playground.md): who may design labs, their labs, versions, submissions, reviews, and what is
+// live. All NEW tables (DECISIONS D9). The lab itself is one JSON document (src/lib/lab-studio/spec.ts). No table here
+// holds anything about a pupil: their results go to the existing lab_runs and progress tables, like every other lab.
+// =====================================================================================
+
+/** The permission to design labs, and certification. No row = no permission. Every change is also in audit_log. */
+export const labDesigners = pgTable("lab_designers", {
+  teacherId: uuid("teacher_id")
+    .primaryKey()
+    .references(() => teachers.id, { onDelete: "cascade" }),
+  canDesign: boolean("can_design").notNull().default(false),
+  canDesignById: uuid("can_design_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+  canDesignAt: timestamp("can_design_at", { withTimezone: true }),
+  canDesignNote: text("can_design_note").notNull().default(""),
+  certification: text("certification").notNull().default("none"), // none | certified | revoked
+  certificationById: uuid("certification_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+  certificationAt: timestamp("certification_at", { withTimezone: true }),
+  certificationNote: text("certification_note").notNull().default(""),
+  createdAt: createdAt(),
+});
+
+/** A designer's lab. `rev` goes up by one on every save, so two people can't silently overwrite each other. */
+export const labProjects = pgTable(
+  "lab_projects",
+  {
+    id: id(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    draft: jsonb("draft").$type<LabSpec>().notNull(),
+    rev: integer("rev").notNull().default(1),
+    copiedFrom: text("copied_from"), // "template:<id>" or "lab:<project id>"
+    updatedById: uuid("updated_by_id").references(() => teachers.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("lab_projects_owner_idx").on(t.ownerId, t.updatedAt)],
+);
+
+/** Numbered snapshots. Rows are written once and never changed. */
+export const labProjectVersions = pgTable(
+  "lab_project_versions",
+  {
+    id: id(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => labProjects.id, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+    spec: jsonb("spec").$type<LabSpec>().notNull(),
+    note: text("note").notNull().default(""),
+    authorId: uuid("author_id").references(() => teachers.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("lab_project_versions_number_idx").on(t.projectId, t.number)],
+);
+
+/** Other designers a lab is shared with. */
+export const labCollaborators = pgTable(
+  "lab_collaborators",
+  {
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => labProjects.id, { onDelete: "cascade" }),
+    teacherId: uuid("teacher_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "cascade" }),
+    role: text("role").notNull(), // editor | commenter | viewer
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.teacherId] }), index("lab_collaborators_teacher_idx").on(t.teacherId)],
+);
+
+/** Comments designers leave on a lab, optionally on one thing in it (anchor, e.g. "object:beaker1"). */
+export const labComments = pgTable(
+  "lab_comments",
+  {
+    id: id(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => labProjects.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id").references(() => teachers.id, { onDelete: "set null" }),
+    text: text("text").notNull(),
+    anchor: text("anchor"),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("lab_comments_project_idx").on(t.projectId, t.createdAt)],
+);
+
+/** A frozen version sent to Curiocrate: to get certified, or to be published. "submitted" is the only open state. */
+export const labSubmissions = pgTable(
+  "lab_submissions",
+  {
+    id: id(),
+    kind: text("kind").notNull(), // certification | publish
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => labProjects.id, { onDelete: "cascade" }),
+    versionId: uuid("version_id")
+      .notNull()
+      .references(() => labProjectVersions.id, { onDelete: "cascade" }),
+    submittedById: uuid("submitted_by_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("submitted"), // submitted | changes_requested | approved | rejected | withdrawn
+    report: jsonb("report").$type<Issue[]>().notNull().default([]), // what the checks said when it was submitted
+    decidedById: uuid("decided_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decisionNote: text("decision_note").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("lab_submissions_status_idx").on(t.status, t.createdAt),
+    index("lab_submissions_project_idx").on(t.projectId),
+    uniqueIndex("lab_submissions_one_certification_idx").on(t.submittedById).where(sql`kind = 'certification' and status = 'submitted'`),
+    uniqueIndex("lab_submissions_one_publish_idx").on(t.projectId).where(sql`kind = 'publish' and status = 'submitted'`),
+  ],
+);
+
+/** One Studio reviewer's scores (1-5) and written feedback on a submission. */
+export const labReviews = pgTable(
+  "lab_reviews",
+  {
+    id: id(),
+    submissionId: uuid("submission_id")
+      .notNull()
+      .references(() => labSubmissions.id, { onDelete: "cascade" }),
+    reviewerId: uuid("reviewer_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    accuracy: integer("accuracy").notNull(),
+    safety: integer("safety").notNull(),
+    learning: integer("learning").notNull(),
+    usability: integer("usability").notNull(),
+    feedback: jsonb("feedback").$type<{ accuracy: string; safety: string; learning: string; usability: string; overall: string }>().notNull(),
+    recommendation: text("recommendation").notNull(), // approve | changes | reject
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("lab_reviews_reviewer_idx").on(t.submissionId, t.reviewerId)],
+);
+
+/**
+ * What students open at /labs/<slug>. It holds its own copy of the approved version, so a class keeps its lab even if
+ * the designer edits, archives or deletes theirs. Unpublishing sets live = false and keeps everything else.
+ */
+export const labPublications = pgTable(
+  "lab_publications",
+  {
+    id: id(),
+    slug: text("slug").notNull(),
+    projectId: uuid("project_id").references(() => labProjects.id, { onDelete: "set null" }),
+    designerId: uuid("designer_id").references(() => teachers.id, { onDelete: "set null" }),
+    submissionId: uuid("submission_id").references(() => labSubmissions.id, { onDelete: "set null" }),
+    contentId: uuid("content_id").references(() => contentItems.id, { onDelete: "set null" }),
+    version: integer("version").notNull(),
+    spec: jsonb("spec").$type<LabSpec>().notNull(),
+    live: boolean("live").notNull().default(true),
+    approvedById: uuid("approved_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }).notNull().defaultNow(),
+    unpublishedById: uuid("unpublished_by_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    unpublishedAt: timestamp("unpublished_at", { withTimezone: true }),
+    unpublishedNote: text("unpublished_note").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("lab_publications_slug_idx").on(t.slug), uniqueIndex("lab_publications_project_idx").on(t.projectId), index("lab_publications_content_idx").on(t.contentId)],
 );

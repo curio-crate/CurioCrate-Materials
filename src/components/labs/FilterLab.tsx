@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { FILTER_MATERIALS, runFilter, type Material } from "@/lib/labs";
-import type { LabResult } from "./LuminolLab";
+import type { LabResult } from "./types";
 import styles from "./labs.module.css";
 
 const ALL = Object.keys(FILTER_MATERIALS) as Material[];

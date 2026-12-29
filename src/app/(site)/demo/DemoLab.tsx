@@ -1,8 +1,8 @@
 "use client";
 
-import { LuminolLab } from "@/components/labs/LuminolLab";
+import { LuminolExperience } from "@/components/labs/luminol/Experience";
 
 // The public demo runs the real lab; results stay in the browser (nothing is sent or stored).
 export function DemoLab() {
-  return <LuminolLab onSave={async () => {}} />;
+  return <LuminolExperience mode="demo" onSave={async () => {}} curie={null} />;
 }

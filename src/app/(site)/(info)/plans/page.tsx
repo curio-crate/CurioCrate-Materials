@@ -7,12 +7,15 @@ import { REFUND_DAYS } from "@/lib/legal";
 import { PLANS } from "@/lib/plans";
 import styles from "../info.module.css";
 import { PlanCta } from "./PlanCta";
+import { trialFor } from "@/lib/plan-sales";
+import { brand } from "@/config/brand";
 
-export const metadata: Metadata = { title: "Plans", description: "Free, kit owner and subscription access to Curiocrate Materials." };
+export const metadata: Metadata = { title: "Plans", description: `Free, kit owner and subscription access to ${brand.productName}.` };
 
 export default async function PlansPage(props: PageProps<"/plans">) {
   const sp = await props.searchParams;
   const v = await getViewer();
+  const trialUsed = v ? !!(await trialFor(v.teacher.id)) : false;
   return (
     <div className="container">
       <PageHead
@@ -27,8 +30,15 @@ export default async function PlansPage(props: PageProps<"/plans">) {
         </p>
       )}
       <ul className={styles.grid3}>
-        {PLANS.map((p) => (
-          <li key={p.id} className={`card ${styles.plan} ${p.featured ? styles.planFeatured : ""}`}>
+        {PLANS.map((p, idx) => (
+          <li
+            key={p.id}
+            id={`plan-${p.id}`}
+            className={`card ${styles.plan} ${p.featured ? styles.planFeatured : ""}`}
+            data-picked={sp.plan === p.id ? "true" : undefined}
+            style={{ "--i": idx } as React.CSSProperties}
+          >
+            {sp.plan === p.id && <p className="eyebrow">You picked this plan</p>}
             <span className="badge badge-sub">{p.name}</span>
             <p className={styles.price}>
               ${p.priceYear.toLocaleString()} <small>/ year</small>
@@ -41,7 +51,7 @@ export default async function PlansPage(props: PageProps<"/plans">) {
             </ul>
             <div style={{ marginTop: "auto" }}>
               {features.subscriptions ? (
-                <PlanCta planId={p.id} signedIn={!!v} hasSchool={!!v?.org} />
+                <PlanCta planId={p.id} signedIn={!!v} hasSchool={!!v?.org} trialUsed={trialUsed} />
               ) : (
                 <a href={`mailto:contact@curiocrate.org?subject=${encodeURIComponent(`${p.name} subscription`)}`} className="btn btn-outline btn-block">
                   Contact us
@@ -75,7 +85,7 @@ export default async function PlansPage(props: PageProps<"/plans">) {
           <a className="link" href="mailto:contact@curiocrate.org">
             contact@curiocrate.org
           </a>{" "}
-          with your PO and we&apos;ll set up access the same day. Already bought a kit? <Link className="link" href="/redeem">Redeem its code</Link>.
+          with your PO and we&apos;ll set up access the same day. Already bought a kit? <Link className="link" href="/redeem">Activate it</Link>.
         </p>
       </section>
     </div>

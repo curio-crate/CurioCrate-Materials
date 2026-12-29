@@ -5,8 +5,9 @@ import { Icon } from "@/components/ui/Icon";
 import { PageHead } from "@/components/ui/PageHead";
 import { DemoLab } from "./DemoLab";
 import styles from "./demo.module.css";
+import { brand } from "@/config/brand";
 
-export const metadata: Metadata = { title: "Demo lab", description: "Try a CurioCrate online lab. A demo: no account needed, nothing saved." };
+export const metadata: Metadata = { title: "Demo lab", description: `Try a ${brand.shortName} online lab. A demo: no account needed, nothing saved.` };
 
 // The site's one demo. Open to everyone, no sign-in. It is marked as a demo at the top, in the page title and in the
 // browser tab, so it can't be mistaken for a class's real results.
@@ -15,7 +16,7 @@ export default function DemoPage() {
     <>
       <DemoBanner>Nothing you do here is saved. In a real class, each student&apos;s results go to their teacher.</DemoBanner>
       <div className="container-wide" data-cap="lum">
-        <PageHead eyebrow="Demo lab · Luminol Forensics Kit · grades 6–8" size="h1" title="Find your limit." lead="Test six diluted samples in a blackout sleeve to find the faintest stain luminol can detect. This is the same lab a class uses." />
+        <PageHead eyebrow="Demo lab · Luminol Forensics Kit · Case LMN-2026 · grades 6–8" size="h1" title="Somebody mopped. Find something anyway." lead="A museum break-in, three people with keys, and six swabs from a washed floor. Run the control, screen every well in the dark, and work out who fits the evidence. The same case a class runs, page for page with the Field Manual." />
         <DemoLab />
         <section className={`card ${styles.cta} reveal`} aria-labelledby="demo-next">
           <div>

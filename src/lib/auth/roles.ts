@@ -16,15 +16,17 @@
 export const STUDIO_ROLES = ["admin", "head_production", "product", "head_curriculum", "director_curriculum", "viewer"] as const;
 export type StudioRole = (typeof STUDIO_ROLES)[number];
 
+// "labs_review" = score Playground labs (everyone except viewers). "labs_approve" = certify designers, turn lab design on
+// or off, publish and unpublish labs (docs/lab-playground.md).
 // "erase" = delete all of a school's data when its contract ends (admins only). "trash" = Recently deleted (admins only).
-export type StudioPerm = "lessons" | "library" | "kits" | "codes" | "schools" | "teachers" | "security" | "usage" | "audit" | "team" | "erase" | "trash";
+export type StudioPerm = "lessons" | "library" | "kits" | "codes" | "schools" | "teachers" | "security" | "usage" | "audit" | "team" | "erase" | "trash" | "labs_review" | "labs_approve";
 
 const PERMS: Record<StudioRole, readonly StudioPerm[]> = {
-  admin: ["lessons", "library", "kits", "codes", "schools", "teachers", "security", "usage", "audit", "team", "erase", "trash"],
-  head_production: ["lessons", "library", "kits", "codes", "schools", "teachers"],
-  product: ["lessons", "library", "kits", "codes", "schools", "teachers"],
-  head_curriculum: ["lessons", "library"],
-  director_curriculum: ["lessons", "library"],
+  admin: ["lessons", "library", "kits", "codes", "schools", "teachers", "security", "usage", "audit", "team", "erase", "trash", "labs_review", "labs_approve"],
+  head_production: ["lessons", "library", "kits", "codes", "schools", "teachers", "labs_review", "labs_approve"],
+  product: ["lessons", "library", "kits", "codes", "schools", "teachers", "labs_review", "labs_approve"],
+  head_curriculum: ["lessons", "library", "labs_review"],
+  director_curriculum: ["lessons", "library", "labs_review"],
   viewer: [],
 };
 
@@ -39,10 +41,10 @@ export const ROLE_LABEL: Record<StudioRole, string> = {
 
 export const ROLE_BLURB: Record<StudioRole, string> = {
   admin: "Everything, including people, roles and Recently deleted.",
-  head_production: "Kits, kit codes, schools, teacher access, lessons and materials. Gives to-dos.",
-  product: "Creates kits, plus kit codes, schools, teacher access, lessons and materials.",
-  head_curriculum: "Lessons and the materials library. Gives to-dos.",
-  director_curriculum: "Lessons and the materials library: kit profiles, manuals, parts and publishing.",
+  head_production: "Kits, kit codes, schools, teacher access, lessons and materials. Reviews and publishes Playground labs. Gives to-dos.",
+  product: "Creates kits, plus kit codes, schools, teacher access, lessons and materials. Reviews and publishes Playground labs.",
+  head_curriculum: "Lessons and the materials library. Reviews Playground labs. Gives to-dos.",
+  director_curriculum: "Lessons and the materials library: kit profiles, manuals, parts and publishing. Reviews Playground labs.",
   viewer: "Reads kits, lessons and tasks shared with the team and takes part in chat. Can't change anything.",
 };
 

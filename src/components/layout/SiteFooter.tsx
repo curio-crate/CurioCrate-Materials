@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { env } from "@/lib/env";
 import type { SiteTheme } from "@/lib/theme";
 import styles from "./SiteFooter.module.css";
+import { brand } from "@/config/brand";
 
 const COLUMNS: { label: string; links: { href: string; text: string }[] }[] = [
   {
@@ -38,10 +39,10 @@ export function SiteFooter({ theme }: { theme: SiteTheme }) {
       <div className={styles.inner}>
         <div className={styles.brandCol}>
           <span className={styles.brand}>
-            <Image src="/brand/cclogosmall.png" alt="CurioCrate" width={24} height={24} unoptimized />
-            CurioCrate Materials
+            <Image src={brand.logo.mark} alt={`${brand.shortName}`} width={24} height={24} unoptimized />
+            {brand.productName}
           </span>
-          <p className={styles.tagline}>Lessons, labs and training for every CurioCrate science kit.</p>
+          <p className={styles.tagline}>Lessons, labs and training for every {brand.shortName} science kit.</p>
           <a href="mailto:contact@curiocrate.org" className={styles.link}>
             contact@curiocrate.org
           </a>
@@ -74,7 +75,7 @@ export function SiteFooter({ theme }: { theme: SiteTheme }) {
         </form>
       </div>
       <div className={styles.bottom}>
-        <span>© {new Date().getFullYear()} Curiocrate · NGSS® is a trademark of WestEd, which does not endorse this product.</span>
+        <span>© {new Date().getFullYear()} {brand.shortName} · NGSS® is a trademark of WestEd, which does not endorse this product.</span>
         <span className={styles.bottomLinks}>
           <a href="https://curiocrate.org">curiocrate.org</a>
           <a href={`${env.studioUrl()}/company/login`}>Team login</a>

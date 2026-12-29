@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { bulbBrightness } from "@/lib/labs";
-import type { LabResult } from "./LuminolLab";
+import type { LabResult } from "./types";
 import styles from "./labs.module.css";
 
 const word = (b: number) => (b === 0 ? "off" : b >= 0.9 ? "very bright" : b >= 0.45 ? "bright" : b >= 0.2 ? "dim" : "very dim");

@@ -92,6 +92,90 @@
       "when": 1794905480265,
       "tag": "0012_workspace_kits_curriculum_ops",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795710342522,
+      "tag": "0013_teacher_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795715422250,
+      "tag": "0014_store_and_pilot",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795716272187,
+      "tag": "0015_program_email_domain",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795716544972,
+      "tag": "0016_payments_fulfilment_kit_units",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795716913720,
+      "tag": "0017_checkins_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795717437268,
+      "tag": "0018_agreements",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795727349741,
+      "tag": "0019_rate_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795728171325,
+      "tag": "0020_admin_mfa",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795731326918,
+      "tag": "0021_sku_serves",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795747773078,
+      "tag": "0022_teacher_v2",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796373231746,
+      "tag": "0023_curie_ai",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798404989740,
+      "tag": "0024_lab_playground",
+      "breakpoints": true
     }
   ]
 }

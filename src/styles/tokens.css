@@ -206,7 +206,7 @@
  *   - A ledge (solid bottom edge) means "you can press this". Static things stay flat.
  * Light and dark follow the device setting (prefers-color-scheme). Blue text uses --sx-accent; filled blue buttons
  * use --sx-fill (#1670d4, white text 4.9:1) in both modes.
- * Full spec: design/ui-system.md. Used only inside .site (src/app/(site)/site.css).
+ * Full spec: design/ui-system.md. Used only inside .site (src/styles/site.css).
  */
 .site,
 html:has(.site) {

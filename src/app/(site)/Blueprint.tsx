@@ -1,6 +1,8 @@
+import type { CSSProperties } from "react";
 import { KitArt } from "@/components/kit/KitArt";
 import { StatusPill } from "@/components/ui/Feedback";
 import { Icon } from "@/components/ui/Icon";
+import { BlueprintSwitch } from "./BlueprintSwitch";
 import styles from "./landing.module.css";
 
 /*
@@ -33,8 +35,8 @@ function Thing({ n }: { n: number }) {
       <div className={styles.thing}>
         <ul className={styles.miniList}>
           {[
-            { t: "Predict: how faint can a glow get?", m: "Lesson · 35 min", on: true, icon: "instructions" },
-            { t: "Find your limit", m: "Online lab · 20 min", on: true, icon: "lab" },
+            { t: "Predict: which swabs glow?", m: "Lesson · 35 min", on: true, icon: "instructions" },
+            { t: "Screen the six wells", m: "Online lab · 20 min", on: true, icon: "lab" },
             { t: "Why luminol glows", m: "Video · 6 min", on: false, icon: "video" },
           ].map((r) => (
             <li key={r.t} data-cap="lum">
@@ -45,7 +47,7 @@ function Thing({ n }: { n: number }) {
                 <strong>{r.t}</strong>
                 <span>{r.m}</span>
               </span>
-              <span className={styles.miniSwitch} data-on={r.on} role="img" aria-label={r.on ? "Switched on" : "Switched off"} />
+              <BlueprintSwitch initial={r.on} label={r.t} />
             </li>
           ))}
         </ul>
@@ -59,7 +61,11 @@ function Thing({ n }: { n: number }) {
         <span className="sx-example">Example code</span>
         <span className={styles.seats} role="img" aria-label="24 of 35 students joined">
           {Array.from({ length: 35 }, (_, i) => (
-            <span key={i} className={i < 24 ? styles.seatOn : undefined} />
+            <span
+              key={i}
+              className={i < 24 ? styles.seatOn : undefined}
+              style={i < 24 ? ({ "--i": i } as CSSProperties) : undefined}
+            />
           ))}
         </span>
       </div>
@@ -72,7 +78,7 @@ function Thing({ n }: { n: number }) {
           <tr>
             <th scope="col">Student</th>
             <th scope="col">Predict</th>
-            <th scope="col">Find your limit</th>
+            <th scope="col">Six-well screen</th>
           </tr>
         </thead>
         <tbody>
@@ -100,7 +106,7 @@ function Thing({ n }: { n: number }) {
 
 export function Blueprint() {
   return (
-    <div className={styles.bp}>
+    <div className={`${styles.bp} rise-2`}>
       <p className={styles.bpTitle} id="bp-title">
         <span>How it fits together</span>
         <span className={styles.bpFig} aria-hidden="true">

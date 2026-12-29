@@ -15,11 +15,12 @@ import { contentHref, isShipped, listAllContent, listKits, TYPE_LABEL } from "@/
 import { classConversations, usageToday } from "@/lib/curie";
 import { env } from "@/lib/env";
 import { features } from "@/lib/features";
-import { labBySlug } from "@/lib/labs";
+import { labTitles } from "@/lib/lab-studio/publications";
 import { CURIE_RETENTION_DAYS } from "@/lib/legal";
 import { viewerAccess } from "@/lib/viewer-grants";
 import { assignAction, curieAction, deleteClassAction, namesModeAction, newCodeAction, pauseJoinAction, removeStudentAction, renameClassAction } from "../actions";
 import styles from "../classes.module.css";
+import { CurieForTeachers } from "@/components/curie/CurieForTeachers";
 
 export const metadata: Metadata = { title: "Class" };
 
@@ -44,6 +45,7 @@ export default async function ClassPage(props: PageProps<"/classes/[id]">) {
 
   return (
     <div className="container-wide">
+      <CurieForTeachers />
       <Link href="/classes" className={styles.back}>
         <Icon name="back" size={15} /> All classes
       </Link>
@@ -161,7 +163,11 @@ export default async function ClassPage(props: PageProps<"/classes/[id]">) {
 async function LessonsTab({ classId, assignedIds, hasStudents, base }: { classId: string; assignedIds: Set<string>; hasStudents: boolean; base: string }) {
   const [all, kits, access] = await Promise.all([listAllContent(), listKits(), viewerAccess()]);
   const assignable = all.filter((i) => !i.parentId && i.type !== "training" && isShipped(i) && access.state(i) === "open");
-  const groups = kits.map((k) => ({ kit: k, items: assignable.filter((i) => i.kitId === k.id) })).filter((g) => g.items.length);
+  const groups = [
+    ...kits.map((k) => ({ kit: { id: k.id, name: k.name, accent: k.accent as string | undefined }, items: assignable.filter((i) => i.kitId === k.id) })),
+    // Published Playground labs that don't belong to a kit
+    { kit: { id: "labs", name: "Labs without a kit", accent: undefined }, items: assignable.filter((i) => !i.kitId && i.type === "lab") },
+  ].filter((g) => g.items.length);
   return (
     <section aria-labelledby="assign-h">
       <div className={styles.sectionHead}>
@@ -232,6 +238,7 @@ type ClassRow = NonNullable<Awaited<ReturnType<typeof ownedClass>>>;
 
 async function ResultsTab({ classId, c, roster, assigned, hideNames, base }: { classId: string; c: ClassRow; roster: Roster; assigned: Awaited<ReturnType<typeof assignments>>[number]["item"][]; hideNames: boolean; base: string }) {
   const [progress, runs, convo] = await Promise.all([classProgress(classId), classResults(classId), features.curie ? classConversations(classId) : []]);
+  const titles = await labTitles([...new Set(runs.map((r) => r.run.labSlug))]);
   const name = (st: { id: string; nickname: string; displayName?: string | null }) => (hideNames ? `Student ${roster.findIndex((r) => r.id === st.id) + 1}` : studentLabel(st, c));
   const doneCount = (contentId: string) => roster.filter((st) => progress.get(st.id)?.get(contentId)?.state === "done").length;
 
@@ -332,7 +339,7 @@ async function ResultsTab({ classId, c, roster, assigned, hideNames, base }: { c
                 {runs.map(({ run, nickname, displayName, studentId }) => (
                   <tr key={run.id}>
                     <th scope="row">{nickname && studentId ? name({ id: studentId, nickname, displayName }) : "You (teacher)"}</th>
-                    <td>{labBySlug(run.labSlug)?.title ?? run.labSlug}</td>
+                    <td>{titles.get(run.labSlug) ?? run.labSlug}</td>
                     <td>
                       <dl className={styles.runData}>
                         {Object.entries(run.data).map(([k, val]) => (

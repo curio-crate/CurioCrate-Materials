@@ -1,0 +1,41 @@
+/* The Materials look for visual-mode labs. Everything is scoped to .cc, so the original labs (lab.css) never change.
+   Values are the site's --sx-* tokens (src/styles/tokens.css). */
+.cc{--blue:#1670d4;--blue-d:#1260b3;--curium:#1670d4;--ink:#0b1b3a;--ink2:#34445f;--mist:#edf3fb;--mist2:#f6f9fe;--paper:#fff;--line:#c7d5e8;--good:#0b7a62;--bad:#c23a32;--sans:Lexend,system-ui,sans-serif;--serif:Gabarito,Lexend,system-ui,sans-serif;
+--surface:#fff;--ledge:#0c4b95;--edge:#dfe7f2;--edge2:#c7d5e8;--warn:#8a5a00;--warnbg:#fdf3dc;--goodbg:#e8f6f1;--badbg:#fcefee;--hud:#0b1b3a;--hud2:#34445f;color:var(--ink2);font:400 15.5px/1.5 var(--sans)}
+.cc.dark{--blue:#1670d4;--blue-d:#8cc3ff;--ink:#eef4ff;--ink2:#c4d1e5;--mist:#1f3150;--mist2:#13223d;--paper:#0a1324;--line:#2d446b;--good:#4fd1ae;--bad:#ff9e94;--surface:#101d35;--ledge:#0a3a75;--edge:#1f3150;--edge2:#2d446b;--warn:#f0c070;--warnbg:#33290f;--goodbg:#10302c;--badbg:#3a1c22;--hud:#0b1b3a;--hud2:#34445f} /* the bench is light in both themes */
+.cc h1,.cc h2,.cc h3,.cc .say p{color:var(--ink);font-family:var(--serif);font-weight:700;letter-spacing:-.005em}
+.cc .stagewrap{background:#dde7fa}.cc.dark .stagewrap{background:#1b2c4d}
+.cc :focus-visible{outline-color:var(--blue)}.cc.dark :focus-visible{outline-color:#6cb2ff}
+.cc .tile{display:none}.cc .top h1{font-size:19px;color:var(--hud)}
+.cc .say p{font-size:21px;color:var(--hud)}.cc .say small{color:var(--hud2);font-size:14.5px}
+.cc .say small.warn{display:inline-block;margin-top:6px;padding:6px 12px;border-radius:12px;background:var(--warnbg);color:var(--ink);text-align:left}
+.stepacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:7px}.lab .say .tipt{align-self:center}
+.cc .pips i{border-radius:50%;width:11px;height:11px;border-color:var(--edge2);background:var(--surface)}.cc .pips i.done{background:var(--blue);border-color:var(--blue)}.cc .pips i.now{border-color:var(--blue)}.cc.dark .pips i.now{border-color:#6cb2ff}
+.cc .stepper .ico{color:var(--hud)}.cc .ico{color:var(--ink)}
+.cc .toast{background:#0b1b3a;border-radius:12px}.cc.dark .toast{background:#eef4ff;color:#0b1b3a}
+/* A solid bottom edge means "you can press this" */
+.cc .pill{border:1.5px solid var(--edge2);border-bottom-width:4px;border-radius:12px;background:var(--surface);color:var(--ink);font-family:var(--serif);font-weight:700;min-height:42px;transition:none}
+.cc .pill:hover{background:var(--mist2)}.cc .pill:active:not(:disabled){transform:translateY(2px);border-bottom-width:2px;margin-bottom:2px}
+.cc .pill.solid{background:var(--blue);border-color:var(--blue);border-bottom-color:var(--ledge);color:#fff}.cc .pill.solid:hover{background:#1262bd}.cc .pill:disabled{background:var(--mist);border-color:var(--edge);color:var(--ink2);opacity:.75}
+.cc .tools .pill{border-color:var(--edge2);box-shadow:none;color:var(--ink)}.cc .tools .pill[aria-expanded=true]{background:var(--blue);border-color:var(--blue);border-bottom-color:var(--ledge);color:#fff}
+.cc .dock{background:var(--surface);border:1.5px solid var(--edge);border-radius:20px;box-shadow:0 6px 24px rgba(11,27,58,.14);color:var(--ink)}
+.cc .slider label,.cc .choice legend,.cc .toggle .tl{font-weight:500;font-size:14.5px}.cc .slider output{font-weight:600}
+.cc .seg{border-radius:12px;background:var(--mist)}.cc .seg span,.cc .seg button{border-radius:9px;color:var(--ink);font-size:14.5px}.cc .seg input:checked+span,.cc .seg button[aria-pressed=true]{background:var(--surface);color:var(--blue-d);box-shadow:0 1px 3px rgba(11,27,58,.2)}
+.cc input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--blue) var(--p,0%),var(--edge2) var(--p,0%))}.cc input[type=range]::-moz-range-track{background:var(--edge2)}
+.cc .track{background:#8493ab}.cc .clock .pp{color:#fff;border-radius:12px}.cc .clock .pp:hover{background:#1262bd}
+.cc .notebook{background:var(--surface);border:1.5px solid var(--edge);border-radius:20px;box-shadow:0 8px 30px rgba(11,27,58,.16)}.cc .nbhead h2{font-size:20px}.cc .notebook h3{font-size:16.5px}.cc .note,.cc .empty{color:var(--ink2);font-size:14px}
+.cc .gl{stroke:var(--edge)}.cc .tl,.cc .ax{stroke:var(--edge2)}.cc svg .ml{stroke:var(--surface)}.cc.dark .graph g[stroke="#fff"]{stroke:var(--surface)}
+.cc th{border-bottom-color:var(--edge2);color:var(--ink)}.cc td{border-bottom-color:var(--edge);color:var(--ink)}.cc.dark tr.new td{animation:none}
+.cc .tip{background:#0b1b3a}
+.cc .ask,.cc .fin{background:var(--mist2);border:1.5px solid var(--edge);border-radius:16px}.cc .ask .qq{color:var(--ink)}
+.cc .opt{background:var(--surface);border:1.5px solid var(--edge2);border-bottom-width:4px;border-radius:12px;color:var(--ink);font-size:15px}.cc .opt.right{background:var(--goodbg);border-color:var(--good)}.cc .opt.wrong{background:var(--badbg);border-color:var(--bad)}.cc.dark .mk{color:#0a1324}
+.cc .guide{background:var(--surface);color:var(--ink2);border-radius:20px}.cc .guide h2{font-size:27px;font-weight:800}.cc .guide .lead{font-size:16.5px}.cc .grow{background:var(--surface)}.cc .safety{background:var(--warnbg);color:var(--ink);border-radius:12px}.cc .std{font-size:14px}
+/* Number questions */
+.numq{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.numq input{width:130px;min-height:42px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:#10223f}.numq.right input{border-color:var(--good)}.numq.wrong input{border-color:var(--bad)}.why .pill{margin-top:8px}.hintb{margin-bottom:8px;min-height:36px}
+/* Readings list */
+.rd{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:7px 0;border-bottom:1px solid var(--edge)}.rd:last-child{border:0}.rd b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.rd small{grid-column:1/-1;color:var(--ink2);font-size:13.5px}.rd.no b{color:var(--warn)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Edit mode: only the bench */
+.cc.editing .task,.cc.editing .tools,.cc.editing .dock,.cc.editing .notebook,.cc.editing .top{display:none!important}
+.problem{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#fff;color:#0b1b3a;font:500 17px/1.45 Lexend,system-ui,sans-serif}
+@media (max-width:859px){.cc .top h1{font-size:16px}.cc .say p{font-size:17.5px}.cc .say small{font-size:13.5px}.cc .pill{min-height:44px}.cc.editing.lab{position:fixed;inset:0;overflow:hidden}.cc.editing .stagewrap{height:100%;min-height:0}}

@@ -4,6 +4,8 @@ import { env } from "@/lib/env";
 import { redirectTo, sameOrigin } from "@/lib/http";
 import { handleStripeEvent, isStripeLive, signTestEvent, stripe, verifyWebhook } from "@/lib/payments";
 import { planById } from "@/lib/plans";
+import { stripeFor } from "@/lib/entity-stripe";
+import { currentSeller, listPrice } from "@/lib/store";
 import { handleSubscriptionEvent } from "@/lib/subscriptions";
 
 // Start a subscription. Live: Stripe Checkout (mode=subscription). Without Stripe keys: a local checkout
@@ -16,7 +18,26 @@ export async function POST(req: NextRequest) {
   const plan = planById(String((await req.formData()).get("plan") ?? ""));
   if (!plan) return redirectTo("/plans");
   const orgId = plan.id === "district" ? (v.district?.id ?? v.org.parentId ?? v.org.id) : v.org.id;
-  const metadata = { orgId, plan: plan.id, teacherId: v.teacher.id };
+  const metadata: Record<string, string> = { orgId, plan: plan.id, teacherId: v.teacher.id };
+
+  // The current seller's own Stripe account (CKF now, the company after separation day), priced from the price book.
+  const seller = await currentSeller();
+  const sellerStripe = seller ? stripeFor(seller) : null;
+  if (seller && sellerStripe) {
+    const unitCents = await listPrice(`SUB-${plan.id.toUpperCase()}`);
+    if (!unitCents) return new NextResponse("No price for this plan", { status: 503 });
+    metadata.entity = seller.key;
+    const session = await sellerStripe.checkout.sessions.create({
+      mode: "subscription",
+      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: unitCents, recurring: { interval: "year" }, product_data: { name: `${plan.name} plan (one year)` } } }],
+      customer_email: v.teacher.email,
+      metadata,
+      subscription_data: { metadata },
+      success_url: `${env.appUrl()}/plans?status=success`,
+      cancel_url: `${env.appUrl()}/plans`,
+    });
+    return NextResponse.redirect(session.url!, 303);
+  }
 
   if (isStripeLive()) {
     const price = process.env[plan.priceEnv];

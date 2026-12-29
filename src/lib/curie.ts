@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, contentItems, curieMessages, curieUsage, studentSessions, type Block } from "@/db/schema";
+import { studentCurieAllowed } from "./separation";
 
 // Curie.AI: a hint-giving lab partner for grades 4-10.
 // - Off by default; a teacher turns it on per class. Students reach it only through a class-code session.
@@ -19,7 +20,7 @@ const UNSAFE = /\b(kill|murder|gun|weapon|bomb|explosive|drugs?|vape|alcohol|bee
 const SELF_HARM = /\b(kill myself|suicide|self[- ]harm|hurt myself|cut myself|want to die)\b/i;
 const MAKE_HARM = /\b(make|build|mix|create)\b.*\b(poison|toxic gas|explosive|bomb|weapon)\b/i;
 const ANSWER_FISHING = /\b(just (tell|give) me (the )?answer|what('?s| is) the answer|do my (homework|worksheet)|write (it|my answer) for me)\b/i;
-const SCIENCE = /\b(why|how|what|glow|light|luminol|blood|catalyst|reaction|chemical|redox|electron|energy|ph|acid|base|dilution|tube|sample|control|evidence|data|graph|predict|hypothes|experiment|test|circuit|bulb|battery|wire|current|series|parallel|switch|filter|water|sand|gravel|charcoal|turbidity|ntu|clean|design|cost|flow|science|lab|measure|observe|explain|limit|detect)\w*/i;
+const SCIENCE = /\b(why|how|what|glow|light|luminol|blood|catalyst|reaction|chemical|redox|electron|energy|ph|acid|base|tube|sample|control|evidence|data|graph|predict|hypothes|experiment|test|circuit|bulb|battery|wire|current|series|parallel|switch|filter|water|sand|gravel|charcoal|turbidity|ntu|clean|design|cost|flow|science|lab|measure|observe|explain|limit|detect)\w*/i;
 
 export type Verdict = { ok: true } | { ok: false; reason: "personal_info" | "inappropriate" | "self_harm" | "off_topic"; reply: string };
 
@@ -85,6 +86,8 @@ export async function askCurie(input: { classId: string; studentSessionId: strin
   const [cls] = await d.select().from(classes).where(eq(classes.id, input.classId));
   if (!cls) return { ok: false, error: "not_found" };
   if (!cls.curieEnabled) return { ok: false, error: "disabled" };
+  // Pilot schools: no student Curie.AI until the school has signed a data privacy agreement (brief §7).
+  if (!(await studentCurieAllowed(cls.orgId))) return { ok: false, error: "disabled" };
 
   // Daily limit: atomically count this message, refuse once the class reaches its limit.
   const [usage] = await d

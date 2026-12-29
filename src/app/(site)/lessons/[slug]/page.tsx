@@ -8,19 +8,23 @@ import { Icon } from "@/components/ui/Icon";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
 import { checkAccess } from "@/lib/access";
 import { getViewer } from "@/lib/auth/viewer";
-import { childrenOf, getContent, getContentById, getKitById, kitContent, TYPE_LABEL, type ContentItem } from "@/lib/content";
+import { childrenOf, contentHref, getContent, getContentById, getKitById, kitContent, TYPE_LABEL, type ContentItem } from "@/lib/content";
 import { gateContent, learnerMayOpen } from "@/lib/guard";
 import { principalFor } from "@/lib/principal";
 import { recordView } from "@/lib/views";
-import { classesFor, currentStudent, isAssigned } from "@/lib/classes";
+import { assignments, classesFor, currentStudent, isAssigned, markProgress, progressFor } from "@/lib/classes";
 import { currentLearner } from "@/lib/students";
 import { features } from "@/lib/features";
 import { fileLabel } from "@/lib/files";
 import { isTeacherOnly, MATERIAL, asMaterialKind } from "@/lib/materials";
 import { packageUrl } from "@/lib/packages";
 import { LessonExtras } from "./LessonExtras";
+import { slidesFor } from "./slides";
+import { Presenter } from "./Presenter";
+import { markDoneAction, undoDoneAction } from "./progress-actions";
 import { LessonToc, type TocItem } from "./LessonToc";
 import styles from "./lesson-page.module.css";
+import { CurieForTeachers } from "@/components/curie/CurieForTeachers";
 
 export async function generateMetadata(props: PageProps<"/lessons/[slug]">): Promise<Metadata> {
   const { slug } = await props.params;
@@ -29,7 +33,7 @@ export async function generateMetadata(props: PageProps<"/lessons/[slug]">): Pro
 }
 
 export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
-  const { slug } = await props.params;
+  const [{ slug }, sp] = await Promise.all([props.params, props.searchParams]);
   const item = await getContent(slug);
   if (!item) notFound();
   if (item.parentId) {
@@ -49,7 +53,7 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
   const header = (
     <header className={styles.head}>
       <nav aria-label="Breadcrumb" className={styles.crumbs}>
-        {viewer ? <Link href="/dashboard">Dashboard</Link> : learner ? <Link href="/student">My learning</Link> : classStudent ? <Link href="/class">My class</Link> : <Link href="/">Home</Link>}
+        {viewer ? <Link href="/dashboard">Home</Link> : learner ? <Link href="/student">My learning</Link> : classStudent ? <Link href="/class">My class</Link> : <Link href="/">Home</Link>}
         <Icon name="chevron" size={14} />
         {kit && viewer ? (
           <Link href={`/kits/${kit.slug}`} className={styles.crumbKit}>
@@ -91,6 +95,7 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
     if (gate.status === 404) notFound();
     return (
       <div className="container" data-cap={kit?.accent}>
+      <CurieForTeachers />
         {header}
         <LockedPanel reason={gate.reason as "sign_in" | "needs_kit" | "needs_subscription" | "not_assigned" | "student_locked"} kitSlug={kit?.slug} kitName={kit?.name} next={`/lessons/${slug}`} tier={item.requiredTier} />
       </div>
@@ -98,6 +103,15 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
   }
 
   if (viewer) await recordView(viewer.teacher.id, viewer.org?.id ?? null, item.id);
+  // A class student opening a lesson that's switched on for their class: it counts as started on the teacher's
+  // results, and the end of the page offers "Mark as done" and the next lesson in their class.
+  let finish: { done: boolean; next: ContentItem | null; justDone: boolean } | null = null;
+  if (classStudent && !viewer && (await isAssigned(classStudent.c.id, [item.id]))) {
+    await markProgress(classStudent.s.id, classStudent.c.id, item.id, false);
+    const [prog, list] = await Promise.all([progressFor(classStudent.s.id), assignments(classStudent.c.id)]);
+    const next = list.map((a) => a.item).find((i) => !i.parentId && i.id !== item.id && prog.get(i.id) !== "done") ?? null;
+    finish = { done: prog.get(item.id) === "done", next, justDone: sp.done === "1" };
+  }
   const children = await childrenOf(item.id);
   const principal = principalFor(viewer);
   // Materials still uploading (or that failed) never show; teacher-only materials never show to students.
@@ -122,6 +136,8 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
 
   return (
     <div className="container" data-cap={kit?.accent}>
+      <div className={styles.readProgress} aria-hidden="true" />
+      <CurieForTeachers />
       {header}
       <div className={styles.layout}>
         <article className={styles.article} aria-label={item.title}>
@@ -177,6 +193,50 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
               <div className={styles.downloads}>{pdfs.map(({ c, ok }) => (ok ? <DownloadCard key={c.id} item={c} /> : <LockedInline key={c.id} item={c} />))}</div>
             </section>
           )}
+          {finish ? (
+            <section className={styles.finish} id="finish" aria-labelledby="finish-h" data-done={finish.done || undefined} data-just-done={finish.justDone ? "true" : undefined}>
+              {finish.done ? (
+                <>
+                  <span className={styles.finishMark} aria-hidden="true">
+                    <Icon name="check" size={26} />
+                  </span>
+                  <div className={styles.finishText}>
+                    <h2 id="finish-h" className="h3">
+                      {finish.justDone ? "Nice work. That one's done." : "You finished this one."}
+                    </h2>
+                    <form action={undoDoneAction}>
+                      <input type="hidden" name="contentId" value={item.id} />
+                      <button className="text-link">Not finished? Undo</button>
+                    </form>
+                  </div>
+                  {finish.next ? (
+                    <Link href={contentHref(finish.next)} className="btn btn-solid btn-lg">
+                      Next: {finish.next.title} <Icon name="arrow" size={16} />
+                    </Link>
+                  ) : (
+                    <Link href="/class" className="btn btn-solid btn-lg">
+                      Back to my class <Icon name="arrow" size={16} />
+                    </Link>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className={styles.finishText}>
+                    <h2 id="finish-h" className="h3">
+                      Finished this lesson?
+                    </h2>
+                    <p className="muted">Mark it done so your teacher knows. You can undo it.</p>
+                  </div>
+                  <form action={markDoneAction}>
+                    <input type="hidden" name="contentId" value={item.id} />
+                    <button className="btn btn-solid btn-lg">
+                      <Icon name="check" size={18} /> Mark as done
+                    </button>
+                  </form>
+                </>
+              )}
+            </section>
+          ) : (
           <nav className={styles.pager} aria-label={`More ${TYPE_LABEL[item.type].toLowerCase()}s`}>
             {prev ? (
               <Link href={`/lessons/${prev.slug}`} className={styles.pagerLink}>
@@ -197,9 +257,16 @@ export default async function LessonPage(props: PageProps<"/lessons/[slug]">) {
               </Link>
             )}
           </nav>
+          )}
         </article>
 
         <aside className={styles.aside} aria-label="Lesson tools">
+          {viewer && item.type === "instructions" && item.body.length > 0 && (
+            <div className={styles.present}>
+              <Presenter slides={slidesFor(item)} title={item.title} />
+              <span className="hint">Full screen for the projector: steps, questions and safety.</span>
+            </div>
+          )}
           {viewer && (
             <LessonExtras
               slug={item.slug}
@@ -242,7 +309,7 @@ function LockedInline({ item }: { item: ContentItem }) {
         <strong>{item.title}</strong> is part of the {item.requiredTier === "subscription" ? "subscription" : "full kit"}.
       </span>
       <Link href={item.requiredTier === "subscription" ? "/plans" : "/redeem"} className="text-link">
-        {item.requiredTier === "subscription" ? "See plans" : "Redeem code"}
+        {item.requiredTier === "subscription" ? "See plans" : "Activate a kit"}
       </Link>
     </div>
   );

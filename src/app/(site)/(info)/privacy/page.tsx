@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LegalMeta } from "@/components/legal/LegalMeta";
 import { PageHead } from "@/components/ui/PageHead";
 import { CONTACT_EMAIL, CONTRACT_END_DELETE_DAYS, CURIE_RETENTION_DAYS, LEGAL_NAME, MAILING_ADDRESS, prettyDate, PRIVACY_VERSION, SERVICE_PROVIDERS } from "@/lib/legal";
 import styles from "../info.module.css";
+import { brand } from "@/config/brand";
 
-export const metadata: Metadata = { title: "Privacy Policy", description: "How Curiocrate Materials collects, uses and protects student and teacher data." };
+export const metadata: Metadata = { title: "Privacy Policy", description: `How ${brand.productName} collects, uses and protects student and teacher data.` };
 
 // Every statement here must match what the code does. When you change what we store, how long we keep it or who
 // processes it, update this page and PRIVACY_VERSION (src/lib/legal.ts) in the same change.
@@ -23,13 +25,14 @@ const COOKIES = [
   { name: "cc_student", who: "Class-code students", why: "Remembers the student's device in the class", lasts: "180 days" },
   { name: "cc_learner", who: "Student accounts", why: "Keeps the student signed in", lasts: "30 days" },
   { name: "cc_age_gate", who: "Student sign-up", why: "Remembers that the age question was answered “under 13”, so it can't be retried", lasts: "1 day" },
-  { name: "cc_oauth", who: "Teachers", why: "Protects the sign-in step with Google, Clever or ClassLink", lasts: "A few minutes" },
+  { name: "cc_oauth", who: "Teachers", why: "Protects the sign-in step with Google (or Clever or ClassLink, where a district switches them on)", lasts: "A few minutes" },
 ];
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
   return (
     <div className="container">
-      <PageHead eyebrow="Privacy Policy" title="Built for kids, so it keeps very little." lead={`Effective ${prettyDate(PRIVACY_VERSION)}. CurioCrate Materials (materials.curiocrate.org) is run by ${LEGAL_NAME} for science teaching in grades 4–10. This policy explains what we collect, why, who we share it with, how long we keep it and how to have it deleted.`} />
+      <PageHead eyebrow="Privacy Policy" title="Built for kids, so it keeps very little." lead={`Effective ${prettyDate(PRIVACY_VERSION)}. ${brand.productName} (materials.curiocrate.org) is run by ${LEGAL_NAME} for science teaching in grades 4–10. This policy explains what we collect, why, who we share it with, how long we keep it and how to have it deleted.`} />
+      <LegalMeta doc="privacy" version={PRIVACY_VERSION} />
       <ul className={styles.grid}>
         {COMMITMENTS.map((c) => (
           <li key={c.title} className={`card ${styles.block}`}>
@@ -62,7 +65,7 @@ export default function PrivacyPage() {
           <p className="muted">Student accounts don&apos;t store lab results, chats or what was opened.</p>
           <h3 className="h4">Teachers and school staff</h3>
           <ul className={styles.list}>
-            <li>Name and school email, from Google, Clever or ClassLink when you sign in, and which of these you use.</li>
+            <li>Name and school email, from Google when you sign in (or from Clever or ClassLink, where your district switches them on), and which of these you use.</li>
             <li>Your school or district, your role there, and the version of the Terms you agreed to.</li>
             <li>Kits you redeemed, subscriptions, and the classes you create.</li>
             <li>Which lessons and files you open, and how much of each video is watched. Districts see this only as totals for each school.</li>

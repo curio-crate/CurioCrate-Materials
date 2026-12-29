@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { requireSchool } from "@/lib/auth/viewer";
 import { features } from "@/lib/features";
 import { ClassLimitError, createClass, deleteClass, newClassCode, ownedClass, removeStudent, setAssigned, updateClass } from "@/lib/classes";
+import { track } from "@/lib/events";
+import { studentCurieAllowed } from "@/lib/separation";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 /** Back to the class page, on the tab the form was on, with the result of the action. */
@@ -17,11 +19,13 @@ export async function createClassAction(form: FormData) {
   let id: string;
   try {
     id = (await createClass(v.teacher.id, v.org.id, name)).id;
+    await track("class_created", { teacherId: v.teacher.id, orgId: v.org.id });
   } catch (e) {
     if (e instanceof ClassLimitError) redirect(`/classes?err=${encodeURIComponent(e.message)}`);
     throw e;
   }
-  redirect(`/classes/${id}?tab=students&ok=${encodeURIComponent("Class created. Share the code with your students.")}`);
+  // Lessons first, then the code: a student who joins before anything is switched on finds an empty page.
+  redirect(`/classes/${id}?ok=${encodeURIComponent("Class created. Next: switch on what your students should see, then share the code.")}`);
 }
 
 async function mine(form: FormData) {
@@ -34,12 +38,14 @@ async function mine(form: FormData) {
 export async function assignAction(form: FormData) {
   const c = await mine(form);
   await setAssigned(c.id, s(form, "contentId"), s(form, "on") === "1");
+  if (s(form, "on") === "1") await track("lesson_enabled", { teacherId: c.teacherId, orgId: null }, { contentId: s(form, "contentId") });
   revalidatePath(`/classes/${c.id}`);
 }
 
 export async function curieAction(form: FormData) {
   const c = await mine(form);
   const limit = Math.max(10, Math.min(2000, Number(s(form, "limit")) || c.curieDailyLimit));
+  if (s(form, "enabled") === "1" && !(await studentCurieAllowed(c.orgId))) back(c.id, "Curie.AI for students needs your school's data privacy agreement first. Ask us for it.", "err", "settings");
   await updateClass(c.id, { curieEnabled: s(form, "enabled") === "1", curieDailyLimit: limit });
   back(c.id, s(form, "enabled") === "1" ? "Curie.AI is on for this class." : "Curie.AI is off for this class.", "ok", "settings");
 }

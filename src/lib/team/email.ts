@@ -2,6 +2,7 @@ import "server-only";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { brand } from "@/config/brand";
 
 // Workspace email (digests, invitations). Sent through Resend when RESEND_API_KEY is set. Without it, in development
 // and tests, each email is written to .media/outbox/*.eml (EMAIL_OUTBOX_DIR overrides) so it can be read; on the live
@@ -11,7 +12,7 @@ export type Email = { to: string; subject: string; text: string; html?: string }
 
 export const emailConfigured = () => !!process.env.RESEND_API_KEY?.trim();
 const outboxDir = () => process.env.EMAIL_OUTBOX_DIR?.trim() || path.join(process.cwd(), ".media", "outbox");
-const from = () => process.env.EMAIL_FROM?.trim() || "Curiocrate Studio <studio@curiocrate.org>";
+const from = () => process.env.EMAIL_FROM?.trim() || `${brand.studioName} <studio@${new URL(brand.domains.studio).hostname.split(".").slice(-2).join(".")}>`;
 
 export async function sendEmail(e: Email): Promise<{ ok: boolean; via: "resend" | "outbox" | "none" }> {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.to)) return { ok: false, via: "none" };

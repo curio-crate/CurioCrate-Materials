@@ -8,6 +8,7 @@ import { auditLog, contentItems, kits, kitVersions, type Block, type Cue } from 
 import type { Actor } from "./entitlements";
 import { env } from "./env";
 import { FILE_TYPES_TEXT, fileKind, isPackageName, isVideoName, looksLike, looksLikeVideo, MAX_FILE_MB, mimeFor, PACKAGE_TYPES_TEXT } from "./files";
+import { isPlaygroundContent } from "./lab-studio/link";
 import { MATERIAL, MATERIAL_KINDS, type MaterialKind } from "./materials";
 import { packageMime, unpackLesson } from "./packages";
 import { deleteObject, deletePrefix, getObjectBytes, headObject, MEDIA_DIR, putObject, storageMode } from "./storage";
@@ -142,6 +143,8 @@ export async function saveContent(actor: Actor, id: string | null, input: Conten
     ...(input.captionsText.trim() ? { captions: parseCaptions(input.captionsText, existing?.videoDurationSec) } : {}),
   };
   if (existing) {
+    // A Playground lab keeps its type and address, or its page would stop opening.
+    if (existing.type === "lab" && (await isPlaygroundContent(existing.id))) Object.assign(values, { type: existing.type, labSlug: existing.labSlug, parentId: existing.parentId });
     await d.update(contentItems).set(values).where(eq(contentItems.id, existing.id));
     await audit(actor, "content.update", existing.id, { title: values.title });
     return existing;

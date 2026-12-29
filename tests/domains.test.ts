@@ -5,8 +5,12 @@ import { ALLOWED_DOMAINS } from "@/lib/domains";
 
 // Districts allow-list the domains in src/lib/domains.ts. Fail if code references an external https
 // domain that is not on that list (server-to-server API hosts are listed separately below).
-const SERVER_ONLY = new Set(["oauth2.googleapis.com", "openidconnect.googleapis.com", "api.stripe.com", "api.anthropic.com", "api.mux.com", "clever.com", "api.clever.com", "launchpad.classlink.com", "nodeapi.classlink.com"]);
-const IGNORE = new Set(["www.w3.org", "react.dev", "nextjs.org", "openapi.vercel.sh"]);
+const SERVER_ONLY = new Set(["oauth2.googleapis.com", "openidconnect.googleapis.com", "api.stripe.com", "api.anthropic.com", "api.mux.com", "clever.com", "api.clever.com", "launchpad.classlink.com", "nodeapi.classlink.com",
+  // Curie.AI: called only from the server (gateway, and the year planner fetching a shared Google Doc).
+  "generativelanguage.googleapis.com", "integrate.api.nvidia.com", "docs.google.com"]);
+// studio.curiocrate.org is the staff app: the teacher site only links to it ("Team login"); no teacher or student page
+// loads anything from it, so schools never need to allow it.
+const IGNORE = new Set(["www.w3.org", "react.dev", "nextjs.org", "openapi.vercel.sh", "studio.curiocrate.org"]);
 // Studio (studio.curiocrate.org) is the company's own workspace, never opened on a school network, so the domains its
 // Google Drive, huddle and email features use are not part of the districts' allow-list. Its pages get their own
 // Content-Security-Policy (next.config.ts), tested in tests/workspace-drive.test.ts.

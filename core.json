@@ -1,0 +1,32 @@
+{
+  "about": "The shared code ('core') this repo owns and copies into the Studio repo (curiocrate-studio). Edit these here only, then run: npm run core:sync -- ../curiocrate-studio. Studio's own copy is checked against core.lock and must not be edited there.",
+  "paths": [
+    "src/db",
+    "src/lib",
+    "src/content",
+    "src/config",
+    "src/styles",
+    "src/components",
+    "src/types",
+    "src/proxy.ts",
+    "src/app/layout.tsx",
+    "src/app/globals.css",
+    "src/app/not-found.tsx",
+    "src/app/api/files",
+    "src/app/api/video",
+    "src/app/api/quotes",
+    "src/app/api/health",
+    "src/app/api/lab-frame",
+    "drizzle",
+    "drizzle.config.ts",
+    "public",
+    "next.config.ts",
+    "tsconfig.json",
+    "eslint.config.mjs",
+    "vitest.config.mts",
+    "package.json",
+    "package-lock.json",
+    "AGENTS.md",
+    "scripts/core-check.mjs"
+  ]
+}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { KitProduct } from "./KitProduct";
 import { notFound, redirect } from "next/navigation";
 import { ContentList, ContentRow } from "@/components/content/ContentBits";
 import { KitArt } from "@/components/kit/KitArt";
@@ -32,14 +33,19 @@ export default async function KitPage(props: PageProps<"/kits/[slug]">) {
   if (!found) notFound();
   const { kit } = found;
   // Kit pages are part of the teacher's workspace (reached from the dashboard). Students get their own pages.
-  if (!(await getViewer()) && !(await getCompanyAdmin())) redirect((await currentLearner()) ? "/student" : `/signin?next=${encodeURIComponent(`/kits/${slug}`)}`);
+  // Visitors see the public product page; students go to their own pages; teachers and staff see the kit's lessons.
+  if (!(await getViewer()) && !(await getCompanyAdmin())) {
+    if (await currentLearner()) redirect("/student");
+    return <KitProduct slug={slug} />;
+  }
   const [allItems, access] = await Promise.all([kitContent(kit.id), viewerAccess()]);
   const items = allItems.filter(isShipped);
   const top = items.filter((c) => !c.parentId);
   const slugById = new Map(items.map((c) => [c.id, c.slug]));
+  const labs = top.filter((c) => c.type === "lab");
   const groups = [
     { id: "lessons", title: "Lessons", items: top.filter((c) => c.type === "instructions" || c.type === "interactive") },
-    { id: "labs", title: "Online lab", items: top.filter((c) => c.type === "lab") },
+    { id: "labs", title: labs.length > 1 ? "Online labs" : "Online lab", items: labs },
     { id: "manuals", title: "Manuals", items: top.filter((c) => c.type === "manual") },
     { id: "teacher", title: "Teacher resources", items: top.filter((c) => c.type === "pdf") },
     { id: "training", title: "Training", items: top.filter((c) => c.type === "training") },
@@ -105,9 +111,9 @@ export default async function KitPage(props: PageProps<"/kits/[slug]">) {
           ) : (
             <>
               <Icon name="lock" size={18} />
-              <span>{someOpen ? "The free lessons are open. Redeem the code inside your kit box to unlock the rest on your account." : "Redeem the code inside your kit box to unlock this kit on your account."}</span>
+              <span>{someOpen ? "The free lessons are open. Activate your kit with the code inside the box to unlock the rest." : "Redeem the code inside your kit box to unlock this kit on your account."}</span>
               <Link href="/redeem" className="btn btn-solid btn-sm">
-                <Icon name="key" size={15} /> Redeem code
+                <Icon name="key" size={15} /> Activate kit
               </Link>
             </>
           )}

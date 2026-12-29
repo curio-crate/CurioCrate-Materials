@@ -9,7 +9,7 @@ import { greetingName } from "@/lib/names";
 import styles from "./SiteHeader.module.css";
 
 export type HeaderViewer =
-  | { kind: "teacher"; name: string; isDistrictAdmin: boolean }
+  | { kind: "teacher"; name: string; isDistrictAdmin: boolean; hasSchool: boolean; playground?: boolean }
   | { kind: "learner"; name: string; inClass: boolean }
   | { kind: "class"; name: string; className: string }
   | null;
@@ -21,6 +21,7 @@ const NAV: Record<"teacher" | "learner" | "class" | "anon", NavLink[]> = {
     { href: "/dashboard", label: "Home" },
     { href: "/classes", label: "Classes" },
     { href: "/library", label: "Library" },
+    { href: "/orders", label: "Orders" },
     { href: "/training", label: "Training" },
   ],
   learner: [{ href: "/student", label: "Explore" }],
@@ -39,7 +40,11 @@ const isWorkView = (viewer: HeaderViewer, path: string) => (viewer?.kind === "cl
  * One header for everyone: the logo, a few links for whoever is signed in, and one menu or one button on the right.
  * Menus are <details> elements, so they open without JavaScript; the script only closes them after a navigation.
  */
-export function SiteHeader({ viewer }: { viewer: HeaderViewer }) {
+/** The names and logo the header shows. Passed in by the server (from src/config/brand.ts), so the browser bundle
+ *  doesn't carry the whole config and the name can't differ between server and browser. */
+export type HeaderBrand = { productName: string; shortName: string; mark: string };
+
+export function SiteHeader({ viewer, brand }: { viewer: HeaderViewer; brand: HeaderBrand }) {
   const pathname = usePathname() ?? "/";
   const ref = useRef<HTMLElement>(null);
 
@@ -62,15 +67,20 @@ export function SiteHeader({ viewer }: { viewer: HeaderViewer }) {
   }, []);
 
   const kind = viewer?.kind ?? "anon";
-  const nav = [...NAV[kind], ...(viewer?.kind === "learner" && viewer.inClass ? [{ href: "/class", label: "My class" }] : [])];
+  // A teacher who hasn't picked a school yet only gets pages that work without one (no loop back to setup).
+  const nav =
+    viewer?.kind === "teacher" && !viewer.hasSchool
+      ? [{ href: "/", label: "Home" }, { href: "/demo", label: "Try a lab" }, { href: "/onboarding", label: "Finish setup" }]
+      : [...NAV[kind], ...(viewer?.kind === "teacher" && viewer.playground ? [{ href: "/playground", label: "Playground" }] : []), ...(viewer?.kind === "learner" && viewer.inClass ? [{ href: "/class", label: "My class" }] : [])];
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
-  const home = viewer?.kind === "teacher" ? "/dashboard" : viewer?.kind === "learner" ? "/student" : viewer?.kind === "class" ? "/class" : "/";
+  // The logo always goes to the home page for teachers and visitors; "Home" in the nav is the teacher's dashboard.
+  const home = viewer?.kind === "learner" ? "/student" : viewer?.kind === "class" ? "/class" : "/";
   const initial = (viewer?.name.trim().charAt(0) || "?").toUpperCase();
 
-  const brand = (
-    <Link href={home} className={styles.brand} aria-label="CurioCrate Materials home">
-      <Image src="/brand/cclogosmall.png" alt="CurioCrate" width={28} height={28} priority unoptimized className={styles.mark} />
-      <span className={styles.brandName}>CurioCrate</span> <span className={styles.brandTag}>Materials</span>
+  const logo = (
+    <Link href={home} className={styles.brand} aria-label={`${brand.productName} home`}>
+      <Image src={brand.mark} alt={`${brand.shortName}`} width={28} height={28} priority unoptimized className={styles.mark} />
+      <span className={styles.brandName}>{brand.shortName}</span> <span className={styles.brandTag}>Materials</span>
     </Link>
   );
 
@@ -113,6 +123,9 @@ export function SiteHeader({ viewer }: { viewer: HeaderViewer }) {
           </li>
           <li>
             <Link href="/dashboard#school">School and colleagues</Link>
+          </li>
+          <li>
+            <Link href="/curie/teaching">Curie: my teaching</Link>
           </li>
           {viewer.isDistrictAdmin && (
             <li>
@@ -163,7 +176,7 @@ export function SiteHeader({ viewer }: { viewer: HeaderViewer }) {
   return (
     <header className={styles.header} ref={ref}>
       <nav className={styles.nav} aria-label="Main">
-        {brand}
+        {logo}
 
         <ul className={styles.links}>
           {nav.map((l) => (
@@ -175,7 +188,9 @@ export function SiteHeader({ viewer }: { viewer: HeaderViewer }) {
           ))}
         </ul>
 
-        <div className={styles.actions}>{menu}</div>
+        <div className={styles.actions}>
+          {menu}
+        </div>
 
         <details className={styles.mobile}>
           <summary className={styles.burger}>

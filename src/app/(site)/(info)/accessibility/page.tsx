@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { PageHead } from "@/components/ui/PageHead";
 import styles from "../info.module.css";
+import { brand } from "@/config/brand";
 
-export const metadata: Metadata = { title: "Accessibility", description: "Curiocrate Materials accessibility statement (WCAG 2.1 AA)." };
+export const metadata: Metadata = { title: "Accessibility", description: `${brand.productName} accessibility statement (WCAG 2.1 AA).` };
 
 export default function AccessibilityPage() {
   return (
     <div className="container">
-      <PageHead eyebrow="Accessibility" title="Every student," accent="every device." lead="We aim for Curiocrate Materials to conform to WCAG 2.1 Level AA. Every page is checked automatically before each release, and we fix barriers as we find them. Automated checks can't catch everything, so some parts may not yet fully conform." />
+      <PageHead eyebrow="Accessibility" title="Every student," accent="every device." lead={`We aim for ${brand.productName} to conform to WCAG 2.1 Level AA. Every page is checked automatically before each release, and we fix barriers as we find them. Automated checks can't catch everything, so some parts may not yet fully conform.`} />
       <div className={styles.grid}>
         <section className={`card ${styles.block}`} aria-labelledby="what">
           <h2 id="what" className="h3">

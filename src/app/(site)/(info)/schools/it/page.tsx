@@ -3,8 +3,9 @@ import { PageHead } from "@/components/ui/PageHead";
 import { ALLOWED_DOMAINS } from "@/lib/domains";
 import { serviceModes } from "@/lib/env";
 import styles from "../../info.module.css";
+import { brand } from "@/config/brand";
 
-export const metadata: Metadata = { title: "IT & web filters", description: "Every domain Curiocrate Materials uses, for school web-filter allow-lists." };
+export const metadata: Metadata = { title: "IT & web filters", description: `Every domain ${brand.productName} uses, for school web-filter allow-lists.` };
 
 export default function ItPage() {
   const modes = serviceModes();

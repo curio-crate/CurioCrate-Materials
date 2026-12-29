@@ -60,7 +60,15 @@ export function AssignSwitch({
   }
 
   const button = (
-    <button type="submit" className="sx-switch" aria-pressed={on} aria-busy={busy || undefined} aria-label={`${on ? "Unassign" : "Assign"} ${title}${label ? ` ${on ? "from" : "to"} ${label}` : ""}`} onClick={toggle} />
+    <button
+      type="submit"
+      className="sx-switch"
+      aria-pressed={on}
+      aria-busy={busy || undefined}
+      data-error={error || undefined}
+      aria-label={`${on ? "Unassign" : "Assign"} ${title}${label ? ` ${on ? "from" : "to"} ${label}` : ""}`}
+      onClick={toggle}
+    />
   );
   return (
     <form action={action} style={{ display: "contents" }}>

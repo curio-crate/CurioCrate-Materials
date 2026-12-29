@@ -13,6 +13,7 @@ import { notify } from "./notify";
 import { localHour } from "./push";
 import { CHAT_MAX_MESSAGE } from "./shared";
 import type { TeamActor } from "./tasks";
+import { brand } from "@/config/brand";
 
 // Things that happen later (docs/workspace/00-audit.md 4.5): scheduled messages, reminders and email digests. Each row
 // has a due time; deliverDue() sends whatever is due. It runs from the daily cron and, at most every 30 s per server
@@ -140,7 +141,7 @@ export async function buildDigest(adminId: string, since: Date | null) {
   const base = env.studioUrl().replace(/\/$/, "");
   const lines = items.map((n) => `• ${n.title}${n.body ? `\n  ${plainText(n.body).slice(0, 140)}` : ""}${n.link ? `\n  ${base}${n.link}` : ""}`);
   if (dmCount) lines.push(`• ${dmCount} unread direct message${dmCount === 1 ? "" : "s"}\n  ${base}/admin/chat`);
-  return { subject: `Curiocrate Studio: ${items.length + (dmCount ? 1 : 0)} thing${items.length + (dmCount ? 1 : 0) === 1 ? "" : "s"} waiting for you`, text: `Here's what happened while you were away.\n\n${lines.join("\n\n")}\n\nChange how often you get this in Studio → My account.\n` };
+  return { subject: `${brand.studioName}: ${items.length + (dmCount ? 1 : 0)} thing${items.length + (dmCount ? 1 : 0) === 1 ? "" : "s"} waiting for you`, text: `Here's what happened while you were away.\n\n${lines.join("\n\n")}\n\nChange how often you get this in Studio → My account.\n` };
 }
 
 let lastRun = 0;

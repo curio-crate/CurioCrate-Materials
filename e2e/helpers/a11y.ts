@@ -3,7 +3,7 @@ import { expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 
-export const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+export const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 // Runs axe-core against the current page (WCAG 2.1 A + AA) and records the result so docs/vpat.md can be
 // written from real check output. Fails the test on any violation.
@@ -12,7 +12,10 @@ export async function expectAccessible(page: Page, label: string) {
   // Sections that ease in on scroll (.reveal) are shown first, as they are once a reader scrolls to them.
   await page.evaluate(() => document.querySelectorAll(".reveal").forEach((el) => el.classList.add("is-in")));
   // Measure the settled page: wait for finite entrance animations (fade-ins) to finish; the star twinkle is infinite.
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+  const settle = () => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+  await settle();
+  await page.waitForTimeout(700); // fade-ins that start after hydration
+  await settle();
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const record = {
     label,

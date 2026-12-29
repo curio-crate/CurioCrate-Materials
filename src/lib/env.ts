@@ -54,7 +54,7 @@ export type ServiceMode = { service: string; mode: "live" | "test" | "local"; de
 
 export function serviceModes(): ServiceMode[] {
   return [
-    { service: "Database (accounts, lessons, codes, access)", mode: v("DATABASE_URL") ? "live" : "local", detail: v("DATABASE_URL") ? "Cloud PostgreSQL (DATABASE_URL, e.g. Neon)" : "Embedded PostgreSQL on this computer (PGlite)" },
+    { service: "Database (accounts, lessons, codes, access)", mode: v("DATABASE_URL") ? "live" : "local", detail: v("DATABASE_URL") ? "Cloud PostgreSQL (Neon), United States" : "Embedded PostgreSQL on this computer (PGlite)" },
     { service: "Teacher Google sign-in", mode: env.google() ? "live" : "test", detail: env.google() ? "Real Google accounts (OAuth 2.0 + PKCE)" : "Not configured: set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET" },
     { service: "Video streaming", mode: env.mux() || env.s3() ? "live" : "local", detail: env.mux() ? "Mux adaptive streaming, signed playback" : env.s3() ? "MP4 from the cloud bucket, signed links (add Mux for adaptive streaming)" : "Local HLS with signed URLs" },
     { service: "File storage (handouts, manuals, JS lessons, videos)", mode: env.s3() ? "live" : "local", detail: env.s3() ? `Cloud bucket ${v("S3_BUCKET")} (direct browser uploads, presigned links)` : "This computer's disk (.media/)" },

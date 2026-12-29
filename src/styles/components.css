@@ -1,0 +1,677 @@
+/*
+ * Shared components added in the November 2026 revamp. Loaded after site.css (see SiteChrome) and built only from
+ * the --sx-* tokens in src/styles/tokens.css, so every one of them works in light and dark.
+ * Markup lives in src/components/ui; a page may place these but not restyle them. All are shown on /styleguide.
+ */
+
+/* ============ Code with a copy button ============ */
+.site .sx-code {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sx-3);
+}
+.site .sx-code .sx-ticket {
+  cursor: pointer;
+  user-select: all;
+  transition:
+    border-color var(--sx-t-hover) var(--sx-ease),
+    box-shadow var(--sx-t-hover) var(--sx-ease),
+    background-color var(--sx-t-hover) var(--sx-ease);
+}
+@media (hover: hover) {
+  .site .sx-code .sx-ticket:hover {
+    border-color: var(--sx-accent);
+  }
+}
+.site .sx-code[data-copied="true"] .sx-ticket {
+  border-color: var(--sx-success);
+  box-shadow: 0 0 0 4px var(--sx-success-soft);
+}
+.site .sx-copy-swap {
+  display: inline-grid;
+  place-items: center;
+}
+.site .sx-copy-idle,
+.site .sx-copy-done {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition:
+    opacity 160ms var(--sx-ease),
+    scale 240ms var(--sx-spring);
+}
+.site .sx-copy-done {
+  opacity: 0;
+  scale: 0.85;
+  color: var(--sx-success);
+}
+.site .sx-copy-swap[data-copied="true"] .sx-copy-idle {
+  opacity: 0;
+  scale: 0.9;
+}
+.site .sx-copy-swap[data-copied="true"] .sx-copy-done {
+  opacity: 1;
+  scale: 1;
+}
+.site .sx-code-lg .sx-ticket {
+  padding: 10px 22px;
+  font-size: 1.625rem;
+  letter-spacing: 0.2em;
+}
+.site .sx-code-hero .sx-ticket {
+  padding: 0.18em 0.5em;
+  font-size: clamp(3rem, 13vw, 9rem);
+  letter-spacing: 0.16em;
+  border-width: 4px;
+  border-radius: 24px;
+}
+.site .sx-code-hero .sx-ticket::before,
+.site .sx-code-hero .sx-ticket::after {
+  display: none;
+}
+
+/* ============ Tabs ============ */
+.site .sx-tabs {
+  margin-block: var(--sx-6) var(--sx-8);
+  border-bottom: 2px solid var(--sx-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.site .sx-tabs ul {
+  position: relative;
+  display: flex;
+  gap: var(--sx-1);
+  padding: 0;
+  list-style: none;
+}
+.site .sx-tabs ul[data-ready]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: var(--tab-w, 0px);
+  translate: var(--tab-x, 0px) 0;
+  border-radius: 3px 3px 0 0;
+  background: var(--sx-fill);
+  pointer-events: none;
+}
+.site .sx-tabs ul[data-ready="on"]::after {
+  transition:
+    translate 380ms var(--sx-spring),
+    width 380ms var(--sx-spring);
+}
+.site .sx-tabs a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 var(--sx-4);
+  margin-bottom: -2px;
+  border-bottom: 3px solid transparent;
+  border-radius: var(--sx-r-sm) var(--sx-r-sm) 0 0;
+  font-family: var(--font-label);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--sx-muted);
+  white-space: nowrap;
+  transition:
+    color var(--sx-t-hover) var(--sx-ease),
+    background-color var(--sx-t-hover) var(--sx-ease);
+}
+.site .sx-tabs a:hover {
+  color: var(--sx-heading);
+  background: var(--sx-surface-2);
+}
+.site .sx-tabs a[aria-current="page"] {
+  color: var(--sx-accent-strong);
+  border-bottom-color: var(--sx-fill);
+}
+.site .sx-tabs ul[data-ready] a[aria-current="page"] {
+  border-bottom-color: transparent;
+}
+.site .sx-tab-count {
+  min-width: 24px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--sx-sunken);
+  color: var(--sx-text);
+  font-family: var(--font-read);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+}
+.site .sx-tabs a[aria-current="page"] .sx-tab-count {
+  background: var(--sx-sky);
+  color: var(--sx-accent-strong);
+}
+
+/* ============ Toasts ============ */
+.site .sx-toasts {
+  position: fixed;
+  left: 50%;
+  bottom: var(--sx-6);
+  z-index: 200;
+  display: grid;
+  gap: var(--sx-2);
+  width: min(520px, calc(100vw - 32px));
+  translate: -50% 0;
+  pointer-events: none;
+}
+.site .sx-toast {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--sx-3);
+  padding: 12px 12px 12px 16px;
+  border: 1px solid var(--sx-navy-line);
+  border-radius: var(--sx-r-md);
+  background: var(--sx-navy);
+  color: var(--sx-on-navy);
+  font-weight: 600;
+  box-shadow: var(--sx-shadow-lg);
+  pointer-events: auto;
+  animation: sx-toast-in 360ms var(--sx-spring) both;
+}
+.site .sx-toast[data-leaving="true"] {
+  animation: sx-toast-out 160ms var(--sx-ease-exit) both;
+}
+@keyframes sx-toast-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.96;
+  }
+}
+@keyframes sx-toast-out {
+  to {
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.97;
+  }
+}
+.site .sx-toast > span {
+  flex: 1;
+}
+.site .sx-toast-undo {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--sx-on-brand-fill);
+  color: var(--sx-on-navy);
+  font-weight: 700;
+  transition:
+    background-color var(--sx-t-hover) var(--sx-ease),
+    scale var(--sx-t-press) var(--sx-ease);
+}
+.site .sx-toast-undo:hover {
+  background: var(--sx-on-brand-hover);
+}
+.site .sx-toast-undo:active {
+  scale: 0.95;
+}
+.site .sx-toast-x {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--sx-on-navy-muted);
+  transition:
+    color var(--sx-t-hover) var(--sx-ease),
+    background-color var(--sx-t-hover) var(--sx-ease),
+    scale var(--sx-t-press) var(--sx-ease);
+}
+.site .sx-toast-x:hover {
+  color: var(--sx-on-navy);
+  background: var(--sx-on-brand-fill);
+}
+.site .sx-toast-x:active {
+  scale: 0.92;
+}
+.site .sx-toast-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--sx-on-brand-hover);
+  transform-origin: left center;
+  animation: sx-toast-bar linear forwards;
+}
+.site .sx-toast:hover .sx-toast-bar,
+.site .sx-toast:focus-within .sx-toast-bar {
+  animation-play-state: paused;
+}
+@keyframes sx-toast-bar {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* ============ Progress and status ============ */
+.site .sx-progress {
+  display: grid;
+  gap: 6px;
+}
+.site .sx-progress-text {
+  font-size: var(--sx-fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-muted);
+}
+.site .sx-progress-text strong {
+  color: var(--sx-heading);
+}
+.site .sx-progress-track {
+  display: block;
+  height: 10px;
+  border-radius: 10px;
+  background: var(--sx-sunken);
+  overflow: hidden;
+}
+.site .sx-progress-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 10px;
+  background: var(--sx-success);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sx-on-accent) 24%, transparent);
+  transform-origin: left center;
+  animation: sx-bar-in 650ms var(--sx-ease) both;
+  transition: width 600ms var(--sx-ease);
+}
+@keyframes sx-bar-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+.site .sx-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--sx-sunken);
+  color: var(--sx-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.site .sx-status-opened {
+  background: var(--sx-warning-soft);
+  color: var(--sx-warning);
+}
+.site .sx-status-done {
+  background: var(--sx-success-soft);
+  color: var(--sx-success);
+}
+.site .sx-error {
+  border-color: var(--sx-danger-border);
+  background: var(--sx-danger-soft);
+}
+
+/* ============ Lesson card ============ */
+.site .sx-lesson {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-4);
+  padding: var(--sx-4);
+  border: 2px solid var(--sx-border);
+  border-radius: var(--sx-r-md);
+  background: var(--sx-surface);
+  transition:
+    border-color var(--sx-t-hover) var(--sx-ease),
+    background-color var(--sx-t-hover) var(--sx-ease),
+    box-shadow var(--sx-t-hover) var(--sx-ease);
+}
+@media (hover: hover) {
+  .site .sx-lesson:not(.sx-lesson-locked):hover {
+    border-color: var(--sx-border-strong);
+    box-shadow: var(--sx-shadow-sm);
+  }
+  .site .sx-lesson:not(.sx-lesson-locked):hover .sx-lesson-icon {
+    scale: 1.06;
+  }
+  .site .sx-lesson:hover .btn svg:last-child:not(:first-child) {
+    translate: 3px 0;
+  }
+}
+.site .sx-lesson-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cap, var(--sx-brand)) 13%, transparent);
+  color: var(--cap-ink, var(--sx-accent));
+  transition: scale var(--sx-t-toggle) var(--sx-spring);
+}
+.site .sx-lesson-body {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.site .sx-lesson-title {
+  font-family: var(--font-label);
+  font-size: var(--sx-fs-lg);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--sx-heading);
+}
+.site a.sx-lesson-title:hover {
+  color: var(--sx-accent);
+}
+.site .sx-lesson-summary {
+  color: var(--sx-text);
+  line-height: 1.5;
+}
+.site .sx-lesson-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: var(--sx-fs-sm);
+  color: var(--sx-muted);
+}
+.site .sx-ngss {
+  padding: 1px 7px;
+  border-radius: var(--sx-r-xs);
+  border: 1.5px solid var(--sx-border-strong);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--sx-text);
+}
+.site .sx-lesson-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+.site .sx-lesson-state-assigned,
+.site .sx-lesson-state-done {
+  color: var(--sx-success);
+}
+.site .sx-lesson-state-opened {
+  color: var(--sx-warning);
+}
+.site .sx-lesson-locked {
+  background: var(--sx-surface-2);
+}
+.site .sx-lesson-locked .sx-lesson-icon {
+  background: var(--sx-sunken);
+  color: var(--sx-muted);
+}
+.site .sx-lesson-done .sx-lesson-icon {
+  background: var(--sx-success-soft);
+  color: var(--sx-success);
+}
+.site .sx-lesson-big {
+  align-items: flex-start;
+  gap: var(--sx-5);
+  padding: var(--sx-6);
+  border-radius: var(--sx-r-lg);
+  box-shadow: 0 4px 0 var(--sx-border);
+}
+.site .sx-lesson-big .sx-lesson-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+}
+.site .sx-lesson-big .sx-lesson-title {
+  font-size: var(--sx-fs-xl);
+  font-weight: 800;
+}
+.site .sx-lesson-big > .btn {
+  align-self: center;
+}
+@media (max-width: 640px) {
+  .site .sx-lesson {
+    flex-wrap: wrap;
+  }
+  .site .sx-lesson-big > .btn {
+    width: 100%;
+  }
+}
+
+/* ============ First-run checklist ============ */
+.site .sx-checklist {
+  padding: var(--sx-6);
+  border-radius: var(--sx-r-lg);
+  background: var(--sx-sky);
+  border: 2px solid var(--sx-sky-line);
+}
+.site .sx-checklist-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sx-4);
+  margin-bottom: var(--sx-3);
+}
+.site .sx-checklist-count {
+  font-size: var(--sx-fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--sx-text);
+}
+.site .sx-checklist-bar {
+  display: block;
+  height: 6px;
+  margin-bottom: var(--sx-4);
+  border-radius: var(--radius-pill);
+  background: var(--sx-sky-line);
+  overflow: hidden;
+}
+.site .sx-checklist-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--sx-success);
+  transition: width 550ms var(--sx-ease);
+}
+.site .sx-checklist ol {
+  display: grid;
+  gap: var(--sx-2);
+  padding: 0;
+  list-style: none;
+}
+.site .sx-checklist li {
+  display: flex;
+  align-items: center;
+  gap: var(--sx-4);
+  padding: var(--sx-3) var(--sx-4);
+  border-radius: var(--sx-r-md);
+  background: var(--sx-surface);
+  border: 2px solid transparent;
+  transition:
+    border-color var(--sx-t-hover) var(--sx-ease),
+    box-shadow var(--sx-t-hover) var(--sx-ease);
+}
+.site .sx-checklist li.is-next {
+  border-color: var(--sx-fill);
+  box-shadow: var(--sx-shadow-sm);
+}
+.site .sx-checklist li.is-next .sx-checklist-mark {
+  border-color: var(--sx-fill);
+  color: var(--sx-accent-strong);
+  box-shadow: 0 0 0 3px var(--sx-accent-soft);
+}
+.site .sx-checklist-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--sx-border-strong);
+  font-family: var(--font-label);
+  font-weight: 800;
+  color: var(--sx-text);
+}
+.site .sx-checklist li.is-done .sx-checklist-mark {
+  border-color: var(--sx-success);
+  background: var(--sx-success);
+  color: var(--sx-on-accent);
+}
+.site .sx-checklist-body {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--sx-fs-sm);
+  color: var(--sx-muted);
+}
+.site .sx-checklist-body strong {
+  font-family: var(--font-label);
+  font-size: var(--sx-fs-lg);
+  font-weight: 700;
+  color: var(--sx-heading);
+}
+.site .sx-checklist li.is-done .sx-checklist-body strong {
+  color: var(--sx-text);
+}
+@media (max-width: 640px) {
+  .site .sx-checklist {
+    padding: var(--sx-4);
+  }
+  .site .sx-checklist-head {
+    flex-wrap: wrap;
+  }
+  .site .sx-checklist li {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  /* The text takes the full row beside the number; the button drops underneath, lined up with the text. */
+  .site .sx-checklist-body {
+    flex: 1 1 calc(100% - 48px);
+  }
+  .site .sx-checklist li > .btn {
+    margin-left: 48px;
+  }
+}
+
+/* ============ Demo banner ============ */
+.site .sx-demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  padding: 10px var(--sx-4);
+  background: var(--sx-warning-soft);
+  border-block: 2px solid color-mix(in srgb, var(--sx-warning) 35%, transparent);
+  color: var(--sx-heading);
+  font-size: var(--sx-fs-sm);
+  text-align: center;
+}
+.site .sx-demo-banner strong {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--sx-warning);
+  color: var(--sx-bg);
+  font-family: var(--font-label);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* A small "Example" tag for any sample code or sample class shown outside a real account. */
+.site .sx-example {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  border: 1.5px dashed currentColor;
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+/* ============ QR ============ */
+.site .sx-qr {
+  display: block;
+  border-radius: 12px;
+  border: 2px solid var(--sx-border);
+  background: #fff;
+}
+
+/* ============ Filters ============ */
+.site .sx-filters {
+  display: grid;
+  gap: var(--sx-4);
+  padding: var(--sx-5);
+  border-radius: var(--sx-r-lg);
+  border: 2px solid var(--sx-border);
+  background: var(--sx-surface-2);
+}
+.site .sx-filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sx-3) var(--sx-4);
+}
+.site .sx-filters .field {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.site .sx-filters .field-search {
+  flex: 3 1 280px;
+}
+
+/* ============ Work view ============ */
+/* A student has a lesson, lab or video open: the footer goes away so the work is all there is. */
+.site:has([data-work-view]) > footer {
+  display: none;
+}
+.site:has([data-work-view]) > .page {
+  padding-top: var(--sx-6);
+}
+
+/* ============ Reduced motion ============ */
+@media (prefers-reduced-motion: reduce) {
+  .site .sx-toast,
+  .site .sx-toast[data-leaving="true"],
+  .site .sx-toast-bar,
+  .site .sx-progress-track > span {
+    animation: none;
+  }
+  .site .sx-progress-track > span,
+  .site .sx-tabs ul[data-ready="on"]::after,
+  .site .sx-checklist-bar > span {
+    transition: none;
+  }
+}
+
+/* ============ Projector view (a class code on the board) and its printed handout ============ */
+.site:has([data-projector]) > header,
+.site:has([data-projector]) > footer {
+  display: none;
+}
+@media print {
+  .site > header,
+  .site > footer,
+  .site .sx-toasts,
+  .site .sx-code button {
+    display: none !important;
+  }
+}
+
+/* ============ Skip link ============ */
+/* Appears when a keyboard user presses Tab. Matches the site's buttons rather than Studio's look. */
+html:has(.site) .skip-link {
+  top: 10px;
+  left: 10px;
+  padding: 10px 16px;
+  border-radius: var(--sx-r-sm);
+  background: var(--sx-fill);
+  color: var(--sx-on-accent);
+  font-family: var(--font-label);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}

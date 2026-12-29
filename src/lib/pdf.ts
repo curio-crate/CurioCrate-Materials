@@ -3,6 +3,7 @@ import path from "node:path";
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
 import type { PdfSpec } from "@/content/lessons";
 import { THEME } from "@/styles/tokens";
+import { brand } from "@/config/brand";
 
 const hex = (h: string) => {
   const n = parseInt(h.slice(1), 16);
@@ -13,11 +14,11 @@ const hex = (h: string) => {
 export async function renderPdf(spec: PdfSpec, meta: { title: string; slug: string }) {
   const doc = await PDFDocument.create();
   doc.setTitle(`${spec.heading} · ${spec.subtitle}`);
-  doc.setAuthor("Curiocrate");
+  doc.setAuthor(`${brand.shortName}`);
   doc.setSubject(meta.title);
   doc.setLanguage("en-US");
   doc.setProducer("materials.curiocrate.org");
-  doc.setCreator("Curiocrate Materials");
+  doc.setCreator(`${brand.productName}`);
 
   const serif = await doc.embedFont(StandardFonts.TimesRoman);
   const serifItalic = await doc.embedFont(StandardFonts.TimesRomanItalic);

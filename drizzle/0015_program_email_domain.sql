@@ -1,0 +1,1 @@
+ALTER TABLE "programs" ADD COLUMN IF NOT EXISTS "email_domain" text;

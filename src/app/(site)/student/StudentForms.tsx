@@ -134,6 +134,11 @@ export function SigninForm() {
       <SubmitButton className="btn btn-solid btn-lg" pendingText="Signing in…">
         Sign in
       </SubmitButton>
+      <p className="hint">
+        <a href="/student/forgot" className="text-link">
+          Forgot your password?
+        </a>
+      </p>
     </form>
   );
 }

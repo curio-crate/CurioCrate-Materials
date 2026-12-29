@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { randomInt } from "node:crypto";
 import { cache } from "react";
@@ -9,6 +9,7 @@ import { MAX_CLASSES_PER_TEACHER, MAX_STUDENTS_PER_CLASS } from "./class-limits"
 import { newShortCode } from "./codes";
 import { randomToken, sha256 } from "./crypto";
 import { features } from "./features";
+import { hiddenLabContentIds } from "./lab-studio/link";
 
 // Classes and class-code student sessions. Students never create accounts to join a class. Joining stores a random
 // token hash and a nickname picked from fixed word lists; when student names are switched on (features.studentNames)
@@ -103,7 +104,11 @@ export async function ownedClass(classId: string, teacherId: string) {
 
 export async function assignments(classId: string) {
   const d = await db();
-  return d.select({ item: contentItems }).from(classAssignments).innerJoin(contentItems, eq(contentItems.id, classAssignments.contentId)).where(eq(classAssignments.classId, classId)).orderBy(asc(contentItems.sortOrder));
+  const [rows, hidden] = await Promise.all([
+    d.select({ item: contentItems }).from(classAssignments).innerJoin(contentItems, eq(contentItems.id, classAssignments.contentId)).where(eq(classAssignments.classId, classId)).orderBy(asc(contentItems.sortOrder)),
+    hiddenLabContentIds(), // an unpublished Playground lab leaves the class pages; its switch and progress are kept
+  ]);
+  return hidden.size ? rows.filter((r) => !hidden.has(r.item.id)) : rows;
 }
 
 export async function setAssigned(classId: string, contentId: string, on: boolean) {
@@ -248,6 +253,9 @@ export async function classProgress(classId: string) {
 export async function recentDoneCounts(classIds: string[], since: Date) {
   if (!classIds.length) return new Map<string, number>();
   const d = await db();
-  const rows = await d.select({ classId: studentProgress.classId, n: count() }).from(studentProgress).where(and(inArray(studentProgress.classId, classIds), sql`${studentProgress.doneAt} >= ${since}`)).groupBy(studentProgress.classId);
+  const rows = await d.select({ classId: studentProgress.classId, n: count() }).from(studentProgress).where(and(inArray(studentProgress.classId, classIds), gte(studentProgress.doneAt, since))).groupBy(studentProgress.classId);
   return new Map(rows.map((r) => [r.classId, r.n]));
 }
+
+/** For the teacher's home: lessons students finished in each class over the last 7 days. */
+export const finishedThisWeek = (classIds: string[]) => recentDoneCounts(classIds, new Date(Date.now() - 7 * 86400_000));

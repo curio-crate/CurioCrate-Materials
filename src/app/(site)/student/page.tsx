@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Notice } from "@/app/admin/Notice";
+import { Notice } from "@/components/ui/Notice";
 import { ContentList, ContentRow } from "@/components/content/ContentBits";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { PageHead } from "@/components/ui/PageHead";
@@ -11,6 +11,7 @@ import { learnerMayOpen } from "@/lib/guard";
 import { currentLearner } from "@/lib/students";
 import { deleteAccountAction } from "./actions";
 import styles from "./student.module.css";
+import { brand } from "@/config/brand";
 
 export const metadata: Metadata = { title: "My learning" };
 
@@ -21,11 +22,15 @@ export default async function StudentHome(props: PageProps<"/student">) {
   const sp = await props.searchParams;
   const [kits, all, inClass] = await Promise.all([listKits(), listAllContent(), currentStudent()]);
   const open = all.filter((c) => !c.parentId && isShipped(c) && learnerMayOpen(c));
-  const groups = kits.map((k) => ({ kit: k, items: open.filter((c) => c.kitId === k.id) })).filter((g) => g.items.length);
+  const groups = [
+    ...kits.map((k) => ({ kit: { id: k.id, slug: k.slug, name: k.name, accent: k.accent as string | undefined, gradeBand: k.gradeBand }, items: open.filter((c) => c.kitId === k.id) })),
+    // Published Playground labs that don't belong to a kit
+    { kit: { id: "labs", slug: "labs", name: "Labs without a kit", accent: undefined, gradeBand: "" }, items: open.filter((c) => !c.kitId && c.type === "lab") },
+  ].filter((g) => g.items.length);
 
   return (
     <div className="container">
-      <PageHead eyebrow={`Hi, ${me.nickname}`} size="h1" title="My learning" lead="Free lessons, labs and videos from every CurioCrate kit. Your teacher can unlock more in class." />
+      <PageHead eyebrow={`Hi, ${me.nickname}`} size="h1" title="My learning" lead={`Free lessons, labs and videos from every ${brand.shortName} kit. Your teacher can unlock more in class.`} />
       {sp.welcome && (
         <p className="alert alert-success" role="status" style={{ marginBottom: 24 }}>
           Your account is ready. Pick anything below to start.
@@ -42,7 +47,7 @@ export default async function StudentHome(props: PageProps<"/student">) {
                   <span className="sx-dot" aria-hidden="true" />
                   {kit.name}
                 </h2>
-                <span className="badge badge-plain">{kit.gradeBand}</span>
+                {kit.gradeBand && <span className="badge badge-plain">{kit.gradeBand}</span>}
               </div>
               <ContentList>
                 {items.map((c) => (

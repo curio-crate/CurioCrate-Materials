@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { KitArtClient } from "@/components/kit/KitArtClient";
 import { SubmitButton } from "@/components/ui/SubmitButton";
-import { redeemAction } from "./actions";
+import { addToClassesAction, addToSchoolAction, redeemAction } from "./actions";
 import styles from "./redeem.module.css";
 
 function formatTyping(raw: string) {
@@ -13,7 +13,7 @@ function formatTyping(raw: string) {
   return parts.filter(Boolean).join("-");
 }
 
-export function RedeemForm({ initialCode }: { initialCode: string }) {
+export function RedeemForm({ initialCode, isAdmin = false }: { initialCode: string; isAdmin?: boolean }) {
   const [state, action] = useActionState(redeemAction, null);
   const [code, setCode] = useState(formatTyping(initialCode));
 
@@ -28,15 +28,26 @@ export function RedeemForm({ initialCode }: { initialCode: string }) {
               ? "You already had this kit. The code is now used, so keep it with your records."
               : "Your account can now open the full online kit: lessons, labs, videos, manuals and the teacher guide."}
           </p>
+          <p className="eyebrow">Step 2 · Where should it go?</p>
           <div className="row">
-            <Link href={`/kits/${state.kit.slug}`} className="btn btn-solid">
-              Open the kit
-            </Link>
-            <Link href="/dashboard" className="btn">
-              Go to dashboard
+            <form action={addToClassesAction}>
+              <input type="hidden" name="kit" value={state.kit.slug} />
+              <SubmitButton className="btn btn-solid" pendingText="Switching on…">
+                Add to my classes
+              </SubmitButton>
+            </form>
+            {isAdmin && (
+              <form action={addToSchoolAction}>
+                <input type="hidden" name="kit" value={state.kit.slug} />
+                <SubmitButton className="btn" pendingText="Adding…">
+                  Add to my whole school
+                </SubmitButton>
+              </form>
+            )}
+            <Link href={`/kits/${state.kit.slug}`} className="btn">
+              Look at the lessons first
             </Link>
           </div>
-          <p className={styles.share}>Each code unlocks one teacher. Colleagues redeem the code from their own kit, or ask Curiocrate about a school-wide license.</p>
         </div>
         <div className={styles.successArt}>
           <KitArtClient kit={state.kit.slug} />
@@ -46,8 +57,9 @@ export function RedeemForm({ initialCode }: { initialCode: string }) {
   }
 
   const errorId = state && !state.ok ? "redeem-error" : undefined;
+  const ready = code.replace(/[^A-Z0-9]/g, "").length === 15;
   return (
-    <form action={action} className={`card ${styles.form}`}>
+    <form action={action} className={`card ${styles.form}`} data-shake={errorId ? "true" : undefined}>
       <div className="field">
         <label htmlFor="code" className="label">
           Kit code
@@ -55,7 +67,7 @@ export function RedeemForm({ initialCode }: { initialCode: string }) {
         <input
           id="code"
           name="code"
-          className="input input-code"
+          className={`input input-code ${styles.codeInput}`}
           value={code}
           onChange={(e) => setCode(formatTyping(e.target.value))}
           placeholder="LMN-XXXX-XXXX-XXXX"
@@ -63,6 +75,7 @@ export function RedeemForm({ initialCode }: { initialCode: string }) {
           autoCapitalize="characters"
           spellCheck={false}
           required
+          data-ready={ready ? "true" : undefined}
           aria-invalid={!!errorId}
           aria-describedby={["code-hint", errorId].filter(Boolean).join(" ")}
         />

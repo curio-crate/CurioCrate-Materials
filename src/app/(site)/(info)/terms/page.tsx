@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { LegalMeta } from "@/components/legal/LegalMeta";
 import { PageHead } from "@/components/ui/PageHead";
 import { CONTACT_EMAIL, GOVERNING_STATE, LEGAL_NAME, MAILING_ADDRESS, prettyDate, REFUND_DAYS } from "@/lib/legal";
 import { STUDENT_MIN_AGE, TERMS_VERSION } from "@/lib/terms";
 import styles from "../info.module.css";
+import { brand } from "@/config/brand";
 
-export const metadata: Metadata = { title: "Terms of Use", description: "The agreement for teachers, schools and students using CurioCrate Materials." };
+export const metadata: Metadata = { title: "Terms of Use", description: `The agreement for teachers, schools and students using ${brand.productName}.` };
 
 const LAW = GOVERNING_STATE ? `the State of ${GOVERNING_STATE}` : `the state where ${LEGAL_NAME} is organized`;
 const COURTS = GOVERNING_STATE ? `the state and federal courts located in ${GOVERNING_STATE}` : `the state and federal courts where ${LEGAL_NAME} is organized`;
@@ -24,7 +26,7 @@ function Section({ id, eyebrow, title, children }: { id: string; eyebrow: string
 }
 
 /** The user agreement. Accounts record the TERMS_VERSION they accepted (src/lib/terms.ts). */
-export default function TermsPage() {
+export default async function TermsPage() {
   return (
     <div className="container">
       <PageHead
@@ -33,11 +35,12 @@ export default function TermsPage() {
         title="The agreement, in plain language."
         lead={`Last updated ${prettyDate(TERMS_VERSION)}. These terms are an agreement between you and ${LEGAL_NAME} and cover everyone who uses materials.curiocrate.org. By using the site you agree to them. Our Privacy Policy explains what we store.`}
       />
+      <LegalMeta doc="terms" version={TERMS_VERSION} />
 
       <div className="stack" style={{ gap: 20 }}>
-        <Section id="everyone" eyebrow="Everyone" title="Using CurioCrate Materials">
+        <Section id="everyone" eyebrow="Everyone" title={`Using ${brand.productName}`}>
           <ul className={styles.list}>
-            <li>CurioCrate Materials is run by {LEGAL_NAME} for science teaching in grades 4–10.</li>
+            <li>{brand.productName} is run by {LEGAL_NAME} for science teaching in grades 4–10.</li>
             <li>Don&apos;t try to break, overload, scrape or get around the site&apos;s security, don&apos;t sign in as someone else, and don&apos;t upload or share anything unlawful, harmful or that you don&apos;t have the right to share.</li>
             <li>You&apos;re responsible for what happens in your account. Keep your sign-in private and tell us right away if you think someone else is using it.</li>
             <li>We may suspend or close an account that breaks these terms or puts students or the site at risk. You can stop using the site and delete your account at any time.</li>
@@ -47,7 +50,7 @@ export default function TermsPage() {
 
         <Section id="content" eyebrow="Content" title="Who owns what">
           <ul className={styles.list}>
-            <li>Lessons, labs, videos, guides, software and the CurioCrate name and logo belong to {LEGAL_NAME} or its licensors.</li>
+            <li>Lessons, labs, videos, guides, software and the {brand.shortName} name and logo belong to {LEGAL_NAME} or its licensors.</li>
             <li>We give you a limited, personal, non-transferable license to use the material you have access to for teaching and learning, and to print it for your own classes. Don&apos;t resell, republish, or share access to paid material outside your own account or school license.</li>
             <li>
               Next Generation Science Standards (NGSS) is a registered trademark of WestEd. Neither WestEd nor the lead states and partners that developed the NGSS were involved in producing this product, and they do not endorse it. Google, Clever and ClassLink are trademarks of their owners and are used only to show sign-in options.
@@ -111,7 +114,7 @@ export default function TermsPage() {
               <strong>{REFUND_DAYS}-day refund:</strong> if you ask within {REFUND_DAYS} days of any charge, including a renewal, we&apos;ll refund it in full and end that subscription. After {REFUND_DAYS} days, payments aren&apos;t refundable except where the law requires.
             </li>
             <li>Purchase orders and distributor sales follow the terms on the order or invoice.</li>
-            <li>Online access that comes with a physical kit doesn&apos;t expire for as long as we offer CurioCrate Materials. If we ever stop offering it, we&apos;ll give at least 90 days&apos; notice.</li>
+            <li>Online access that comes with a physical kit doesn&apos;t expire for as long as we offer {brand.productName}. If we ever stop offering it, we&apos;ll give at least 90 days&apos; notice.</li>
           </ul>
         </Section>
 

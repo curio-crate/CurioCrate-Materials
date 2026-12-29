@@ -8,7 +8,7 @@ import { features } from "../features";
 // (/auth/test-idp) and the code exchange verifies a signed code in-process. The callback, account
 // linking and session code paths are identical in both modes.
 
-export type ProviderId = "google" | "clever" | "classlink";
+export type ProviderId = "google" | "microsoft" | "clever" | "classlink";
 export type Profile = { sub: string; email: string; name: string; emailVerified: boolean; hostedDomain?: string };
 
 type LiveConfig = {
@@ -24,6 +24,7 @@ type LiveConfig = {
 
 export const PROVIDERS: Record<ProviderId, { label: string; phase: 1 | 2 }> = {
   google: { label: "Google", phase: 1 },
+  microsoft: { label: "Microsoft", phase: 1 },
   clever: { label: "Clever", phase: 2 },
   classlink: { label: "ClassLink", phase: 2 },
 };
@@ -34,7 +35,7 @@ export function isProviderId(p: string): p is ProviderId {
 
 /** Providers shown on the sign-in page: on a deployed site, only those with real keys. */
 export function enabledProviders(): ProviderId[] {
-  return (Object.keys(PROVIDERS) as ProviderId[]).filter((p) => PROVIDERS[p].phase <= currentPhaseProviders() && (testIdpAllowed() || liveConfig(p) !== null));
+  return (Object.keys(PROVIDERS) as ProviderId[]).filter((p) => (p !== "microsoft" || process.env.MICROSOFT_SIGNIN === "1") && PROVIDERS[p].phase <= currentPhaseProviders() && (testIdpAllowed() || liveConfig(p) !== null));
 }
 
 // Clever and ClassLink ship with Phase 2.
@@ -59,6 +60,24 @@ export function liveConfig(p: ProviderId): LiveConfig | null {
         if (!r.ok) throw new Error(`google userinfo ${r.status}`);
         const u = (await r.json()) as { sub: string; email: string; name?: string; email_verified?: boolean; hd?: string };
         return { sub: u.sub, email: u.email, name: u.name ?? u.email, emailVerified: !!u.email_verified, hostedDomain: u.hd };
+      },
+    };
+  }
+  // Microsoft (school and work accounts only), behind MICROSOFT_SIGNIN=1.
+  if (p === "microsoft" && process.env.MICROSOFT_CLIENT_ID && process.env.MICROSOFT_CLIENT_SECRET) {
+    return {
+      clientId: process.env.MICROSOFT_CLIENT_ID,
+      clientSecret: process.env.MICROSOFT_CLIENT_SECRET,
+      authorizeUrl: "https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize",
+      tokenUrl: "https://login.microsoftonline.com/organizations/oauth2/v2.0/token",
+      scope: "openid email profile",
+      pkce: true,
+      fetchProfile: async (token) => {
+        const r = await fetch("https://graph.microsoft.com/oidc/userinfo", { headers: { Authorization: `Bearer ${token}` } });
+        if (!r.ok) throw new Error(`microsoft userinfo ${r.status}`);
+        const u = (await r.json()) as { sub: string; email?: string; name?: string; preferred_username?: string };
+        const email = (u.email ?? u.preferred_username ?? "").toLowerCase();
+        return { sub: u.sub, email, name: u.name ?? email, emailVerified: !!email };
       },
     };
   }
